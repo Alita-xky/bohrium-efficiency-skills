@@ -1,0 +1,1198 @@
+#!/usr/bin/env python3
+"""lit.py — source-bound literature search over the materials a case provides.
+
+Python 3.8+, standard library only. Every record keeps the file and the exact place it came from;
+nothing enters the result that is not in a source file (or in a saved live API response).
+
+  start   --case case.json [--task task.md] [--materials DIR] --work W --out O
+          inventory + parse + dedup + citation graph + library state; writes a PARTIAL result.json at once
+  search  --plan plan.json            multi-round concept search, BM25 + coverage, round-by-round gain
+  expand  [--top 20]                  terms frequent in current top hits but absent from the plan
+  chase   [--seeds DOI,...] [--depth 1]   backward/forward citation tracking from seeds
+  live    --crossref Q | --europepmc Q    optional, only if the case allows network; raw replies saved
+  result  [--judgments j.json]        final result.json (+ result.md, evidence.csv) filling the contract
+  check                               every result traces to a source file; contract complete
+"""
+import argparse, csv, html, json, math, os, re, shutil, subprocess, sys, time, unicodedata, urllib.parse, urllib.request, zlib
+import xml.etree.ElementTree as ET
+from collections import Counter, defaultdict
+from pathlib import Path
+
+LISTS = []  # citation / reference lists seen while parsing: anchor, kind, reported total, provided
+PREPRINT_PREFIX = ('10.1101/', '10.48550/', '10.21203/', '10.20944/', '10.31234/', '10.31219/', '10.2139/ssrn', '10.36227/', '10.22541/', '10.21203/rs')
+STOP = set('a an the of in on for and or to with by from at as is are was were be been this that these those its it into vs versus via using use based study patients patient effect effects among between within without'.split())
+
+
+# ----------------------------------------------------------------------------- normalisation
+def norm_doi(s):
+    if not s:
+        return None
+    s = str(s).strip()
+    s = re.sub(r'^(https?://(dx\.)?doi\.org/|doi:\s*|DOI:\s*)', '', s, flags=re.I)
+    m = re.search(r'10\.\d{4,9}/\S+', s)
+    if not m:
+        return None
+    return m.group(0).rstrip('.,;)]}>"\'').lower()
+
+
+def strip_tags(s):
+    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', s or ''))).strip()
+
+
+def norm_title(s):
+    s = unicodedata.normalize('NFKD', strip_tags(s or '')).encode('ascii', 'ignore').decode().lower()
+    s = re.sub(r'[^a-z0-9]+', ' ', s)
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def tokens(s):
+    return [t for t in re.findall(r'[a-z0-9]+', norm_title(s)) if t not in STOP and len(t) > 1]
+
+
+def jacc(a, b):
+    A, B = set(tokens(a)), set(tokens(b))
+    return len(A & B) / len(A | B) if A and B else 0.0
+
+
+def year_of(*cands):
+    for c in cands:
+        if isinstance(c, dict):
+            for k in ('published-print', 'published-online', 'issued', 'published', 'created'):
+                dp = (c.get(k) or {}).get('date-parts') if isinstance(c.get(k), dict) else None
+                if dp and dp[0] and dp[0][0]:
+                    return int(dp[0][0])
+        elif c not in (None, ''):
+            m = re.search(r'(19|20)\d\d', str(c))
+            if m:
+                return int(m.group(0))
+    return None
+
+
+def first(x):
+    if isinstance(x, list):
+        return x[0] if x else None
+    return x
+
+
+# ----------------------------------------------------------------------------- parsers (one per source shape)
+def rec(src_type, file, pointer, **kw):
+    raw_doi = kw.get('doi')
+    r = {'source_type': src_type, 'file': file, 'pointer': pointer, 'doi': norm_doi(kw.pop('doi', None)), 'doi_raw': raw_doi, 'pmid': kw.pop('pmid', None),
+         'pmcid': kw.pop('pmcid', None), 'title': strip_tags(kw.pop('title', '') or ''), 'authors': kw.pop('authors', []) or [],
+         'year': kw.pop('year', None), 'venue': strip_tags(kw.pop('venue', '') or ''), 'type': kw.pop('type', None),
+         'abstract': strip_tags(kw.pop('abstract', '') or ''), 'keywords': kw.pop('keywords', []) or [], 'cited_by': kw.pop('cited_by', None),
+         'references': kw.pop('references', []) or [], 'url': kw.pop('url', None), 'notes': kw.pop('notes', [])}
+    r.update(kw)
+    return r
+
+
+def crossref_item(m, file, ptr):
+    authors = [', '.join(x for x in (a.get('family'), a.get('given')) if x) or a.get('name', '') for a in m.get('author', []) or []]
+    refs = []
+    for i, x in enumerate(m.get('reference', []) or []):
+        refs.append({'doi': norm_doi(x.get('DOI')), 'text': x.get('unstructured') or x.get('article-title') or x.get('journal-title'), 'pointer': f'{ptr}.reference[{i}]'})
+    notes = []
+    for u in m.get('update-to', []) or []:
+        notes.append(f'update-to {u.get("type")}: {u.get("DOI")}')
+    if any('retract' in str(u.get('type', '')).lower() for u in m.get('update-to', []) or []) or 'retract' in str(first(m.get('title')) or '').lower()[:40]:
+        notes.append('retraction-related record')
+    return rec('crossref', file, ptr, doi=m.get('DOI'), title=first(m.get('title')), authors=authors, year=year_of(m), venue=first(m.get('container-title')),
+               type=m.get('type'), abstract=m.get('abstract'), keywords=m.get('subject') or [], cited_by=m.get('is-referenced-by-count'),
+               references=refs, url=m.get('URL'), notes=notes)
+
+
+def epmc_item(x, file, ptr):
+    if x.get('authorList', {}).get('author'):
+        authors = [a.get('fullName') or ', '.join(v for v in (a.get('lastName'), a.get('firstName')) if v) for a in x['authorList']['author']]
+    else:
+        authors = [a.strip() for a in (x.get('authorString') or '').rstrip('.').split(',') if a.strip()]
+    kw = (x.get('keywordList') or {}).get('keyword') or []
+    mesh = [h.get('descriptorName') for h in ((x.get('meshHeadingList') or {}).get('meshHeading') or []) if h.get('descriptorName')]
+    ptypes = (x.get('pubTypeList') or {}).get('pubType') or []
+    venue = x.get('journalTitle') or ((x.get('journalInfo') or {}).get('journal') or {}).get('title') or x.get('bookOrReportDetails', {}).get('publisher')
+    return rec('europepmc', file, ptr, doi=x.get('doi'), pmid=x.get('pmid'), pmcid=x.get('pmcid'), title=x.get('title'), authors=authors,
+               year=year_of(x.get('pubYear'), x.get('firstPublicationDate')), venue=venue, type=', '.join(ptypes) or x.get('pubType'),
+               abstract=x.get('abstractText'), keywords=list(kw) + mesh, cited_by=x.get('citedByCount'),
+               notes=(['preprint (EuropePMC source PPR)'] if x.get('source') == 'PPR' else []) + (['retraction notice'] if any('retract' in str(p).lower() for p in ptypes) else []),
+               epmc_id=f'{x.get("source")}:{x.get("id")}' if x.get('id') else None)
+
+
+def openalex_item(x, file, ptr):
+    authors = [((a.get('author') or {}).get('display_name')) for a in x.get('authorships', []) or []]
+    venue = (((x.get('primary_location') or {}).get('source')) or {}).get('display_name')
+    inv = x.get('abstract_inverted_index')
+    abstract = ' '.join(w for w, _ in sorted(((w, p) for w, ps in inv.items() for p in ps), key=lambda t: t[1])) if isinstance(inv, dict) else None
+    return rec('openalex', file, ptr, doi=x.get('doi'), title=x.get('title') or x.get('display_name'), authors=[a for a in authors if a], year=x.get('publication_year'),
+               venue=venue, type=x.get('type'), abstract=abstract, cited_by=x.get('cited_by_count'),
+               references=[{'doi': None, 'openalex': r, 'pointer': f'{ptr}.referenced_works[{i}]'} for i, r in enumerate(x.get('referenced_works') or [])],
+               openalex_id=x.get('id'))
+
+
+def s2_item(x, file, ptr):
+    ext = x.get('externalIds') or {}
+    return rec('semanticscholar', file, ptr, doi=ext.get('DOI') or x.get('doi'), pmid=ext.get('PubMed'), title=x.get('title'),
+               authors=[a.get('name') for a in x.get('authors') or [] if a.get('name')], year=x.get('year'), venue=x.get('venue'),
+               abstract=x.get('abstract'), cited_by=x.get('citationCount'), s2_id=x.get('paperId'))
+
+
+def generic_item(x, file, ptr):
+    g = lambda *ks: next((x[k] for k in ks if k in x and x[k] not in (None, '')), None)
+    au = g('authors', 'author', 'Authors', 'creator')
+    if isinstance(au, str):
+        au = [a.strip() for a in re.split(r';|\band\b', au) if a.strip()]
+    elif isinstance(au, list):
+        au = [a if isinstance(a, str) else ', '.join(v for v in (a.get('family'), a.get('given')) if v) or a.get('name', '') for a in au]
+    state = g('status', 'state', 'import_status', 'imported', 'import_state')
+    return rec('json', file, ptr, import_state=state if isinstance(state, (str, int, bool)) else None, doi=g('doi', 'DOI', 'Doi'), pmid=g('pmid', 'PMID'), title=g('title', 'Title', 'article_title'), authors=au or [],
+               year=year_of(g('year', 'Year', 'publication_year', 'pubYear', 'date', 'published')), venue=g('journal', 'venue', 'container-title', 'journalTitle', 'source'),
+               abstract=g('abstract', 'Abstract', 'abstractText'), type=g('type', 'pubType'))
+
+
+def parse_json(path, rel):
+    try:
+        d = json.loads(Path(path).read_text(encoding='utf-8', errors='replace'))
+    except Exception as e:
+        return [], [], [f'{rel}: JSON 无法解析（{str(e)[:80]}）']
+    out, edges, notes = [], [], []
+    msg = d.get('message') if isinstance(d, dict) else None
+    if isinstance(msg, dict) and isinstance(msg.get('items'), list):
+        out = [crossref_item(m, rel, f'message.items[{i}]') for i, m in enumerate(msg['items'])]
+        if d.get('message', {}).get('total-results') is not None:
+            notes.append(f'{rel}: Crossref 共 {msg.get("total-results")} 条命中，文件里只有 {len(out)} 条')
+    elif isinstance(msg, dict) and (msg.get('DOI') or msg.get('title')):
+        r = crossref_item(msg, rel, 'message')
+        out = [r]
+        for ref in r['references']:
+            edges.append({'from': r['doi'], 'to': ref['doi'], 'to_text': ref.get('text'), 'kind': 'cites', 'file': rel, 'pointer': ref['pointer']})
+    elif isinstance(d, dict) and isinstance(d.get('resultList'), dict):
+        out = [epmc_item(x, rel, f'resultList.result[{i}]') for i, x in enumerate(d['resultList'].get('result') or [])]
+        if d.get('hitCount') is not None:
+            notes.append(f'{rel}: EuropePMC 共 {d.get("hitCount")} 条命中，文件里只有 {len(out)} 条')
+    elif isinstance(d, dict) and (isinstance(d.get('citationList'), dict) or isinstance(d.get('referenceList'), dict)):
+        req = d.get('request') or {}
+        anchor = f'{req.get("source", "MED")}:{req.get("id")}' if req.get('id') else Path(rel).stem
+        key, kind = ('citationList', 'citation') if 'citationList' in d else ('referenceList', 'reference')
+        for i, x in enumerate(d[key].get(kind) or []):
+            r = epmc_item(x, rel, f'{key}.{kind}[{i}]')
+            out.append(r)
+            e = {'kind': 'cites', 'file': rel, 'pointer': r['pointer']}
+            # citationList: x cites the anchor; referenceList: the anchor cites x
+            e.update({'from_epmc': f'{x.get("source")}:{x.get("id")}', 'from': r['doi'], 'to_epmc': anchor} if kind == 'citation' else {'from_epmc': anchor, 'to': r['doi'], 'to_epmc': f'{x.get("source")}:{x.get("id")}'})
+            edges.append(e)
+        if d.get('hitCount') is not None:
+            notes.append(f'{rel}: EuropePMC {"被引" if kind == "citation" else "参考文献"}共 {d.get("hitCount")} 条，文件里只有 {len(out)} 条')
+        LISTS.append({'file': rel, 'anchor': anchor, 'kind': kind, 'reported_total': d.get('hitCount'), 'provided': len(out)})
+    elif isinstance(d, dict) and isinstance(d.get('results'), list) and d['results'] and isinstance(d['results'][0], dict) and ('publication_year' in d['results'][0] or 'authorships' in d['results'][0]):
+        out = [openalex_item(x, rel, f'results[{i}]') for i, x in enumerate(d['results'])]
+    elif isinstance(d, dict) and isinstance(d.get('data'), list) and d['data'] and isinstance(d['data'][0], dict) and ('paperId' in d['data'][0] or 'externalIds' in d['data'][0]):
+        out = [s2_item(x, rel, f'data[{i}]') for i, x in enumerate(d['data'])]
+    else:
+        items = d if isinstance(d, list) else next((v for v in (d.values() if isinstance(d, dict) else []) if isinstance(v, list) and v and isinstance(v[0], dict)), None)
+        if items:
+            key = '' if isinstance(d, list) else next(k for k, v in d.items() if v is items)
+            for i, x in enumerate(items):
+                if isinstance(x, dict) and any(k in x for k in ('title', 'Title', 'doi', 'DOI')):
+                    out.append(generic_item(x, rel, f'{key}[{i}]' if key else f'[{i}]'))
+                if isinstance(x, dict) and any(k in x for k in ('source', 'citing', 'from')) and any(k in x for k in ('target', 'cited', 'to')):
+                    a, b = x.get('citing') or x.get('source') or x.get('from'), x.get('cited') or x.get('target') or x.get('to')
+                    edges.append({'from': norm_doi(a), 'to': norm_doi(b), 'kind': 'cites', 'file': rel, 'pointer': f'{key}[{i}]' if key else f'[{i}]'})
+        elif isinstance(d, dict) and any(k in d for k in ('title', 'doi', 'DOI')):
+            out = [generic_item(d, rel, '$')]
+    return out, edges, notes
+
+
+def parse_ris(path, rel):
+    out, cur, start = [], {}, 0
+    lines = Path(path).read_text(encoding='utf-8', errors='replace').splitlines()
+    for n, line in enumerate(lines, 1):
+        m = re.match(r'^([A-Z][A-Z0-9])  -\s?(.*)$', line)
+        if not m:
+            continue
+        tag, val = m.group(1), m.group(2).strip()
+        if tag == 'TY':
+            cur, start = {'_': []}, n
+        elif tag == 'ER':
+            g = lambda *ts: next((cur[t][0] for t in ts if cur.get(t)), None)
+            doi = g('DO') or next((u for u in cur.get('UR', []) if 'doi' in u.lower()), None)
+            out.append(rec('ris', rel, f'lines {start}-{n}', doi=doi, doi_field='DO' if g('DO') else ('UR' if doi else None), title=g('TI', 'T1'), authors=cur.get('AU', []) + cur.get('A1', []), year=year_of(g('PY', 'Y1', 'DA')),
+                           venue=g('JO', 'JF', 'T2', 'JA'), abstract=g('AB', 'N2'), keywords=cur.get('KW', []), url=g('UR')))
+            cur = {}
+        else:
+            cur.setdefault(tag, []).append(val)
+    return out
+
+
+def parse_bib(path, rel):
+    text = Path(path).read_text(encoding='utf-8', errors='replace')
+    out = []
+    for m in re.finditer(r'@(\w+)\s*\{\s*([^,]+),', text):
+        start, depth, i = m.end(), 1, m.end()
+        while i < len(text) and depth:
+            depth += {'{': 1, '}': -1}.get(text[i], 0)
+            i += 1
+        body = text[start:i - 1]
+        f = {k.lower(): re.sub(r'[{}]', '', v).strip() for k, v in re.findall(r'(\w+)\s*=\s*(\{(?:[^{}]|\{[^{}]*\})*\}|"[^"]*"|\d+)', body)}
+        f = {k: v.strip('"') for k, v in f.items()}
+        line = text[:m.start()].count('\n') + 1
+        out.append(rec('bibtex', rel, f'line {line} ({m.group(2).strip()})', doi=f.get('doi'), title=f.get('title'),
+                       authors=[a.strip() for a in f.get('author', '').split(' and ') if a.strip()], year=year_of(f.get('year')),
+                       venue=f.get('journal') or f.get('booktitle'), abstract=f.get('abstract'), type=m.group(1).lower(), url=f.get('url')))
+    return out
+
+
+def parse_table(path, rel):
+    text = Path(path).read_text(encoding='utf-8', errors='replace')
+    dialect = csv.excel_tab if path.endswith('.tsv') or text.count('\t') > text.count(',') else csv.excel
+    out, edges = [], []
+    rows = list(csv.DictReader(text.splitlines(), dialect=dialect))
+    if not rows:
+        return out, edges
+    keys = {k.lower().strip(): k for k in rows[0].keys() if k}
+    pick = lambda r, *ns: next((r[keys[n]] for n in ns if n in keys and r.get(keys[n])), None)
+    for i, r in enumerate(rows, 2):
+        a, b = pick(r, 'citing', 'source', 'from', 'citing_doi'), pick(r, 'cited', 'target', 'to', 'cited_doi')
+        if a and b:
+            edges.append({'from': norm_doi(a), 'to': norm_doi(b), 'kind': 'cites', 'file': rel, 'pointer': f'row {i}'})
+        if pick(r, 'title', 'doi'):
+            out.append(rec('table', rel, f'row {i}', import_state=pick(r, 'status', 'state', 'import_status', 'imported'), doi=pick(r, 'doi'), title=pick(r, 'title'), authors=[x.strip() for x in re.split(r';', pick(r, 'authors', 'author') or '') if x.strip()],
+                           year=year_of(pick(r, 'year', 'publication_year', 'date')), venue=pick(r, 'journal', 'venue', 'source_title'), abstract=pick(r, 'abstract'), pmid=pick(r, 'pmid')))
+    return out, edges
+
+
+def parse_xml(path, rel):
+    try:
+        root = ET.parse(path).getroot()
+    except Exception as e:
+        return [], [], [f'{rel}: XML 无法解析（{str(e)[:80]}）']
+    strip = lambda t: t.split('}')[-1]
+    for el in root.iter():
+        el.tag = strip(el.tag)
+    txt = lambda e: ' '.join(e.itertext()).strip() if e is not None else None
+    out, edges = [], []
+    for i, art in enumerate(root.iter('PubmedArticle')):
+        ids = {a.get('IdType'): a.text for a in art.iter('ArticleId')}
+        out.append(rec('pubmed_xml', rel, f'PubmedArticle[{i}]', doi=ids.get('doi'), pmid=ids.get('pubmed'), pmcid=ids.get('pmc'), title=txt(art.find('.//ArticleTitle')),
+                       authors=[', '.join(x for x in (txt(a.find('LastName')), txt(a.find('ForeName'))) if x) for a in art.iter('Author')],
+                       year=year_of(txt(art.find('.//PubDate'))), venue=txt(art.find('.//Journal/Title')), abstract=' '.join(txt(a) or '' for a in art.iter('AbstractText'))))
+    meta = root.find('.//article-meta')
+    if meta is not None:
+        doi = next((a.text for a in meta.iter('article-id') if a.get('pub-id-type') == 'doi'), None)
+        r = rec('jats', rel, 'article-meta', doi=doi, title=txt(meta.find('.//article-title')), authors=[', '.join(x for x in (txt(c.find('.//surname')), txt(c.find('.//given-names'))) if x) for c in meta.iter('contrib')],
+                year=year_of(txt(meta.find('.//pub-date'))), venue=txt(root.find('.//journal-title')), abstract=txt(meta.find('.//abstract')))
+        out.append(r)
+        for j, ref in enumerate(root.iter('ref')):
+            d = next((p.text for p in ref.iter('pub-id') if p.get('pub-id-type') == 'doi'), None)
+            edges.append({'from': r['doi'], 'to': norm_doi(d), 'to_text': (txt(ref) or '')[:200], 'kind': 'cites', 'file': rel, 'pointer': f'ref-list/ref[{j}]'})
+    return out, edges, []
+
+
+def parse_html(path, rel):
+    text = Path(path).read_text(encoding='utf-8', errors='replace')
+    meta = defaultdict(list)
+    for m in re.finditer(r'<meta\s+[^>]*?(?:name|property)=["\']([^"\']+)["\'][^>]*?content=["\']([^"\']*)["\']', text, re.I):
+        meta[m.group(1).lower()].append(html.unescape(m.group(2)))
+    g = lambda *ks: next((meta[k][0] for k in ks if meta.get(k)), None)
+    if not (g('citation_title', 'dc.title') or g('citation_doi')):
+        return []
+    return [rec('html_meta', rel, '<meta citation_*>', doi=g('citation_doi', 'dc.identifier', 'prism.doi'), title=g('citation_title', 'dc.title', 'og:title'),
+                authors=meta.get('citation_author', []) or meta.get('dc.creator', []), year=year_of(g('citation_publication_date', 'citation_date', 'dc.date')),
+                venue=g('citation_journal_title', 'prism.publicationname'), abstract=g('citation_abstract', 'dc.description', 'description'), url=g('citation_public_url', 'og:url'))]
+
+
+def parse_pdf(path, rel):
+    """No full-text reading. Only the DOIs printed in the PDF: the first one on page 1 is taken as the
+    document's own DOI, later ones as cited DOIs. pdftotext when present, else inflated content streams."""
+    text, how = '', ''
+    if shutil.which('pdftotext'):
+        try:
+            text = subprocess.run(['pdftotext', '-layout', str(path), '-'], capture_output=True, text=True, timeout=60).stdout
+            how = 'pdftotext'
+        except Exception:
+            text = ''
+    if not text:
+        raw = Path(path).read_bytes()
+        parts = []
+        for m in re.finditer(rb'stream\r?\n(.*?)\r?\nendstream', raw, re.S):
+            try:
+                parts.append(zlib.decompress(m.group(1)).decode('latin-1', 'ignore'))
+            except Exception:
+                parts.append(m.group(1).decode('latin-1', 'ignore'))
+        text = '\n'.join(parts)
+        how = 'raw streams'
+    pages = text.split('\f') if '\f' in text else [text]
+    dois = []
+    for pi, pg in enumerate(pages, 1):
+        for m in re.finditer(r'10\.\d{4,9}/[^\s"<>\]\)]+', pg):
+            d = norm_doi(m.group(0))
+            if d and d not in [x[0] for x in dois]:
+                dois.append((d, pi))
+    if not dois:
+        return [], [], [f'{rel}: PDF 里没找到 DOI（{how}）；不解析全文']
+    own, page = dois[0] if dois[0][1] == 1 else (None, None)
+    recs = [rec('pdf_doi', rel, f'page {page} ({how})', doi=own, title='', notes=['DOI 取自 PDF 正文，题录需另行核对'])] if own else []
+    edges = [{'from': own, 'to': d, 'kind': 'cites', 'file': rel, 'pointer': f'page {pi} ({how})'} for d, pi in dois[1:]] if own else []
+    return recs, edges, [f'{rel}: PDF 不读全文，只取出 {len(dois)} 个 DOI（{how}）' + ('' if own else '；首页没有 DOI，无法确定这份文献自身是哪篇')]
+
+
+def ingest(materials, files):
+    recs, edges, notes, inv = [], [], [], []
+    for f in files:
+        p = Path(materials) / f if not os.path.isabs(f) else Path(f)
+        rel = str(p.relative_to(materials)) if str(p).startswith(str(materials)) else str(p)
+        if not p.exists():
+            notes.append(f'{rel}: 文件不存在（case.json 里列了，但没有提供）')
+            inv.append({'file': rel, 'kind': 'missing'})
+            continue
+        ext, kind, r, e, n = p.suffix.lower(), 'other', [], [], []
+        try:
+            head = p.read_bytes()[:512].lstrip()
+        except OSError:
+            head = b''
+        if ext in ('.json', '.jsonl') or head[:1] in (b'{', b'['):
+            if ext == '.jsonl':
+                kind = 'jsonl'
+                for i, line in enumerate(p.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+                    try:
+                        x = json.loads(line)
+                    except Exception:
+                        continue
+                    if isinstance(x, dict):
+                        rr, ee, _ = parse_json_obj(x, rel, f'line {i}')
+                        r += rr; e += ee
+            else:
+                r, e, n = parse_json(p, rel)
+                kind = r[0]['source_type'] if r else ('graph' if e else 'json')
+        elif ext == '.ris':
+            r, kind = parse_ris(p, rel), 'ris'
+        elif ext in ('.bib', '.bibtex'):
+            r, kind = parse_bib(p, rel), 'bibtex'
+        elif ext in ('.csv', '.tsv'):
+            r, e = parse_table(p, rel)
+            kind = 'table'
+        elif ext in ('.xml', '.nxml') or head.startswith(b'<?xml'):
+            r, e, n = parse_xml(p, rel)
+            kind = 'xml'
+        elif ext in ('.html', '.htm'):
+            r, kind = parse_html(p, rel), 'html'
+        elif ext in ('.pdf',):
+            r, e, n = parse_pdf(p, rel)
+            kind = 'pdf'
+        elif ext in ('.md', '.txt'):
+            kind = 'text'
+        inv.append({'file': rel, 'kind': kind, 'records': len(r), 'edges': len(e), 'bytes': p.stat().st_size})
+        recs += r; edges += e; notes += n
+    for i, x in enumerate(recs):
+        x['rid'] = f'R{i + 1}'
+    return recs, edges, notes, inv
+
+
+def parse_json_obj(x, rel, ptr):
+    if 'DOI' in x and ('title' in x or 'container-title' in x):
+        return [crossref_item(x, rel, ptr)], [], []
+    if 'pmid' in x or 'pubYear' in x:
+        return [epmc_item(x, rel, ptr)], [], []
+    return [generic_item(x, rel, ptr)], [], []
+
+
+# ----------------------------------------------------------------------------- dedup into works
+PREF = {'pdf_doi': 10, 'crossref': 0, 'jats': 1, 'pubmed_xml': 2, 'europepmc': 3, 'openalex': 4, 'semanticscholar': 5, 'html_meta': 6, 'bibtex': 7, 'ris': 8, 'table': 9, 'json': 9}
+
+
+def dedup(recs, library_files=()):
+    parent = list(range(len(recs)))
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    def union(i, j):
+        a, b = find(i), find(j)
+        if a != b:
+            parent[b] = a
+    lib = [i for i, r in enumerate(recs) if r['file'] in library_files]
+    by = defaultdict(list)
+    for i, r in enumerate(recs):
+        for k in ('doi', 'pmid', 'pmcid'):
+            if r.get(k):
+                by[(k, str(r[k]).lower())].append(i)
+        t = norm_title(r['title'])
+        if len(t) > 20:
+            by[('title', t)].append(i)
+    for (k, _), idx in by.items():
+        for j in idx[1:]:
+            if k == 'title':
+                a, b = recs[idx[0]], recs[j]
+                # same title but two different DOIs = two versions (preprint/published), not one record
+                if a['doi'] and b['doi'] and a['doi'] != b['doi']:
+                    continue
+                if a['year'] and b['year'] and abs(a['year'] - b['year']) > 1:
+                    continue
+            union(idx[0], j)
+    groups = defaultdict(list)
+    for i in range(len(recs)):
+        groups[find(i)].append(i)
+    works = []
+    for idx in groups.values():
+        rs = sorted((recs[i] for i in idx), key=lambda r: PREF.get(r['source_type'], 9))
+        w = {'wid': None, 'records': [r['rid'] for r in rs], 'sources': [{'file': r['file'], 'pointer': r['pointer'], 'source_type': r['source_type']} for r in rs],
+             'in_library': any(r['file'] in library_files for r in rs), 'only_in_library': all(r['file'] in library_files for r in rs)}
+        for f in ('doi', 'pmid', 'pmcid', 'title', 'year', 'venue', 'type', 'url', 'cited_by'):
+            w[f] = next((r[f] for r in rs if r.get(f) not in (None, '', [])), None)
+        w['authors'] = next((r['authors'] for r in rs if r['authors']), [])
+        w['abstract'] = max((r['abstract'] for r in rs), key=len, default='')
+        w['keywords'] = sorted({k for r in rs for k in r['keywords'] if k})[:40]
+        w['types_all'] = sorted({str(r['type']) for r in rs if r.get('type')})
+        w['import_state'] = next((str(r['import_state']) for r in rs if r.get('import_state') not in (None, '')), None)
+        w['notes'] = sorted({n for r in rs for n in r['notes']})
+        w['field_sources'] = {f: next((r['rid'] for r in rs if r.get(f) not in (None, '', [])), None) for f in ('doi', 'title', 'year', 'venue', 'authors', 'abstract')}
+        # disagreements between sources, kept, never silently resolved
+        conf = []
+        nonlib = [r for r in rs if r['file'] not in library_files] or rs
+        for f, norm in (('title', norm_title), ('year', lambda v: v), ('venue', lambda v: norm_title(v)[:40]), ('first_author', lambda v: norm_title(family(v)) if v else v)):
+            vals = defaultdict(list)
+            for r in rs:
+                v = r['authors'][0] if f == 'first_author' and r['authors'] else (r.get(f) if f != 'first_author' else None)
+                if v not in (None, ''):
+                    vals[norm(v)].append({'value': v, 'file': r['file'], 'pointer': r['pointer']})
+            if len(vals) > 1:
+                if f == 'title' and len({k[:60] for k in vals}) == 1:
+                    continue
+                if f == 'venue' and len(vals) == 2 and _abbrev_match(*[next(iter(v))['value'] for v in vals.values()]):
+                    continue
+                conf.append({'field': f, 'values': [v[0] for v in vals.values()]})
+        w['conflicts'] = conf
+        w['is_preprint'] = bool(w['doi'] and w['doi'].startswith(PREPRINT_PREFIX)) or any('preprint' in n for n in w['notes'])
+        w['design'], w['design_basis'] = design_of(w)
+        # an imported library entry compared with the same paper in the other sources: what an update would fix
+        if w['in_library'] and not w['only_in_library']:
+            libr = [r for r in rs if r['file'] in library_files]
+            other = [r for r in rs if r['file'] not in library_files]
+            issues = []
+            for lr in libr:
+                if lr.get('doi_raw') and norm_doi(lr['doi_raw']) == w['doi'] and str(lr['doi_raw']).strip() != w['doi']:
+                    issues.append(f'DOI 写法与来源不同：库里 "{lr["doi_raw"]}"，来源 "{w["doi"]}"（大小写或前缀）')
+                if lr.get('doi_field') == 'UR':
+                    issues.append('库里没有 DOI 字段，DOI 只出现在网址（UR）里')
+                na, no = len(lr['authors']), max((len(o['authors']) for o in other), default=0)
+                if no and na < no:
+                    issues.append(f'作者只录了 {na} 位，来源里有 {no} 位')
+                for f, label in (('abstract', '摘要'), ('venue', '期刊'), ('year', '年份'), ('doi', 'DOI')):
+                    if not lr.get(f) and any(o.get(f) for o in other):
+                        issues.append(f'库里缺{label}')
+                ot = next((o['title'] for o in other if o['title']), '')
+                if ot and lr['title'] and lr['title'] != ot and norm_title(lr['title']) == norm_title(ot):
+                    issues.append('标题只有大小写/标点不同')
+                ov = next((o['venue'] for o in other if o['venue']), '')
+                if ov and lr['venue'] and norm_title(lr['venue']) != norm_title(ov):
+                    issues.append(f'期刊写法不同：库里 "{lr["venue"]}"，来源 "{ov}"' + ('（缩写与全称）' if _abbrev_match(lr['venue'], ov) else ''))
+            w['library_issues'] = [{'library_at': f'{lr["file"]} {lr["pointer"]}', 'issues': issues} for lr in libr][:3] if issues else []
+        works.append(w)
+    # versions: same title, different DOIs (preprint vs journal)
+    bt = defaultdict(list)
+    for w in works:
+        t = norm_title(w['title'])
+        if len(t) > 30:
+            bt[t].append(w)
+    for ws in bt.values():
+        if len(ws) > 1:
+            for w in ws:
+                w['versions'] = [o['doi'] for o in ws if o is not w]
+    works.sort(key=lambda w: (-(w['cited_by'] or 0), w['title'] or ''))
+    for i, w in enumerate(works, 1):
+        w['wid'] = f'W{i}'
+    return works
+
+
+def family(name):
+    """family name from 'Anker, Stefan D.' (Crossref), 'Anker SD' (EuropePMC) or 'Stefan D. Anker'"""
+    name = (name or '').strip()
+    if ',' in name:
+        return name.split(',')[0]
+    m = re.match(r'^(.*?)\s+[A-Z]{1,3}\.?$', name)          # 'van der Meer P', 'Anker SD'
+    if m:
+        return m.group(1)
+    parts = name.split()
+    return parts[-1] if len(parts) > 1 and re.match(r'^[A-Z][a-z]', parts[0]) and re.match(r'^[A-Z]\.?$', parts[1] if len(parts) > 2 else 'x') else name
+
+
+def _abbrev_match(a, b):
+    """N Engl J Med vs New England Journal of Medicine"""
+    A, B = norm_title(a).split(), norm_title(b).split()
+    short, long_ = (A, B) if len(''.join(A)) < len(''.join(B)) else (B, A)
+    j = 0
+    for s in short:
+        while j < len(long_) and not long_[j].startswith(s):
+            j += 1
+        if j == len(long_):
+            return False
+        j += 1
+    return True
+
+
+DESIGN_PUBTYPE = [('meta-analysis', r'meta-analysis'), ('systematic review', r'systematic review'), ('randomized controlled trial', r'randomized controlled trial'),
+                  ('clinical trial', r'clinical trial'), ('observational', r'observational study|cohort'), ('review', r'\breview\b'),
+                  ('editorial/comment/letter', r'editorial|comment|letter'), ('preprint', r'preprint'), ('conference abstract', r'proceedings|congress|meeting abstract')]
+DESIGN_TEXT = [('meta-analysis', r'meta[\s-]?analys|pooled analys'), ('systematic review', r'systematic review|umbrella review|scoping review'),
+               ('trial secondary analysis', r'post[\s-]hoc|secondary analys|prespecified|pre-specified|sub[\s-]?analys|subgroup|insights from|results from the|according to'),
+               ('randomized controlled trial', r'randomi[sz]ed|double[\s-]blind|placebo[\s-]controlled'),
+               ('protocol', r'\bprotocol\b|rationale and design'), ('observational', r'cohort|registry|retrospective|real[\s-]world|observational|case[\s-]control|cross[\s-]sectional'),
+               ('preclinical', r'\bmice\b|\bmouse\b|\brats?\b|in vitro|animal model|cell line'), ('review', r'\breview\b|overview|state of the art'),
+               ('editorial/comment/letter', r'editorial|commentary|\bletter\b|perspective|viewpoint')]
+
+
+def design_of(w):
+    """study design and the evidence for it: specific words in the title first, then publication
+    types, then the abstract (abstract-only labels end with '?': reviews mention 'randomized' too)"""
+    title = w['title'] or ''
+    types = ' | '.join(w.get('types_all') or [str(w.get('type') or '')]).lower()
+    if re.match(r'^\s*\d{1,4}\s+[A-Z]', title) or 'proceedings' in types:
+        return 'conference abstract', 'numbered title / proceedings record'
+    for label, rx in DESIGN_TEXT[:4]:   # meta-analysis, systematic review, secondary analysis, RCT
+        m = re.search(rx, title, re.I)
+        if m:
+            return label, f'title: "{m.group(0)}"'
+    for label, rx in DESIGN_PUBTYPE:
+        if re.search(rx, types):
+            return label, f'publication type: {types[:80]}'
+    for label, rx in DESIGN_TEXT[4:]:
+        m = re.search(rx, title, re.I)
+        if m:
+            return label, f'title: "{m.group(0)}"'
+    for label, rx in DESIGN_TEXT:
+        m = re.search(rx, (w['abstract'] or '')[:1200], re.I)
+        if m:
+            return label + '?', f'abstract only: "{m.group(0)}" (weak)'
+    return 'unclassified', 'no publication type or design words'
+
+
+# ----------------------------------------------------------------------------- graph
+def build_graph(works, recs, edges, aliases=None):
+    by_doi = {w['doi']: w['wid'] for w in works if w['doi']}
+    rid2w = {r: w['wid'] for w in works for r in w['records']}
+    epmc2w = {}
+    for r in recs:
+        if r.get('epmc_id'):
+            epmc2w[r['epmc_id']] = rid2w[r['rid']]
+        if r.get('pmid'):
+            epmc2w[f'MED:{r["pmid"]}'] = rid2w[r['rid']]
+    for k, d in (aliases or {}).items():
+        if norm_doi(d) in by_doi:
+            epmc2w[k] = by_doi[norm_doi(d)]
+    out = []
+    for e in edges:
+        a = by_doi.get(e.get('from')) or epmc2w.get(e.get('from_epmc'))
+        b = by_doi.get(e.get('to')) or epmc2w.get(e.get('to_epmc'))
+        out.append({'from': a or e.get('from') or e.get('from_epmc'), 'to': b or e.get('to') or e.get('to_epmc') or ('ref:' + (e.get('to_text') or '')[:80]),
+                    'from_known': bool(a), 'to_known': bool(b), 'file': e['file'], 'pointer': e['pointer'], 'to_text': e.get('to_text'),
+                    'to_doi': e.get('to') if not b else None, 'via_alias': (e.get('from_epmc') in (aliases or {})) or (e.get('to_epmc') in (aliases or {}))})
+    return out
+
+
+# ----------------------------------------------------------------------------- search
+def term_regex(t):
+    t = t.strip().lower()
+    parts = [re.escape(p) for p in re.split(r'[\s\-]+', t) if p]
+    if not parts:
+        return None
+    body = r'[\s\-]*'.join(parts)
+    if t.endswith('*'):
+        return re.compile(r'(?<![a-z0-9])' + body.rstrip(r'\*') + r'[a-z0-9]*', re.I)
+    return re.compile(r'(?<![a-z0-9])' + body + r'(?:s|es)?(?![a-z0-9])', re.I)
+
+
+def search(works, plan, ctx=None):
+    ctx = ctx or {}
+    fields = lambda w: {'title': w['title'] or '', 'abstract': w['abstract'] or '', 'keywords': ' ; '.join(w['keywords']), 'venue': w['venue'] or ''}
+    N = len(works) or 1
+    concepts = plan.get('concepts', [])
+    for c in concepts:
+        c['_re'] = [(t, term_regex(t)) for t in c.get('terms', []) if term_regex(t)]
+    excl = [(t, term_regex(t)) for t in plan.get('exclude', []) if term_regex(t)]
+    prefer = [(t, term_regex(t)) for t in plan.get('prefer', []) if term_regex(t)]
+    weights = {c['name']: float(c.get('weight', 1.0)) for c in concepts}
+    breakdown = {}
+    df = Counter()
+    hits = {}
+    for w in works:
+        F = fields(w)
+        found = {}
+        for c in concepts:
+            for t, rx in c['_re']:
+                where = [k for k, v in F.items() if rx.search(v)]
+                if where:
+                    found.setdefault(c['name'], []).append({'term': t, 'where': where})
+                    df[t] += 1
+        hits[w['wid']] = found
+    yr = plan.get('year_range')
+    types = [t.lower() for t in plan.get('types', [])]
+    rounds, seen, scored = [], set(), {}
+    for ri, rd in enumerate(plan.get('rounds') or [{'id': 'R1', 'concepts': [c['name'] for c in concepts]}], 1):
+        need = rd.get('concepts') or [c['name'] for c in concepts]
+        req = [c['name'] for c in concepts if c.get('required') and c['name'] in need] or need
+        matched, reasons_out = [], Counter()
+        for w in works:
+            f = hits[w['wid']]
+            if not all(n in f for n in req):
+                continue
+            F = fields(w)
+            bad = [t for t, rx in excl if rx.search(F['title'] + ' ' + F['abstract'])]
+            if bad:
+                reasons_out['exclude-term'] += 1
+                continue
+            if yr and w['year'] and not (yr[0] <= w['year'] <= yr[1]):
+                reasons_out['year'] += 1
+                continue
+            if types and w['type'] and not any(t in str(w['type']).lower() for t in types):
+                reasons_out['type'] += 1
+                continue
+            parts = {}
+            for n in need:
+                best = 0.0
+                for h in f.get(n, []):
+                    idf = math.log(1 + (N - df[h['term']] + 0.5) / (df[h['term']] + 0.5))
+                    fw = 3.0 if 'title' in h['where'] else 1.5 if 'keywords' in h['where'] else 1.0 if 'abstract' in h['where'] else 0.5
+                    best = max(best, idf * fw)
+                if best:
+                    parts[n] = round(best * weights.get(n, 1.0), 2)
+            text_pref = (F['title'] + ' | ' + str(w['type'] or '')).lower()
+            pref = max([2.5 if rx.search(text_pref) else 0.8 if rx.search(F['abstract'] + ' ' + F['keywords']) else 0 for _, rx in prefer] or [0])
+            cite = round(0.6 * math.log10(1 + (w['cited_by'] or 0)), 2)
+            graph = 3.0 if w['wid'] in ctx.get('seeds', ()) else 1.2 if w['wid'] in ctx.get('linked', ()) else 0
+            s = sum(parts.values()) + pref + cite + graph
+            breakdown[w['wid']] = {'concepts': parts, 'design': pref, 'citations': cite, 'seed_link': graph}
+            matched.append((w['wid'], round(s, 3)))
+            scored[w['wid']] = max(scored.get(w['wid'], 0), s)
+        new = [m for m, _ in matched if m not in seen]
+        seen |= {m for m, _ in matched}
+        q = ' AND '.join('(' + ' OR '.join(f'"{t}"' for t, _ in next(c for c in concepts if c['name'] == n)['_re']) + ')' for n in need if any(c['name'] == n for c in concepts))
+        rounds.append({'id': rd.get('id', f'R{ri}'), 'note': rd.get('note'), 'query': q, 'required': req, 'matched': len(matched), 'new': len(new), 'new_ids': new[:50],
+                       'filtered_out': dict(reasons_out)})
+    for c in concepts:
+        c.pop('_re', None)
+    ranked = sorted(scored.items(), key=lambda t: -t[1])
+    return {'rounds': rounds, 'ranked': [{'wid': w, 'score': round(s, 3), 'score_parts': breakdown.get(w), 'matched': hits[w]} for w, s in ranked], 'term_df': dict(df)}
+
+
+BOILER = set("""methods method results result background conclusions conclusion objective objectives aim aims purpose design setting participants
+interventions measurements main outcome outcomes included include including studies study patients have has also however data analysis analyses review reviews
+clinical significant significantly associated compared total among may can could using used use based further current recent new two three one first second
+role potential evidence findings finding article paper present treatment therapy therapies effect effects impact following well both versus vs""".split())
+
+
+def expand_terms(works, ranked_ids, plan, top=20):
+    """three kinds of candidate terms, each with where it was seen:
+    abbreviations defined in the top hits ("long form (ABBR)"), trial-like names that recur,
+    and co-occurring phrases (frequent in the top hits, rarer overall, no boilerplate words)"""
+    have = {t.lower().rstrip('*') for c in plan.get('concepts', []) for t in c.get('terms', [])}
+    W = {w['wid']: w for w in works}
+    tops = [W[w] for w in ranked_ids[:top] if w in W]
+    text = lambda w: (w['title'] or '') + ' . ' + (w['abstract'] or '') + ' . ' + ' ; '.join(w['keywords'])
+    abbr = Counter()
+    for w in tops:
+        for m in re.finditer(r'([A-Za-z][A-Za-z\-]+(?:\s+[A-Za-z][A-Za-z\-]+){1,8})\s*\(([A-Z][A-Za-z0-9\-]{1,12})\)', text(w)):
+            long_, ab = m.group(1), m.group(2)
+            initials = ''.join(x[0] for x in re.split(r'[\s\-]+', long_) if x).upper()
+            letters = re.sub(r'[^A-Z]', '', ab.upper())
+            if len(letters) >= 2 and letters[0] in initials and all(c in initials for c in letters[:3]):
+                words = re.split(r'\s+', long_)
+                # keep the shortest tail of the long form whose initials still cover the abbreviation
+                for k in range(len(words)):
+                    tail = ' '.join(words[k:])
+                    if not all(c in ''.join(x[0] for x in re.split(r'[\s\-]+', tail) if x).upper() for c in letters[:3]):
+                        tail = ' '.join(words[max(0, k - 1):]); break
+                abbr[(ab, tail.lower())] += 1
+    abbrs = [{'term': a, 'long_form': l, 'seen_in_top': n} for (a, l), n in abbr.most_common(30) if a.lower() not in have or l not in have]
+    names = Counter(m.group(0) for w in tops for m in re.finditer(r'\b[A-Z][A-Z0-9]{2,}(?:-[A-Z][A-Za-z0-9]+)*\b', (w['title'] or '') + ' ' + (w['abstract'] or '')))
+    common = {'SGLT', 'HFPEF', 'HFREF', 'HFMREF', 'RCT', 'RCTS', 'CI', 'HR', 'OR', 'RR', 'MD', 'SMD', 'USA', 'NYHA', 'LVEF', 'BNP', 'GRADE', 'PRISMA', 'DOI'}
+    trial = [{'term': n, 'seen_in_top': c} for n, c in names.most_common(40) if c >= 2 and n.upper().replace('-', '') not in common and n.lower() not in have and not any(n.upper().startswith(x) for x in ('SGLT',))]
+    def grams(w):
+        toks = [t for t in tokens(text(w)[:2500]) if t not in BOILER]
+        return {' '.join(toks[i:i + 2]) for i in range(len(toks) - 1)}
+    top_c = Counter(g for w in tops for g in grams(w))
+    all_c = Counter(g for w in works for g in grams(w))
+    phr = []
+    for g, n in top_c.most_common(300):
+        if n < 3 or any(g in h or h in g for h in have):
+            continue
+        lift = (n / max(1, len(tops))) / (all_c[g] / max(1, len(works)))
+        if lift >= 1.5:
+            phr.append({'term': g, 'in_top': n, 'in_all': all_c[g], 'lift': round(lift, 2)})
+    return {'abbreviations': abbrs[:15], 'names': trial[:15], 'phrases': sorted(phr, key=lambda x: (-x['in_top'], -x['lift']))[:15]}
+
+
+# ----------------------------------------------------------------------------- live (optional)
+def live(work, crossref=None, europepmc=None, rows=40, timeout=10):
+    raw = Path(work) / 'raw_live'
+    raw.mkdir(parents=True, exist_ok=True)
+    got = []
+    reqs = []
+    if crossref:
+        reqs.append(('crossref', f'https://api.crossref.org/works?query.bibliographic={urllib.parse.quote(crossref)}&rows={rows}'))
+    if europepmc:
+        reqs.append(('europepmc', f'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query={urllib.parse.quote(europepmc)}&format=json&resultType=core&pageSize={rows}'))
+    for name, url in reqs:
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'literature-search-skill/1.0'})
+            data = urllib.request.urlopen(req, timeout=timeout).read()
+            f = raw / f'{name}_{time.strftime("%Y%m%dT%H%M%S")}.json'
+            f.write_bytes(data)
+            got.append({'source': name, 'url': url, 'file': str(f), 'retrieved': time.strftime('%Y-%m-%dT%H:%M:%S'), 'ok': True})
+        except Exception as e:
+            got.append({'source': name, 'url': url, 'ok': False, 'error': f'{type(e).__name__}: {str(e)[:120]}'})
+    return got
+
+
+# ----------------------------------------------------------------------------- state
+def log_change(st, action, **detail):
+    ch = st.get('changes', [])
+    ch.append({'time': time.strftime('%Y-%m-%dT%H:%M:%S'), 'action': action, **detail})
+    st.put('changes', ch)
+
+
+class State:
+    def __init__(self, work):
+        self.dir = Path(work)
+        self.dir.mkdir(parents=True, exist_ok=True)
+
+    def get(self, name, default=None):
+        p = self.dir / f'{name}.json'
+        return json.loads(p.read_text(encoding='utf-8')) if p.exists() else default
+
+    def put(self, name, obj):
+        (self.dir / f'{name}.json').write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding='utf-8')
+
+
+def short(w, n=3):
+    a = w['authors'][:n]
+    return '; '.join(a) + (' et al.' if len(w['authors']) > n else '')
+
+
+def find_seeds(text, works):
+    dois = {norm_doi(m) for m in re.findall(r'10\.\d{4,9}/[^\s，。；、,;)）"]+', text or '')}
+    by = {w['doi']: w for w in works if w['doi']}
+    return [by[d]['wid'] for d in dois if d in by], [d for d in dois if d and d not in by]
+
+
+def dangling_anchors(graph):
+    """citation/reference lists whose own article is named only by an EuropePMC id that no record carries"""
+    c = Counter()
+    for e in graph:
+        for side in ('from', 'to'):
+            v = str(e.get(side))
+            if not e.get(f'{side}_known') and v.startswith(('MED:', 'PMC:', 'PPR:')):
+                c[v] += 1
+    return [(k, n) for k, n in c.most_common() if n >= 3]
+
+
+def chase(works, graph, seeds, depth=1):
+    W = {w['wid']: w for w in works}
+    out, frontier, seen = [], list(seeds), set(seeds)
+    for d in range(1, depth + 1):
+        nxt = []
+        for s in frontier:
+            for e in graph:
+                for direction, here, there in (('backward（种子引用的）', 'from', 'to'), ('forward（引用种子的）', 'to', 'from')):
+                    if e[here] == s:
+                        known = e[f'{there}_known']
+                        out.append({'seed': s, 'direction': direction, 'depth': d, 'work': e[there] if known else None, 'unresolved': None if known else e[there],
+                                    'doi': (e.get('to_doi') if there == 'to' else None) if not known else None,
+                                    'text': e.get('to_text') if not known else None, 'file': e['file'], 'pointer': e['pointer'], 'via_alias': e.get('via_alias')})
+                        if known and e[there] not in seen:
+                            seen.add(e[there]); nxt.append(e[there])
+        frontier = nxt
+    return out
+
+
+# ----------------------------------------------------------------------------- result
+def build_result(st, case, out_dir, judgments=None, final=False):
+    works = st.get('works', [])
+    W = {w['wid']: w for w in works}
+    srch = st.get('search') or {}
+    plan = st.get('plan') or {}
+    chased = st.get('chase') or []
+    meta = st.get('meta') or {}
+    k = int((plan.get('k') or meta.get('k') or 20))
+    J = {}
+    rejected = []
+    for j in (judgments or []):
+        key = j.get('wid') or j.get('doi') or j.get('id')
+        wid = key if key in W else next((w['wid'] for w in works if w['doi'] and w['doi'] == norm_doi(key)), None)
+        if wid:
+            J[wid] = j
+        else:
+            rejected.append({'given': key, 'reason': '在任何提供的来源文件里都找不到这条文献，不收录（防止补造）'})
+    ranked = srch.get('ranked', [])
+    order = [r['wid'] for r in ranked]
+    for wid in J:  # judged items reachable only by citation tracking
+        if wid not in order:
+            order.append(wid)
+    def decision(wid):
+        return (J.get(wid) or {}).get('decision', 'include' if not J else 'unjudged')
+    inc = [w for w in order if decision(w) in ('include', 'unjudged', 'uncertain')]
+    inc.sort(key=lambda w: (0 if decision(w) == 'include' else 1 if decision(w) == 'uncertain' else 2, -(J.get(w, {}).get('priority') or 0), order.index(w)))
+    sc = {r['wid']: r for r in ranked}
+    results = []
+    for rank, wid in enumerate(inc[:k], 1):
+        w = W[wid]
+        m = sc.get(wid, {})
+        results.append({
+            'rank': rank, 'doi': w['doi'], 'pmid': w['pmid'], 'title': w['title'], 'authors': short(w), 'year': w['year'], 'venue': w['venue'], 'type': w['type'],
+            'score': m.get('score'), 'score_parts': m.get('score_parts'), 'decision': decision(wid),
+            'design': (J.get(wid) or {}).get('design') or w.get('design'), 'design_basis': 'judgment' if (J.get(wid) or {}).get('design') else w.get('design_basis'),
+            'judgment_notes': {k2: v for k2, v in (J.get(wid) or {}).items() if k2 not in ('wid', 'doi', 'id', 'decision', 'priority', 'reason', 'design')} or None,
+            'relevance': {'matched': {c: sorted({h['term'] for h in hs}) for c, hs in (m.get('matched') or {}).items()},
+                          'where': sorted({x for hs in (m.get('matched') or {}).values() for h in hs for x in h['where']}),
+                          'reason': (J.get(wid) or {}).get('reason'), 'via_citation': [c['direction'] + ' ' + (W[c['seed']]['doi'] or c['seed']) for c in chased if c.get('work') == wid][:3]},
+            'sources': w['sources'], 'conflicts': w['conflicts'], 'versions': w.get('versions'), 'notes': w['notes'],
+            'library': 'already_imported' if w['in_library'] else 'new', 'missing': [f for f in ('doi', 'authors', 'year', 'venue', 'abstract') if not w.get(f)],
+        })
+    excluded = [{'doi': W[wid]['doi'], 'title': W[wid]['title'], 'reason': J[wid].get('reason')} for wid in order if decision(wid) == 'exclude'][:60]
+    lib_works = [w for w in works if w['in_library']]
+    library = {
+        'imported_found_in_sources': [{'doi': w['doi'], 'title': w['title']} for w in lib_works if not w['only_in_library']],
+        'imported_not_in_sources': [{'doi': w['doi'], 'title': w['title'], 'note': '库里有，但提供的检索结果和引用数据里都没有：无法核对元数据'} for w in lib_works if w['only_in_library']],
+        'new_in_results': [r['doi'] or r['title'] for r in results if r['library'] == 'new'],
+        'imported_metadata_differs': [{'doi': w['doi'], 'conflicts': w['conflicts']} for w in lib_works if w['conflicts']],
+        'imported_needs_update': [{'doi': w['doi'], 'title': w['title'], **li} for w in lib_works for li in (w.get('library_issues') or [])],
+        'import_states': dict(Counter(w['import_state'] for w in works if w.get('import_state'))) or None,
+        'import_state_by_item': [{'doi': w['doi'], 'title': (w['title'] or '')[:120], 'state': w['import_state'], 'in_results': w['wid'] in {x for x in inc[:k]}} for w in works if w.get('import_state')][:80],
+    }
+    dq = meta.get('dedup', {})
+    quality = {
+        'records_parsed': meta.get('records'), 'distinct_works': len(works), 'merged_duplicates': dq.get('merged'), 'duplicate_groups_example': dq.get('examples', [])[:8],
+        'versions_same_title_different_doi': [{'doi': w['doi'], 'other_versions': w['versions']} for w in works if w.get('versions')][:20],
+        'metadata_conflicts': [{'doi': w['doi'], 'title': w['title'], 'conflicts': w['conflicts']} for w in works if w['conflicts']][:40],
+        'missing_doi': sum(1 for w in works if not w['doi']), 'missing_abstract': sum(1 for w in works if not w['abstract']),
+        'retraction_or_update_flags': [{'doi': w['doi'], 'notes': w['notes']} for w in works if any('retract' in n or 'update-to' in n for n in w['notes'])],
+    }
+    unresolved = [c for c in chased if c.get('unresolved')]
+    graph = st.get('graph') or []
+    anchor2w = {f'MED:{w["pmid"]}': w['wid'] for w in works if w.get('pmid')}
+    for k2, d in (st.get('aliases') or {}).items():
+        anchor2w[k2] = next((w['wid'] for w in works if w['doi'] == d), None)
+    per_seed = []
+    for sd in (st.get('seeds') or []):
+        back = [e for e in graph if e['from'] == sd]
+        lists = [x for x in meta.get('lists', []) if anchor2w.get(x['anchor']) == sd]
+        per_seed.append({'seed': W[sd]['doi'], 'references_listed': len(back), 'references_with_doi': sum(1 for e in back if e.get('to_known') or e.get('to_doi')),
+                         'references_in_sources': sum(1 for e in back if e.get('to_known')),
+                         'citing_lists': [{'file': x['file'], 'kind': x['kind'], 'provided': x['provided'], 'reported_total': x['reported_total'],
+                                           'coverage': f'{x["provided"]}/{x["reported_total"]} ({100 * x["provided"] / x["reported_total"]:.1f}%)' if x['reported_total'] else None} for x in lists],
+                         'citing_works_in_sources': sum(1 for e in graph if e['to'] == sd and e.get('from_known'))})
+    tracking = {'per_seed': per_seed, 'seeds': [W[s]['doi'] or s for s in (st.get('seeds') or [])], 'seeds_not_in_sources': st.get('seeds_missing') or [],
+                'links_found': len(chased), 'linked_works_in_sources': len({c['work'] for c in chased if c.get('work')}),
+                'cited_dois_not_in_sources': [{'from': W[c['seed']]['doi'] if c['seed'] in W else c['seed'], 'doi': c['doi'], 'reference_text': c.get('text'), 'at': f'{c["file"]} {c["pointer"]}',
+                                               'note': '只在种子的参考文献表里出现；题录未经登记机构核对'} for c in unresolved if c.get('doi')][:60],
+                'unresolved_links': [{'from': W[c['seed']]['doi'] if c['seed'] in W else c['seed'], 'ref': c['unresolved'], 'text': c.get('text'), 'at': f'{c["file"]} {c["pointer"]}'} for c in unresolved if not c.get('doi')][:40],
+                'aliases_declared': st.get('aliases') or {},
+                'links': [{'seed': W[c['seed']]['doi'] if c['seed'] in W else c['seed'], 'direction': c['direction'], 'doi': W[c['work']]['doi'] if c.get('work') in W else None,
+                           'title': W[c['work']]['title'] if c.get('work') in W else c.get('text'), 'at': f'{c["file"]} {c["pointer"]}'} for c in chased][:80]}
+    status_notes = list(meta.get('notes', []))
+    if not results:
+        status_notes.append('没有任何文献同时满足必需概念：结果为空不是错误，见 search_log 每一轮的命中数和过滤原因')
+    if not J:
+        status_notes.append('相关性还没有逐条人工/模型判断：排序只基于词项匹配' + ('' if final else '（中间结果）'))
+    if rejected:
+        status_notes.append(f'{len(rejected)} 条判断里的文献在来源中找不到，已拒收')
+    for x in st.get('live') or []:
+        status_notes.append(f'联网检索 {x["source"]}：' + ('成功，原始返回已保存 ' + x['file'] if x['ok'] else '失败 ' + x['error']))
+    status = 'complete' if (final and results and J) else 'partial'
+    res = {
+        'case_id': case.get('case_id'), 'status': status, 'generated': time.strftime('%Y-%m-%dT%H:%M:%S'),
+        'question': plan.get('question') or case.get('task'),
+        'plan': {k2: plan.get(k2) for k2 in ('concepts', 'exclude', 'year_range', 'types', 'k') if plan.get(k2) is not None},
+        'search_log': srch.get('rounds', []), 'term_hits': srch.get('term_df', {}),
+        'results': results, 'screening': {'designs': dict(Counter(r['design'] for r in results)), 'included': len([r for r in results if r['decision'] == 'include']), 'uncertain': len([r for r in results if r['decision'] == 'uncertain']),
+                                          'excluded': excluded, 'rejected_not_in_sources': rejected, 'judged': len(J), 'candidates': len(order)},
+        'citation_tracking': tracking, 'library_diff': library, 'data_quality': quality,
+        'sources_used': meta.get('inventory', []), 'status_notes': status_notes,
+        'network': [{k2: x.get(k2) for k2 in ('source', 'url', 'ok', 'retrieved', 'error')} for x in (st.get('live') or [])] or '未联网：只用了提供的来源文件',
+        'change_records': st.get('changes', []),
+        'uncertainty': [
+            '检索范围只限于提供的来源文件' + ('和已保存的联网返回' if st.get('live') else '') + '：文件里没有的文献不可能被找到，见 status_notes 里各来源“共 N 条命中、文件只有 M 条”',
+            '相关性由词项匹配加逐条判断决定；摘要缺失的条目只能按标题判断' if quality['missing_abstract'] else '相关性由词项匹配加逐条判断决定',
+        ] + ([f'种子参考文献表里有 {sum(1 for c in unresolved if c.get("doi"))} 个 DOI 在提供的材料里没有题录：列在 citation_tracking.cited_dois_not_in_sources，未当作已核实结果'] if any(c.get('doi') for c in unresolved) else [])
+          + (['有引用关系对不上来源里的文献（只有文字，或被引列表只给了 PMID）：见 citation_tracking.unresolved_links'] if any(not c.get('doi') for c in unresolved) else []),
+    }
+    # the case's own contract: every field present, mapped to what was produced
+    contract = case.get('output_contract') or {}
+    alias = {'result': 'results', 'results': 'results', 'ranked': 'results', 'candidates': 'results', 'top': 'results', 'papers': 'results', 'literature': 'results',
+             'log': 'search_log', 'query': 'search_log', 'queries': 'search_log', 'search': 'search_log', 'iteration': 'search_log', 'round': 'search_log',
+             'screen': 'screening', 'filter': 'screening', 'exclu': 'screening', 'inclu': 'screening', 'citation': 'citation_tracking', 'reference': 'citation_tracking', 'snowball': 'citation_tracking', 'graph': 'citation_tracking',
+             'library': 'library_diff', 'import': 'library_diff', 'increment': 'library_diff', 'dedup': 'data_quality', 'duplicate': 'data_quality', 'quality': 'data_quality', 'conflict': 'data_quality', 'metadata': 'data_quality',
+             'evidence': 'results', 'source': 'sources_used', 'provenance': 'sources_used', 'uncertain': 'uncertainty', 'limit': 'uncertainty', 'gap': 'uncertainty', 'missing': 'uncertainty', 'status': 'status', 'note': 'status_notes', 'error': 'status_notes', 'change': 'change_records', 'history': 'change_records', 'network': 'network', 'design': 'screening'}
+    filled = {}
+    for key in contract:
+        extra = (st.get('contract_fill') or {}).get(key)
+        if key in res and extra is None:
+            filled[key] = 'same name'
+            continue
+        lk = key.lower()
+        tgt = next((v for a, v in alias.items() if a in lk), None)
+        if extra is not None:
+            res[key] = extra
+            filled[key] = 'written by the agent'
+        elif tgt:
+            res[key] = res[tgt]
+            filled[key] = f'= {tgt}'
+        else:
+            res[key] = {'status': 'not_produced', 'reason': '没有对应的产出；见 status_notes'}
+            filled[key] = 'not produced'
+    res['contract_map'] = filled
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'result.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
+    with open(out / 'evidence.csv', 'w', newline='', encoding='utf-8') as fh:
+        wr = csv.writer(fh)
+        wr.writerow(['rank', 'doi', 'title', 'year', 'decision', 'matched_terms', 'reason', 'source_file', 'source_pointer', 'library'])
+        for r in results:
+            for s in r['sources']:
+                wr.writerow([r['rank'], r['doi'], r['title'], r['year'], r['decision'], ' | '.join(f'{c}:{",".join(t)}' for c, t in r['relevance']['matched'].items()), r['relevance']['reason'], s['file'], s['pointer'], r['library']])
+    md = [f'# 检索结果 {res["case_id"]}（{status}）', '', f'问题：{res["question"]}', '', '## 检索轮次']
+    md += [f'- {x["id"]}：{x["query"][:200]} → 命中 {x["matched"]}，新增 {x["new"]}' + (f'，过滤 {x["filtered_out"]}' if x['filtered_out'] else '') for x in res['search_log']]
+    md += ['', f'## 结果（{len(results)} 篇）'] + [f'{r["rank"]}. {r["title"]} — {r["authors"]} ({r["year"]}) {r["venue"]}. doi:{r["doi"]} [{r["decision"]}; {r["library"]}]' + (f' — {r["relevance"]["reason"]}' if r['relevance']['reason'] else '') for r in results]
+    md += ['', '## 状态说明'] + [f'- {n}' for n in status_notes] + ['', '## 不确定性'] + [f'- {u}' for u in res['uncertainty']]
+    (out / 'result.md').write_text('\n'.join(md) + '\n', encoding='utf-8')
+    return res
+
+
+def check(st, case, out_dir, materials):
+    res = json.loads((Path(out_dir) / 'result.json').read_text(encoding='utf-8'))
+    works = st.get('works', [])
+    known = {w['doi'] for w in works if w['doi']} | {w['title'] for w in works}
+    problems = []
+    for r in res.get('results', []):
+        if (r.get('doi') and r['doi'] not in known) or (not r.get('doi') and r.get('title') not in known):
+            problems.append(f'第 {r["rank"]} 条不在任何来源记录里：{r.get("doi") or r.get("title")}')
+        if not r.get('sources'):
+            problems.append(f'第 {r["rank"]} 条没有来源定位')
+        for s in r.get('sources', []):
+            p = Path(s['file']) if os.path.isabs(s['file']) else Path(materials) / s['file']
+            if not p.exists():
+                problems.append(f'第 {r["rank"]} 条的来源文件不存在：{s["file"]}')
+    for key in (case.get('output_contract') or {}):
+        if key not in res:
+            problems.append(f'合同字段缺失：{key}')
+    if res.get('case_id') != case.get('case_id'):
+        problems.append('case_id 不一致')
+    dois = [r.get('doi') for r in res.get('results', []) if r.get('doi')]
+    if len(dois) != len(set(dois)):
+        problems.append('结果里有重复 DOI')
+    return problems
+
+
+# ----------------------------------------------------------------------------- CLI
+def load_case(args):
+    case = json.loads(Path(args.case).read_text(encoding='utf-8'))
+    task = Path(args.task).read_text(encoding='utf-8', errors='replace') if getattr(args, 'task', None) and Path(args.task).exists() else ''
+    return case, task
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog='lit.py')
+    ap.add_argument('--case', default=os.environ.get('LIT_CASE', '/input/case.json'))
+    ap.add_argument('--task', default=os.environ.get('LIT_TASK', '/input/task.md'))
+    ap.add_argument('--materials', default=os.environ.get('LIT_MATERIALS'))
+    ap.add_argument('--work', default=os.environ.get('LIT_WORK', '/app/work'))
+    ap.add_argument('--out', default=os.environ.get('LIT_OUT', '/app/output'))
+    sub = ap.add_subparsers(dest='cmd')
+    sub.add_parser('start').add_argument('--library', help='comma-separated files that hold the already-imported library (auto: .ris/.bib or names with library/import/zotero/existing)')
+    p = sub.add_parser('search', help='multi-round search with a plan (see SKILL.md step 3)'); p.add_argument('--plan', required=True, help='plan.json: concepts[{name, required, terms[], weight}], prefer[], exclude[], year_range, types[], rounds[{id, concepts[], note}], k'); p.add_argument('--show', type=int, default=30)
+    p = sub.add_parser('expand'); p.add_argument('--top', type=int, default=20)
+    p = sub.add_parser('chase'); p.add_argument('--seeds'); p.add_argument('--depth', type=int, default=1); p.add_argument('--alias', action='append', default=[], help='ID=DOI, e.g. MED:34449189=10.1056/nejmoa2107038 when a citation list names its article only by PMID; say why in the result')
+    p = sub.add_parser('live'); p.add_argument('--crossref'); p.add_argument('--europepmc'); p.add_argument('--rows', type=int, default=40)
+    p = sub.add_parser('result', help='write result.json/result.md/evidence.csv and self-check')
+    p.add_argument('--judgments', help='JSON list: {"wid" or "doi", "decision": include|exclude|uncertain, "reason", optional "priority" 0-3, optional "design" (overrides the automatic label), any other key kept in judgment_notes}. Ids not in the sources are rejected.')
+    p.add_argument('--fill', help='JSON object {contract_field: value}: used for contract fields that need your own text (e.g. summary); a field with the same name as a built-in section replaces it only if you give it here')
+    p.add_argument('--final', action='store_true', help='mark complete (only if judged results exist); without it status stays partial')
+    p = sub.add_parser('review'); p.add_argument('--top', type=int, default=40); p.add_argument('--start', type=int, default=0); p.add_argument('--chars', type=int, default=260); p.add_argument('--linked', action='store_true', help='also papers reached only by citation tracking')
+    sub.add_parser('check')
+    sub.add_parser('show').add_argument('wid')
+    a = ap.parse_args(argv)
+    st = State(a.work)
+    paths = st.get('paths') or {}
+    if a.cmd != 'start' and paths:
+        # after start, the recorded paths win over defaults or relative paths that point elsewhere
+        for k in ('case', 'task', 'materials', 'out'):
+            given = getattr(a, k)
+            if paths.get(k) and (given is None or not Path(given).exists() or given in (ap.get_default(k),)):
+                setattr(a, k, paths[k])
+    if not a.case or not Path(a.case).exists():
+        raise SystemExit(f'找不到 case.json：{a.case}（当前目录 {os.getcwd()}）。用绝对路径，例如 --case /input/case.json' + ('' if a.cmd == 'start' else '；或先运行 start'))
+    case, task = load_case(a)
+    materials = Path(a.materials or (Path(a.case).parent if a.case else '.'))
+    if not (materials / 'materials').exists() and a.materials is None and (Path(a.case).parent / 'materials').exists():
+        materials = Path(a.case).parent / 'materials'
+    if a.materials is None and (Path(a.case).parent / 'materials').is_dir():
+        materials = Path(a.case).parent / 'materials'
+    materials = materials.resolve()
+
+    if a.cmd == 'start':
+        listed = case.get('materials') or []
+        files = [m if isinstance(m, str) else (m.get('path') or m.get('file') or m.get('name')) for m in listed]
+        files = [f for f in files if f]
+        present = sorted(str(p.relative_to(materials)) for p in materials.rglob('*') if p.is_file() and not p.name.startswith('.') and p.name not in ('case.json',))
+        files = files + [f for f in present if f not in files and not f.endswith(('task.md',))]
+        recs, edges, notes, inv = ingest(materials, files)
+        lib = set(a.library.split(',')) if a.library else {i['file'] for i in inv if i.get('kind') in ('ris', 'bibtex') or re.search(r'librar|import|zotero|existing|endnote|mendeley', i['file'], re.I)}
+        works = dedup(recs, lib)
+        graph = build_graph(works, recs, edges)
+        seeds, seeds_missing = find_seeds((case.get('task') or '') + '\n' + task, works)
+        merged = [w for w in works if len(w['records']) > 1]
+        meta = {'records': len(recs), 'inventory': inv, 'notes': notes, 'library_files': sorted(lib), 'lists': LISTS[:],
+                'dedup': {'merged': sum(len(w['records']) - 1 for w in merged), 'examples': [{'doi': w['doi'], 'records': [f'{s["file"]} {s["pointer"]}' for s in w['sources']]} for w in merged[:10]]}}
+        st.put('paths', {'case': str(Path(a.case).resolve()), 'task': str(Path(a.task).resolve()) if a.task and Path(a.task).exists() else None,
+                         'materials': str(materials), 'out': str(Path(a.out).resolve()), 'work': str(Path(a.work).resolve())})
+        for name, obj in (('records', recs), ('works', works), ('graph', graph), ('meta', meta), ('seeds', seeds), ('seeds_missing', seeds_missing)):
+            st.put(name, obj)
+        if seeds:
+            st.put('chase', chase(works, graph, seeds, 1))
+        log_change(st, 'start', records=len(recs), works=len(works), edges=len(graph), library=sorted(lib), seeds=[next(w['doi'] for w in works if w['wid'] == x) for x in seeds])
+        res = build_result(st, case, a.out)   # an honest partial result exists from the first minute
+        kinds = Counter(i['kind'] for i in inv)
+        lists = {x['file']: x for x in LISTS}
+        for i in inv:
+            x = lists.get(i['file'])
+            extra = f'，{"被引列表" if x["kind"] == "citation" else "参考文献列表"}，对象 {x["anchor"]}，共报告 {x["reported_total"]} 条' if x else ''
+            libmark = '，已导入的文献库' if i['file'] in lib else ''
+            print(f'  {i["file"]}：{i["kind"]}，记录 {i.get("records", 0)} 条，引用边 {i.get("edges", 0)} 条{extra}{libmark}')
+        print(f'案例 {case.get("case_id")}；材料 {len(inv)} 个（{dict(kinds)}）；记录 {len(recs)} 条 → 去重后 {len(works)} 篇（合并 {meta["dedup"]["merged"]} 条重复）；引用边 {len(graph)} 条')
+        print(f'已导入库文件：{sorted(lib) or "无"}；种子：{[w for w in seeds]} 找到 / {seeds_missing} 不在来源里')
+        for k, n in dangling_anchors(graph):
+            print(f'  注意：{n} 条引用关系指向 {k}，但没有任何记录带这个编号（缺 PMID↔DOI 对应）。确认是哪篇后用 chase --alias {k}=DOI 声明')
+        print(f'元数据冲突 {sum(1 for w in works if w["conflicts"])} 篇；同题不同 DOI（版本）{sum(1 for w in works if w.get("versions"))} 篇；缺 DOI {sum(1 for w in works if not w["doi"])} 篇；缺摘要 {sum(1 for w in works if not w["abstract"])} 篇')
+        for n in notes:
+            print('  注意：' + n)
+        print(f'合同字段：{list((case.get("output_contract") or {}).keys())}')
+        tops = Counter(t for w in works for t in set(tokens(w['title'] or '')))
+        print('标题高频词：' + ', '.join(f'{t}({n})' for t, n in tops.most_common(30)))
+        print(f'已写出中间结果 {a.out}/result.json（status=partial）。路径已记下：之后的命令只需同一个 --work。下一步：写 plan.json 后 search。')
+        return 0
+
+    works = st.get('works')
+    if works is None:
+        raise SystemExit('先运行 start')
+    W = {w['wid']: w for w in works}
+
+    if a.cmd == 'search':
+        plan = json.loads(Path(a.plan).read_text(encoding='utf-8'))
+        st.put('plan', plan)
+        linked = {c['work'] for c in (st.get('chase') or []) if c.get('work')}
+        s = search(works, plan, {'seeds': set(st.get('seeds') or []), 'linked': linked})
+        hist = st.get('search_history', [])
+        hist.append({'time': time.strftime('%H:%M:%S'), 'rounds': [{k: r[k] for k in ('id', 'query', 'matched', 'new')} for r in s['rounds']]})
+        st.put('search_history', hist)
+        st.put('search', s)
+        log_change(st, 'search', concepts={c['name']: len(c.get('terms', [])) for c in plan.get('concepts', [])}, rounds=[{k: r[k] for k in ('id', 'matched', 'new')} for r in s['rounds']], candidates=len(s['ranked']))
+        build_result(st, case, a.out)
+        for r in s['rounds']:
+            print(f'{r["id"]}：命中 {r["matched"]}，本轮新增 {r["new"]}' + (f'，过滤 {r["filtered_out"]}' if r['filtered_out'] else '') + f'  {r["query"][:160]}')
+        zero = [t for c in plan.get('concepts', []) for t in c.get('terms', []) if not s['term_df'].get(t)]
+        if zero:
+            print('一次也没命中的词（拼写？或来源里确实没有）：' + ', '.join(zero[:20]))
+        print(f'\n候选 {len(s["ranked"])} 篇，前 {a.show} 篇：')
+        for i, r in enumerate(s['ranked'][:a.show], 1):
+            w = W[r['wid']]
+            print(f'{i:2d}. {r["wid"]} [{r["score"]}] {w["title"][:110]} | {w["year"]} | {(w["venue"] or "")[:30]} | {w["type"]} | doi:{w["doi"]}' + (' | 库中已有' if w['in_library'] else '') + (f' | 冲突:{",".join(c["field"] for c in w["conflicts"])}' if w['conflicts'] else ''))
+        return 0
+
+    if a.cmd == 'expand':
+        s, plan = st.get('search') or {}, st.get('plan') or {}
+        sug = expand_terms(works, [r['wid'] for r in s.get('ranked', [])], plan, a.top)
+        st.put('expand', sug)
+        print(f'候选扩展词（来自当前前 {a.top} 篇，均不在计划里；采用前先判断是否同义或该排除）：')
+        print('  原文定义的缩写：' + ('；'.join(f'{x["term"]} = {x["long_form"]}（{x["seen_in_top"]} 篇）' for x in sug['abbreviations']) or '无'))
+        print('  反复出现的专名（试验/数据集/方法名）：' + ('、'.join(f'{x["term"]}（{x["seen_in_top"]}）' for x in sug['names']) or '无'))
+        print('  共现短语：' + ('、'.join(f'{x["term"]}（{x["in_top"]}/{x["in_all"]}）' for x in sug['phrases']) or '无'))
+        return 0
+
+    if a.cmd == 'chase':
+        seeds = [w['wid'] for w in works if a.seeds and w['doi'] in {norm_doi(x) for x in a.seeds.split(',')}] if a.seeds else (st.get('seeds') or [])
+        if not seeds:
+            raise SystemExit('没有可用的种子：用 --seeds DOI,DOI 指定（必须在来源里）')
+        st.put('seeds', seeds)
+        aliases = dict(st.get('aliases') or {})
+        for x in a.alias:
+            k, _, d = x.partition('=')
+            aliases[k.strip()] = norm_doi(d)
+        if aliases:
+            st.put('aliases', aliases)
+            recs = st.get('records', [])
+            # rebuild the graph with the declared correspondences (raw edges are re-read from the records' files)
+            files = [i['file'] for i in (st.get('meta') or {}).get('inventory', []) if i.get('kind') != 'missing']
+            _, edges, _, _ = ingest(materials, files)
+            st.put('graph', build_graph(works, recs, edges, aliases))
+        c = chase(works, st.get('graph', []), seeds, a.depth)
+        st.put('chase', c)
+        log_change(st, 'chase', seeds=[W[x]['doi'] for x in seeds], depth=a.depth, links=len(c), aliases=aliases)
+        build_result(st, case, a.out)
+        known = [x for x in c if x.get('work')]
+        with_doi = [x for x in c if not x.get('work') and x.get('doi')]
+        text_only = [x for x in c if not x.get('work') and not x.get('doi')]
+        print(f'种子 {len(seeds)} 篇，引用关系 {len(c)} 条：对应到来源里文献的 {len(known)} 条（{len({x["work"] for x in known})} 篇）；'
+              f'有 DOI 但来源里没有这篇题录的 {len(with_doi)} 条；只有文字或对象不明的 {len(text_only)} 条')
+        for k, n in dangling_anchors(st.get('graph', [])):
+            print(f'  {n} 条关系指向 {k}，来源里对不上任何文献。确认是哪篇后用 --alias {k}=DOI 声明，并在结果里写明依据')
+        for x in known[:40]:
+            w = W[x['work']]
+            print(f'  {x["direction"]} {W[x["seed"]]["doi"]} → {x["work"]} {w["title"][:90]} ({w["year"]}) doi:{w["doi"]}' + ('  [经声明的对应]' if x.get('via_alias') else ''))
+        return 0
+
+    if a.cmd == 'live':
+        got = live(a.work, a.crossref, a.europepmc, a.rows)
+        st.put('live', (st.get('live') or []) + got)
+        for g in got:
+            print(('成功 ' + g['file']) if g['ok'] else ('失败 ' + g['error']))
+        if any(g['ok'] for g in got):
+            print('把保存的文件当作新材料：重新运行 start --materials 指向同时含原材料和 raw_live 的目录，或复制进材料目录')
+        return 0
+
+    if a.cmd == 'result':
+        J = json.loads(Path(a.judgments).read_text(encoding='utf-8')) if a.judgments else []
+        if isinstance(J, dict):
+            J = J.get('judgments') or [dict(v, wid=k) for k, v in J.items()]
+        if a.fill:
+            st.put('contract_fill', json.loads(Path(a.fill).read_text(encoding='utf-8')))
+        log_change(st, 'result', judgments=len(J), decisions=dict(Counter(j.get('decision', '?') for j in J)), fill=sorted((st.get('contract_fill') or {}).keys()), final=bool(a.final))
+        res = build_result(st, case, a.out, J, final=a.final)
+        probs = check(st, case, a.out, materials)
+        print(f'result.json：status={res["status"]}，结果 {len(res["results"])} 篇（纳入 {res["screening"]["included"]}，存疑 {res["screening"]["uncertain"]}，排除 {len(res["screening"]["excluded"])}，拒收 {len(res["screening"]["rejected_not_in_sources"])}）；合同字段 {res["contract_map"]}')
+        for r in res['results']:
+            print(f'  {r["rank"]:2d}. [{r["decision"]}|{r["design"]}|{r["library"]}] {r["title"][:90]} ({r["year"]}) doi:{r["doi"]}')
+        print('自查：' + ('通过' if not probs else '；'.join(probs)))
+        return 0 if not probs else 1
+
+    if a.cmd == 'review':
+        srch = st.get('search') or {}
+        ranked = srch.get('ranked', [])
+        ids = [r['wid'] for r in ranked]
+        if a.linked:
+            ids += [c['work'] for c in (st.get('chase') or []) if c.get('work') and c['work'] not in ids]
+        ids = list(dict.fromkeys(ids))
+        R = {r['wid']: r for r in ranked}
+        print(f'待判断候选 {len(ids)} 篇（显示 {a.start + 1}–{min(len(ids), a.start + a.top)}）。判断写进 judgments.json：wid、decision(include|exclude|uncertain)、reason，可选 priority 0–3、design（覆盖自动标注）')
+        for i, wid in enumerate(ids[a.start:a.start + a.top], a.start + 1):
+            w, r = W[wid], R.get(wid, {})
+            flags = [x for x in ['库中已有' if w['in_library'] else '', '有冲突:' + ','.join(c['field'] for c in w['conflicts']) if w['conflicts'] else '', '预印本' if w.get('is_preprint') else '', '有其他版本' if w.get('versions') else '', '; '.join(w['notes'])[:60]] if x]
+            print(f'\n{i}. {wid} | {w["year"]} | {(w["venue"] or "-")[:40]} | 设计:{w["design"]}（{w["design_basis"][:50]}） | 被引 {w["cited_by"] or 0} | 分 {r.get("score", "-")} | doi:{w["doi"] or "无"}' + (f' | {" | ".join(flags)}' if flags else ''))
+            print(f'   {w["title"]}')
+            if r.get('matched'):
+                print('   命中：' + '；'.join(f'{c}: {",".join(sorted({h["term"] for h in hs}))}' for c, hs in r['matched'].items()))
+            print(f'   摘要：{(w["abstract"] or "（来源里没有摘要）")[:a.chars]}')
+        return 0
+
+    if a.cmd == 'check':
+        probs = check(st, case, a.out, materials)
+        print('自查通过' if not probs else '\n'.join(probs))
+        return 0 if not probs else 1
+
+    if a.cmd == 'show':
+        w = W.get(a.wid) or next((x for x in works if x['doi'] == norm_doi(a.wid)), None)
+        print(json.dumps(w, ensure_ascii=False, indent=1) if w else '没有这篇')
+        return 0
+    ap.print_help()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

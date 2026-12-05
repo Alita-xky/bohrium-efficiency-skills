@@ -1,0 +1,1652 @@
+{
+ "case_id": "example-minimal-001",
+ "status": "complete",
+ "generated": "2026-12-05T12:10:53",
+ "question": "SGLT2 抑制剂用于 HFpEF 的临床证据",
+ "plan": {
+  "concepts": [
+   {
+    "name": "intervention",
+    "required": true,
+    "terms": [
+     "sglt2 inhibitor",
+     "sglt-2 inhibitor",
+     "sglt2i",
+     "sodium-glucose cotransporter 2",
+     "sodium-glucose co-transporter 2",
+     "gliflozin*",
+     "empagliflozin",
+     "dapagliflozin",
+     "sotagliflozin"
+    ]
+   },
+   {
+    "name": "population",
+    "required": true,
+    "terms": [
+     "preserved ejection fraction",
+     "hfpef",
+     "mildly reduced ejection fraction",
+     "diastolic heart failure"
+    ]
+   }
+  ],
+  "k": 10
+ },
+ "search_log": [
+  {
+   "id": "R1",
+   "note": "core",
+   "query": "(\"sglt2 inhibitor\" OR \"sglt-2 inhibitor\" OR \"sglt2i\" OR \"sodium-glucose cotransporter 2\" OR \"sodium-glucose co-transporter 2\" OR \"gliflozin*\" OR \"empagliflozin\" OR \"dapagliflozin\" OR \"sotagliflozin\") AND (\"preserved ejection fraction\" OR \"hfpef\" OR \"mildly reduced ejection fraction\" OR \"diastolic heart failure\")",
+   "required": [
+    "intervention",
+    "population"
+   ],
+   "matched": 13,
+   "new": 13,
+   "new_ids": [
+    "W1",
+    "W3",
+    "W4",
+    "W5",
+    "W12",
+    "W13",
+    "W17",
+    "W20",
+    "W21",
+    "W26",
+    "W31",
+    "W35",
+    "W37"
+   ],
+   "filtered_out": {}
+  }
+ ],
+ "term_hits": {
+  "empagliflozin": 12,
+  "preserved ejection fraction": 23,
+  "sglt2 inhibitor": 13,
+  "sglt-2 inhibitor": 14,
+  "sodium-glucose cotransporter 2": 12,
+  "sodium-glucose co-transporter 2": 13,
+  "hfpef": 10,
+  "sglt2i": 5,
+  "dapagliflozin": 8,
+  "diastolic heart failure": 1,
+  "sotagliflozin": 1,
+  "mildly reduced ejection fraction": 1
+ },
+ "results": [
+  {
+   "rank": 1,
+   "doi": "10.1056/nejmoa2107038",
+   "pmid": null,
+   "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction",
+   "authors": "Anker, Stefan D.; Butler, Javed; Filippatos, Gerasimos et al.",
+   "year": 2021,
+   "venue": "New England Journal of Medicine",
+   "type": "journal-article",
+   "score": 10.14,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.41,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 2.21,
+    "seed_link": 3.0
+   },
+   "decision": "include",
+   "design": "randomized controlled trial",
+   "design_basis": "judgment",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "empagliflozin"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": "示例：EMPEROR-Preserved，恩格列净在 LVEF>40% 心衰的关键 RCT",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "crossref_work_emperor_preserved.json",
+     "pointer": "message",
+     "source_type": "crossref"
+    },
+    {
+     "file": "library.ris",
+     "pointer": "lines 1-8",
+     "source_type": "ris"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "already_imported",
+   "missing": [
+    "abstract"
+   ]
+  },
+  {
+   "rank": 2,
+   "doi": "10.1056/nejmoa2206286",
+   "pmid": null,
+   "title": "Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction",
+   "authors": "Solomon, Scott D.",
+   "year": 2022,
+   "venue": "New England Journal of Medicine",
+   "type": null,
+   "score": 6.09,
+   "score_parts": {
+    "concepts": {
+     "intervention": 4.57,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "include",
+   "design": "randomized controlled trial",
+   "design_basis": "judgment",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": "示例：DELIVER，达格列净在 LVEF>40% 心衰的关键 RCT",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "library.ris",
+     "pointer": "lines 16-22",
+     "source_type": "ris"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "already_imported",
+   "missing": [
+    "abstract"
+   ]
+  },
+  {
+   "rank": 3,
+   "doi": "10.1038/s41591-021-01536-x",
+   "pmid": null,
+   "title": "The SGLT2 inhibitor dapagliflozin in heart failure with preserved ejection fraction: a multicenter randomized trial",
+   "authors": "Nassif, Michael E.",
+   "year": 2021,
+   "venue": "Nature Medicine",
+   "type": null,
+   "score": 8.59,
+   "score_parts": {
+    "concepts": {
+     "intervention": 4.57,
+     "population": 1.52
+    },
+    "design": 2.5,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "include",
+   "design": "randomized controlled trial",
+   "design_basis": "judgment",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin",
+      "sglt-2 inhibitor",
+      "sglt2 inhibitor"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": "示例：PRESERVED-HF 多中心 RCT；题录只来自已导入的库文件，未经检索来源核对",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "library.ris",
+     "pointer": "lines 9-15",
+     "source_type": "ris"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "already_imported",
+   "missing": [
+    "abstract"
+   ]
+  },
+  {
+   "rank": 4,
+   "doi": "10.1007/s40265-026-02409-8",
+   "pmid": "42955666",
+   "title": "Comparative Effects of Pharmacological Treatment on Heart Failure with Mildly Reduced or Preserved Ejection Fraction: A Systematic Review and Network Meta-analysis of Randomized Controlled Trials.",
+   "authors": "Zhang J; Wang Y; Li J et al.",
+   "year": 2026,
+   "venue": "Drugs",
+   "type": "Systematic Review, Journal Article",
+   "score": 5.54,
+   "score_parts": {
+    "concepts": {
+     "intervention": 1.52,
+     "population": 1.52
+    },
+    "design": 2.5,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "include",
+   "design": "meta-analysis",
+   "design_basis": "title: \"Meta-analys\"",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin",
+      "empagliflozin",
+      "sodium-glucose co-transporter 2",
+      "sodium-glucose cotransporter 2"
+     ],
+     "population": [
+      "hfpef",
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "abstract",
+     "title"
+    ],
+    "reason": "示例：HFmrEF/HFpEF 药物治疗的网络荟萃分析",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "europepmc_search.json",
+     "pointer": "resultList.result[6]",
+     "source_type": "europepmc"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": []
+  },
+  {
+   "rank": 5,
+   "doi": "10.51473/rcmos.v1i2.2025.1679",
+   "pmid": null,
+   "title": "Eficácia dos Inibidores de SGLT2 na Redução de Eventos Cardiovasculares Maiores em Pacientes com Insuficiência Cardíaca com Fração de Ejeção Preservada: Revisão Sistemática de Literatura",
+   "authors": "Kliemann, Bruna Moretto; Silva, Heitor Ferrari da; Fournier, Virgínia Vezzosi et al.",
+   "year": 2025,
+   "venue": "RCMOS - Revista Científica Multidisciplinar O Saber",
+   "type": "journal-article",
+   "score": 6.02,
+   "score_parts": {
+    "concepts": {
+     "intervention": 1.96,
+     "population": 3.26
+    },
+    "design": 0.8,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "uncertain",
+   "design": "review?",
+   "design_basis": "abstract only: \"review\" (weak)",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin",
+      "empagliflozin",
+      "sglt2i",
+      "sodium-glucose co-transporter 2",
+      "sodium-glucose cotransporter 2"
+     ],
+     "population": [
+      "hfpef",
+      "mildly reduced ejection fraction",
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "abstract"
+    ],
+    "reason": "示例：葡萄牙语综述，方法学信息不足",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "crossref_search.json",
+     "pointer": "message.items[10]",
+     "source_type": "crossref"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": []
+  },
+  {
+   "rank": 6,
+   "doi": null,
+   "pmid": null,
+   "title": "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiographic features of diastolic dysfunction in the EMPEROR-Preserved trial.",
+   "authors": "Stewart Coats AJ; Butler J; Zimmet H et al.",
+   "year": 2026,
+   "venue": null,
+   "type": null,
+   "score": 7.43,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.41,
+     "population": 1.52
+    },
+    "design": 2.5,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "unjudged",
+   "design": "trial secondary analysis",
+   "design_basis": "title: \"according to\"",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "empagliflozin"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": null,
+    "via_citation": [
+     "forward（引用种子的） 10.1056/nejmoa2107038"
+    ]
+   },
+   "sources": [
+    {
+     "file": "europepmc_citations_MED_34449189.json",
+     "pointer": "citationList.citation[9]",
+     "source_type": "europepmc"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": [
+    "doi",
+    "venue",
+    "abstract"
+   ]
+  },
+  {
+   "rank": 7,
+   "doi": "10.1016/j.hfc.2022.03.010",
+   "pmid": null,
+   "title": "SGLT2 Inhibitors and Heart Failure with Preserved Ejection Fraction",
+   "authors": "Jhund, Pardeep S.",
+   "year": 2022,
+   "venue": "Heart Failure Clinics",
+   "type": "journal-article",
+   "score": 5.49,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.18,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 0.79,
+    "seed_link": 0
+   },
+   "decision": "unjudged",
+   "design": "unclassified",
+   "design_basis": "no publication type or design words",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "sglt-2 inhibitor",
+      "sglt2 inhibitor"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": null,
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "crossref_search.json",
+     "pointer": "message.items[0]",
+     "source_type": "crossref"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": [
+    "abstract"
+   ]
+  },
+  {
+   "rank": 8,
+   "doi": "10.1002/ehf2.14347",
+   "pmid": null,
+   "title": "Retrospective Analysis of SGLT2 Inhibitors in Heart Failure with Preserved Ejection Fraction",
+   "authors": "Clemmer, John S.; Ward, Taylor J.; Lirette, Seth T.",
+   "year": 2023,
+   "venue": "ESC Heart Failure",
+   "type": "journal-article",
+   "score": 5.27,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.18,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 0.57,
+    "seed_link": 0
+   },
+   "decision": "unjudged",
+   "design": "observational",
+   "design_basis": "title: \"Retrospective\"",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "sglt-2 inhibitor",
+      "sglt2 inhibitor",
+      "sglt2i"
+     ],
+     "population": [
+      "hfpef",
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "abstract",
+     "title"
+    ],
+    "reason": null,
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "crossref_search.json",
+     "pointer": "message.items[4]",
+     "source_type": "crossref"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": []
+  },
+  {
+   "rank": 9,
+   "doi": "10.14744/anatoljcardiol.2026.6899",
+   "pmid": "42897925",
+   "title": "Early Changes in Left Atrial Mechanics During Sodium-Glucose Cotransporter-2 Inhibitor Therapy in Heart Failure with Preserved Ejection Fraction.",
+   "authors": "Altun SC; Özyüncü N; Akbulut Koyuncu İM et al.",
+   "year": 2026,
+   "venue": "Anatolian journal of cardiology",
+   "type": "Journal Article",
+   "score": 4.93,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.41,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "unjudged",
+   "design": "observational?",
+   "design_basis": "abstract only: \"observational\" (weak)",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin",
+      "empagliflozin",
+      "sglt-2 inhibitor",
+      "sglt2 inhibitor",
+      "sodium-glucose co-transporter 2",
+      "sodium-glucose cotransporter 2"
+     ],
+     "population": [
+      "hfpef",
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "abstract",
+     "title"
+    ],
+    "reason": null,
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "europepmc_search.json",
+     "pointer": "resultList.result[1]",
+     "source_type": "europepmc"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": []
+  }
+ ],
+ "screening": {
+  "designs": {
+   "randomized controlled trial": 3,
+   "meta-analysis": 1,
+   "review?": 1,
+   "trial secondary analysis": 1,
+   "unclassified": 1,
+   "observational": 1,
+   "observational?": 1
+  },
+  "included": 4,
+  "uncertain": 1,
+  "excluded": [
+   {
+    "doi": "10.3390/jcm15228885",
+    "title": "Incretin-Based Therapies and SGLT2 Inhibitors in Obesity-Associated HFpEF: A Systematic Review of Direct and BMI-Stratified Randomized Evidence.",
+    "reason": "示例：肥胖相关 HFpEF 中 GLP-1 类药物与 SGLT2i 的综述，偏间接证据"
+   },
+   {
+    "doi": "10.2478/rjim-2026-0024",
+    "title": "Same Class, Different Risk? Dapagliflozin versus Empagliflozin and Genitourinary Safety in Heart Failure with Preserved Ejection Fraction: A Retrospective Comparative Cohort Study.",
+    "reason": "示例：两药生殖泌尿安全性比较，不是疗效问题"
+   },
+   {
+    "doi": "10.21542/gcsp.2021.17",
+    "title": "EMPEROR-Preserved: SGLT2 inhibitors breakthrough in the management of heart failure with preserved ejection fraction",
+    "reason": "示例：对 EMPEROR-Preserved 的评论文章，不是原始证据"
+   },
+   {
+    "doi": "10.1002/edm2.70298",
+    "title": "Tirzepatide and SGLT2 Inhibitors for Heart Failure With Preserved Ejection Fraction and Obesity: Entering a New Cardiometabolic Therapeutic Era.",
+    "reason": "示例：替尔泊肽与 SGLT2i 叙述性综述，非疗效证据"
+   }
+  ],
+  "rejected_not_in_sources": [],
+  "judged": 9,
+  "candidates": 13
+ },
+ "citation_tracking": {
+  "per_seed": [
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "references_listed": 16,
+    "references_with_doi": 16,
+    "references_in_sources": 0,
+    "citing_lists": [
+     {
+      "file": "europepmc_citations_MED_34449189.json",
+      "kind": "citation",
+      "provided": 12,
+      "reported_total": 3915,
+      "coverage": "12/3915 (0.3%)"
+     }
+    ],
+    "citing_works_in_sources": 12
+   }
+  ],
+  "seeds": [
+   "10.1056/nejmoa2107038"
+  ],
+  "seeds_not_in_sources": [],
+  "links_found": 28,
+  "linked_works_in_sources": 12,
+  "cited_dois_not_in_sources": [
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1016/s0140-6736(20)30748-0",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[0]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1056/nejmoa1313731",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[1]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1093/eurheartj/ehv464",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[2]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1056/nejmoa1908655",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[3]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1016/s0140-6736(18)32590-x",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[4]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1016/s0140-6736(20)31824-9",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[5]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1161/circulationaha.119.040130",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[6]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1056/nejmoa2030183",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[7]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1002/ejhf.1596",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[8]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1002/ejhf.2065",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[9]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1056/nejmoa2022190",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[10]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1161/circulationaha.119.040057",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[11]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1016/s0140-6736(03)14285-7",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[12]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1002/ejhf.1149",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[13]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1001/jama.2019.15600",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[14]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   },
+   {
+    "from": "10.1056/nejmoa2107038",
+    "doi": "10.1016/j.ijcard.2017.03.032",
+    "reference_text": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[15]",
+    "note": "只在种子的参考文献表里出现；题录未经登记机构核对"
+   }
+  ],
+  "unresolved_links": [],
+  "aliases_declared": {
+   "MED:34449189": "10.1056/nejmoa2107038"
+  },
+  "links": [
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[0]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[1]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[2]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[3]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[4]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[5]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[6]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[7]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[8]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[9]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[10]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[11]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[12]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[13]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[14]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "backward（种子引用的）",
+    "doi": null,
+    "title": null,
+    "at": "crossref_work_emperor_preserved.json message.reference[15]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Relaxin-2 reverses diastolic dysfunction and suppresses sustained arrhythmias in a rat model of Heart Failure with preserved Ejection Fraction (HFpEF).",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[0]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Cardiometabolic benefits of glucagon-like peptide-1 receptor agonists and dual agonists: from obesity and diabetes to heart failure with preserved ejection fraction.",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[1]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Multi-omics analyses of HFpEF progression and regression reveals multi-organ-specific metabolic dysregulation and impaired inflammation resolution.",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[2]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Restoring myocardial sodium-calcium homeostasis: A central mechanism of empagliflozin in heart failure.",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[3]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": "10.1007/s10741-026-10691-7",
+    "title": "EMAIL-HF: Can Digital Strategies Shorten the Path from Scientific Evidence to Clinical Practice in Heart Failure?",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[4]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotransporter-2 Inhibitors in Patients with Heart Failure and Predominantly Reduced Ejection Fraction: A Real-World Echocardiographic Study.",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[5]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Changes in left atrial reservoir function and their association with exercise capacity after outpatient cardiac rehabilitation in early-stage heart failure with preserved ejection fraction.",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[6]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Time to Storm the Next CASTLE: Can Atrial Fibrillation Ablation Improve Outcomes in Patients With Heart Failure and Preserved Ejection Fraction?",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[7]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Serum sodium and chloride interplay and the effect of empagliflozin in heart failure: an EMPEROR-Pooled analysis.",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[8]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiographic features of diastolic dysfunction in the EMPEROR-Preserved trial.",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[9]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors and GLP-1 receptor agonists.",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[10]"
+   },
+   {
+    "seed": "10.1056/nejmoa2107038",
+    "direction": "forward（引用种子的）",
+    "doi": null,
+    "title": "Impact of cardiometabolic and renal phenotypes on the prevalence of type 2 diabetes in the geriatric population of Añisok, Equatorial Guinea: A prospective cohort study (2024-2025).",
+    "at": "europepmc_citations_MED_34449189.json citationList.citation[11]"
+   }
+  ]
+ },
+ "library_diff": {
+  "imported_found_in_sources": [
+   {
+    "doi": "10.1056/nejmoa2107038",
+    "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction"
+   }
+  ],
+  "imported_not_in_sources": [
+   {
+    "doi": "10.1056/nejmoa2206286",
+    "title": "Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction",
+    "note": "库里有，但提供的检索结果和引用数据里都没有：无法核对元数据"
+   },
+   {
+    "doi": "10.1038/s41591-021-01536-x",
+    "title": "The SGLT2 inhibitor dapagliflozin in heart failure with preserved ejection fraction: a multicenter randomized trial",
+    "note": "库里有，但提供的检索结果和引用数据里都没有：无法核对元数据"
+   }
+  ],
+  "new_in_results": [
+   "10.1007/s40265-026-02409-8",
+   "10.51473/rcmos.v1i2.2025.1679",
+   "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiographic features of diastolic dysfunction in the EMPEROR-Preserved trial.",
+   "10.1016/j.hfc.2022.03.010",
+   "10.1002/ehf2.14347",
+   "10.14744/anatoljcardiol.2026.6899"
+  ],
+  "imported_metadata_differs": [],
+  "imported_needs_update": [
+   {
+    "doi": "10.1056/nejmoa2107038",
+    "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction",
+    "library_at": "library.ris lines 1-8",
+    "issues": [
+     "DOI 写法与来源不同：库里 \"10.1056/NEJMOA2107038\"，来源 \"10.1056/nejmoa2107038\"（大小写或前缀）",
+     "作者只录了 2 位，来源里有 41 位",
+     "标题只有大小写/标点不同",
+     "期刊写法不同：库里 \"N Engl J Med\"，来源 \"New England Journal of Medicine\"（缩写与全称）"
+    ]
+   }
+  ],
+  "import_states": null,
+  "import_state_by_item": []
+ },
+ "data_quality": {
+  "records_parsed": 40,
+  "distinct_works": 38,
+  "merged_duplicates": 2,
+  "duplicate_groups_example": [
+   {
+    "doi": "10.1056/nejmoa2107038",
+    "records": [
+     "crossref_work_emperor_preserved.json message",
+     "library.ris lines 1-8"
+    ]
+   },
+   {
+    "doi": "10.1007/s10741-026-10691-7",
+    "records": [
+     "europepmc_citations_MED_34449189.json citationList.citation[4]",
+     "europepmc_search.json resultList.result[5]"
+    ]
+   }
+  ],
+  "versions_same_title_different_doi": [],
+  "metadata_conflicts": [],
+  "missing_doi": 13,
+  "missing_abstract": 23,
+  "retraction_or_update_flags": []
+ },
+ "sources_used": [
+  {
+   "file": "crossref_search.json",
+   "kind": "crossref",
+   "records": 12,
+   "edges": 0,
+   "bytes": 13539
+  },
+  {
+   "file": "crossref_work_emperor_preserved.json",
+   "kind": "crossref",
+   "records": 1,
+   "edges": 16,
+   "bytes": 53135
+  },
+  {
+   "file": "europepmc_citations_MED_34449189.json",
+   "kind": "europepmc",
+   "records": 12,
+   "edges": 12,
+   "bytes": 6250
+  },
+  {
+   "file": "europepmc_search.json",
+   "kind": "europepmc",
+   "records": 12,
+   "edges": 0,
+   "bytes": 86013
+  },
+  {
+   "file": "library.ris",
+   "kind": "ris",
+   "records": 3,
+   "edges": 0,
+   "bytes": 645
+  }
+ ],
+ "status_notes": [
+  "crossref_search.json: Crossref 共 1693003 条命中，文件里只有 12 条",
+  "europepmc_citations_MED_34449189.json: EuropePMC 被引共 3915 条，文件里只有 12 条",
+  "europepmc_search.json: EuropePMC 共 7215 条命中，文件里只有 12 条"
+ ],
+ "network": "未联网：只用了提供的来源文件",
+ "change_records": [
+  {
+   "time": "2026-12-05T12:10:53",
+   "action": "start",
+   "records": 40,
+   "works": 38,
+   "edges": 28,
+   "library": [
+    "library.ris"
+   ],
+   "seeds": [
+    "10.1056/nejmoa2107038"
+   ]
+  },
+  {
+   "time": "2026-12-05T12:10:53",
+   "action": "search",
+   "concepts": {
+    "intervention": 9,
+    "population": 4
+   },
+   "rounds": [
+    {
+     "id": "R1",
+     "matched": 13,
+     "new": 13
+    }
+   ],
+   "candidates": 13
+  },
+  {
+   "time": "2026-12-05T12:10:53",
+   "action": "chase",
+   "seeds": [
+    "10.1056/nejmoa2107038"
+   ],
+   "depth": 1,
+   "links": 28,
+   "aliases": {
+    "MED:34449189": "10.1056/nejmoa2107038"
+   }
+  },
+  {
+   "time": "2026-12-05T12:10:53",
+   "action": "result",
+   "judgments": 9,
+   "decisions": {
+    "include": 4,
+    "exclude": 4,
+    "uncertain": 1
+   },
+   "fill": [],
+   "final": true
+  }
+ ],
+ "uncertainty": [
+  "检索范围只限于提供的来源文件：文件里没有的文献不可能被找到，见 status_notes 里各来源“共 N 条命中、文件只有 M 条”",
+  "相关性由词项匹配加逐条判断决定；摘要缺失的条目只能按标题判断",
+  "种子参考文献表里有 16 个 DOI 在提供的材料里没有题录：列在 citation_tracking.cited_dois_not_in_sources，未当作已核实结果"
+ ],
+ "ranked_results": [
+  {
+   "rank": 1,
+   "doi": "10.1056/nejmoa2107038",
+   "pmid": null,
+   "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction",
+   "authors": "Anker, Stefan D.; Butler, Javed; Filippatos, Gerasimos et al.",
+   "year": 2021,
+   "venue": "New England Journal of Medicine",
+   "type": "journal-article",
+   "score": 10.14,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.41,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 2.21,
+    "seed_link": 3.0
+   },
+   "decision": "include",
+   "design": "randomized controlled trial",
+   "design_basis": "judgment",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "empagliflozin"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": "示例：EMPEROR-Preserved，恩格列净在 LVEF>40% 心衰的关键 RCT",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "crossref_work_emperor_preserved.json",
+     "pointer": "message",
+     "source_type": "crossref"
+    },
+    {
+     "file": "library.ris",
+     "pointer": "lines 1-8",
+     "source_type": "ris"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "already_imported",
+   "missing": [
+    "abstract"
+   ]
+  },
+  {
+   "rank": 2,
+   "doi": "10.1056/nejmoa2206286",
+   "pmid": null,
+   "title": "Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction",
+   "authors": "Solomon, Scott D.",
+   "year": 2022,
+   "venue": "New England Journal of Medicine",
+   "type": null,
+   "score": 6.09,
+   "score_parts": {
+    "concepts": {
+     "intervention": 4.57,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "include",
+   "design": "randomized controlled trial",
+   "design_basis": "judgment",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": "示例：DELIVER，达格列净在 LVEF>40% 心衰的关键 RCT",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "library.ris",
+     "pointer": "lines 16-22",
+     "source_type": "ris"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "already_imported",
+   "missing": [
+    "abstract"
+   ]
+  },
+  {
+   "rank": 3,
+   "doi": "10.1038/s41591-021-01536-x",
+   "pmid": null,
+   "title": "The SGLT2 inhibitor dapagliflozin in heart failure with preserved ejection fraction: a multicenter randomized trial",
+   "authors": "Nassif, Michael E.",
+   "year": 2021,
+   "venue": "Nature Medicine",
+   "type": null,
+   "score": 8.59,
+   "score_parts": {
+    "concepts": {
+     "intervention": 4.57,
+     "population": 1.52
+    },
+    "design": 2.5,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "include",
+   "design": "randomized controlled trial",
+   "design_basis": "judgment",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin",
+      "sglt-2 inhibitor",
+      "sglt2 inhibitor"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": "示例：PRESERVED-HF 多中心 RCT；题录只来自已导入的库文件，未经检索来源核对",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "library.ris",
+     "pointer": "lines 9-15",
+     "source_type": "ris"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "already_imported",
+   "missing": [
+    "abstract"
+   ]
+  },
+  {
+   "rank": 4,
+   "doi": "10.1007/s40265-026-02409-8",
+   "pmid": "42955666",
+   "title": "Comparative Effects of Pharmacological Treatment on Heart Failure with Mildly Reduced or Preserved Ejection Fraction: A Systematic Review and Network Meta-analysis of Randomized Controlled Trials.",
+   "authors": "Zhang J; Wang Y; Li J et al.",
+   "year": 2026,
+   "venue": "Drugs",
+   "type": "Systematic Review, Journal Article",
+   "score": 5.54,
+   "score_parts": {
+    "concepts": {
+     "intervention": 1.52,
+     "population": 1.52
+    },
+    "design": 2.5,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "include",
+   "design": "meta-analysis",
+   "design_basis": "title: \"Meta-analys\"",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin",
+      "empagliflozin",
+      "sodium-glucose co-transporter 2",
+      "sodium-glucose cotransporter 2"
+     ],
+     "population": [
+      "hfpef",
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "abstract",
+     "title"
+    ],
+    "reason": "示例：HFmrEF/HFpEF 药物治疗的网络荟萃分析",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "europepmc_search.json",
+     "pointer": "resultList.result[6]",
+     "source_type": "europepmc"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": []
+  },
+  {
+   "rank": 5,
+   "doi": "10.51473/rcmos.v1i2.2025.1679",
+   "pmid": null,
+   "title": "Eficácia dos Inibidores de SGLT2 na Redução de Eventos Cardiovasculares Maiores em Pacientes com Insuficiência Cardíaca com Fração de Ejeção Preservada: Revisão Sistemática de Literatura",
+   "authors": "Kliemann, Bruna Moretto; Silva, Heitor Ferrari da; Fournier, Virgínia Vezzosi et al.",
+   "year": 2025,
+   "venue": "RCMOS - Revista Científica Multidisciplinar O Saber",
+   "type": "journal-article",
+   "score": 6.02,
+   "score_parts": {
+    "concepts": {
+     "intervention": 1.96,
+     "population": 3.26
+    },
+    "design": 0.8,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "uncertain",
+   "design": "review?",
+   "design_basis": "abstract only: \"review\" (weak)",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin",
+      "empagliflozin",
+      "sglt2i",
+      "sodium-glucose co-transporter 2",
+      "sodium-glucose cotransporter 2"
+     ],
+     "population": [
+      "hfpef",
+      "mildly reduced ejection fraction",
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "abstract"
+    ],
+    "reason": "示例：葡萄牙语综述，方法学信息不足",
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "crossref_search.json",
+     "pointer": "message.items[10]",
+     "source_type": "crossref"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": []
+  },
+  {
+   "rank": 6,
+   "doi": null,
+   "pmid": null,
+   "title": "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiographic features of diastolic dysfunction in the EMPEROR-Preserved trial.",
+   "authors": "Stewart Coats AJ; Butler J; Zimmet H et al.",
+   "year": 2026,
+   "venue": null,
+   "type": null,
+   "score": 7.43,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.41,
+     "population": 1.52
+    },
+    "design": 2.5,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "unjudged",
+   "design": "trial secondary analysis",
+   "design_basis": "title: \"according to\"",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "empagliflozin"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": null,
+    "via_citation": [
+     "forward（引用种子的） 10.1056/nejmoa2107038"
+    ]
+   },
+   "sources": [
+    {
+     "file": "europepmc_citations_MED_34449189.json",
+     "pointer": "citationList.citation[9]",
+     "source_type": "europepmc"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": [
+    "doi",
+    "venue",
+    "abstract"
+   ]
+  },
+  {
+   "rank": 7,
+   "doi": "10.1016/j.hfc.2022.03.010",
+   "pmid": null,
+   "title": "SGLT2 Inhibitors and Heart Failure with Preserved Ejection Fraction",
+   "authors": "Jhund, Pardeep S.",
+   "year": 2022,
+   "venue": "Heart Failure Clinics",
+   "type": "journal-article",
+   "score": 5.49,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.18,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 0.79,
+    "seed_link": 0
+   },
+   "decision": "unjudged",
+   "design": "unclassified",
+   "design_basis": "no publication type or design words",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "sglt-2 inhibitor",
+      "sglt2 inhibitor"
+     ],
+     "population": [
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "title"
+    ],
+    "reason": null,
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "crossref_search.json",
+     "pointer": "message.items[0]",
+     "source_type": "crossref"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": [
+    "abstract"
+   ]
+  },
+  {
+   "rank": 8,
+   "doi": "10.1002/ehf2.14347",
+   "pmid": null,
+   "title": "Retrospective Analysis of SGLT2 Inhibitors in Heart Failure with Preserved Ejection Fraction",
+   "authors": "Clemmer, John S.; Ward, Taylor J.; Lirette, Seth T.",
+   "year": 2023,
+   "venue": "ESC Heart Failure",
+   "type": "journal-article",
+   "score": 5.27,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.18,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 0.57,
+    "seed_link": 0
+   },
+   "decision": "unjudged",
+   "design": "observational",
+   "design_basis": "title: \"Retrospective\"",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "sglt-2 inhibitor",
+      "sglt2 inhibitor",
+      "sglt2i"
+     ],
+     "population": [
+      "hfpef",
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "abstract",
+     "title"
+    ],
+    "reason": null,
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "crossref_search.json",
+     "pointer": "message.items[4]",
+     "source_type": "crossref"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": []
+  },
+  {
+   "rank": 9,
+   "doi": "10.14744/anatoljcardiol.2026.6899",
+   "pmid": "42897925",
+   "title": "Early Changes in Left Atrial Mechanics During Sodium-Glucose Cotransporter-2 Inhibitor Therapy in Heart Failure with Preserved Ejection Fraction.",
+   "authors": "Altun SC; Özyüncü N; Akbulut Koyuncu İM et al.",
+   "year": 2026,
+   "venue": "Anatolian journal of cardiology",
+   "type": "Journal Article",
+   "score": 4.93,
+   "score_parts": {
+    "concepts": {
+     "intervention": 3.41,
+     "population": 1.52
+    },
+    "design": 0,
+    "citations": 0.0,
+    "seed_link": 0
+   },
+   "decision": "unjudged",
+   "design": "observational?",
+   "design_basis": "abstract only: \"observational\" (weak)",
+   "judgment_notes": null,
+   "relevance": {
+    "matched": {
+     "intervention": [
+      "dapagliflozin",
+      "empagliflozin",
+      "sglt-2 inhibitor",
+      "sglt2 inhibitor",
+      "sodium-glucose co-transporter 2",
+      "sodium-glucose cotransporter 2"
+     ],
+     "population": [
+      "hfpef",
+      "preserved ejection fraction"
+     ]
+    },
+    "where": [
+     "abstract",
+     "title"
+    ],
+    "reason": null,
+    "via_citation": []
+   },
+   "sources": [
+    {
+     "file": "europepmc_search.json",
+     "pointer": "resultList.result[1]",
+     "source_type": "europepmc"
+    }
+   ],
+   "conflicts": [],
+   "versions": null,
+   "notes": [],
+   "library": "new",
+   "missing": []
+  }
+ ],
+ "contract_map": {
+  "ranked_results": "= results",
+  "search_log": "same name",
+  "screening": "same name",
+  "citation_tracking": "same name",
+  "library_diff": "same name",
+  "data_quality": "same name",
+  "status": "same name",
+  "uncertainty": "same name"
+ }
+}

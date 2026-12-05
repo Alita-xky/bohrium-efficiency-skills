@@ -1,0 +1,84 @@
+# 示例运行记录（examples/minimal，不是正式案例结果）
+  crossref_search.json：crossref，记录 12 条，引用边 0 条
+  crossref_work_emperor_preserved.json：crossref，记录 1 条，引用边 16 条
+  europepmc_citations_MED_34449189.json：europepmc，记录 12 条，引用边 12 条，被引列表，对象 MED:34449189，共报告 3915 条
+  europepmc_search.json：europepmc，记录 12 条，引用边 0 条
+  library.ris：ris，记录 3 条，引用边 0 条，已导入的文献库
+案例 example-minimal-001；材料 5 个（{'crossref': 2, 'europepmc': 2, 'ris': 1}）；记录 40 条 → 去重后 38 篇（合并 2 条重复）；引用边 28 条
+已导入库文件：['library.ris']；种子：['W1'] 找到 / [] 不在来源里
+  注意：12 条引用关系指向 MED:34449189，但没有任何记录带这个编号（缺 PMID↔DOI 对应）。确认是哪篇后用 chase --alias MED:34449189=DOI 声明
+元数据冲突 0 篇；同题不同 DOI（版本）0 篇；缺 DOI 13 篇；缺摘要 23 篇
+  注意：crossref_search.json: Crossref 共 1693003 条命中，文件里只有 12 条
+  注意：europepmc_citations_MED_34449189.json: EuropePMC 被引共 3915 条，文件里只有 12 条
+  注意：europepmc_search.json: EuropePMC 共 7215 条命中，文件里只有 12 条
+合同字段：['ranked_results', 'search_log', 'screening', 'citation_tracking', 'library_diff', 'data_quality', 'status', 'uncertainty']
+标题高频词：heart(28), failure(28), fraction(23), ejection(23), preserved(22), inhibitors(12), sglt2(9), sodium(8), glucose(6), empagliflozin(5), cotransporter(5), review(5), left(4), evidence(4), emperor(3), analysis(3), obesity(3), cardiometabolic(3), therapy(3), reduced(3), changes(3), cardiac(3), atrial(3), early(3), systematic(3), randomized(3), dapagliflozin(3), diastolic(3), mechanisms(3), impact(3)
+已写出中间结果 examples/minimal/example_output/result.json（status=partial）。路径已记下：之后的命令只需同一个 --work。下一步：写 plan.json 后 search。
+R1：命中 13，本轮新增 13  ("sglt2 inhibitor" OR "sglt-2 inhibitor" OR "sglt2i" OR "sodium-glucose cotransporter 2" OR "sodium-glucose co-transporter 2" OR "gliflozin*" OR "empagliflozin"
+一次也没命中的词（拼写？或来源里确实没有）：gliflozin*
+
+候选 13 篇，前 10 篇：
+ 1. W1 [10.14] Empagliflozin in Heart Failure with a Preserved Ejection Fraction | 2021 | New England Journal of Medicin | journal-article | doi:10.1056/nejmoa2107038 | 库中已有
+ 2. W35 [8.59] The SGLT2 inhibitor dapagliflozin in heart failure with preserved ejection fraction: a multicenter randomized  | 2021 | Nature Medicine | None | doi:10.1038/s41591-021-01536-x | 库中已有
+ 3. W26 [7.92] Incretin-Based Therapies and SGLT2 Inhibitors in Obesity-Associated HFpEF: A Systematic Review of Direct and B | 2026 | Journal of clinical medicine | review-article, Review, Journal Article | doi:10.3390/jcm15228885
+ 4. W20 [7.43] Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echoc | 2026 |  | None | doi:None
+ 5. W13 [6.09] Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction | 2022 | New England Journal of Medicin | None | doi:10.1056/nejmoa2206286 | 库中已有
+ 6. W31 [6.09] Same Class, Different Risk? Dapagliflozin versus Empagliflozin and Genitourinary Safety in Heart Failure with  | 2026 | Romanian journal of internal m | Journal Article | doi:10.2478/rjim-2026-0024
+ 7. W4 [6.07] EMPEROR-Preserved: SGLT2 inhibitors breakthrough in the management of heart failure with preserved ejection fr | 2021 | Global Cardiology Science and  | journal-article | doi:10.21542/gcsp.2021.17
+ 8. W21 [6.02] Eficácia dos Inibidores de SGLT2 na Redução de Eventos Cardiovasculares Maiores em Pacientes com Insuficiência | 2025 | RCMOS - Revista Científica Mul | journal-article | doi:10.51473/rcmos.v1i2.2025.1679
+ 9. W12 [5.54] Comparative Effects of Pharmacological Treatment on Heart Failure with Mildly Reduced or Preserved Ejection Fr | 2026 | Drugs | Systematic Review, Journal Article | doi:10.1007/s40265-026-02409-8
+10. W37 [5.5] Tirzepatide and SGLT2 Inhibitors for Heart Failure With Preserved Ejection Fraction and Obesity: Entering a Ne | 2026 | Endocrinology, diabetes & meta | review-article, Review, Journal Article | doi:10.1002/edm2.70298
+候选扩展词（来自当前前 20 篇，均不在计划里；采用前先判断是否同义或该排除）：
+  原文定义的缩写：HFpEF = heart failure with preserved ejection fraction（6 篇）；HF = heart failure（2 篇）；BMI = body mass index（1 篇）；UTI = urinary tract infection（1 篇）；AEs = safety outcomes were adverse events（1 篇）；SAEs = serious adverse events（1 篇）；SMDs = standardized mean differences（1 篇）；HFpEF = hf with preserved ejection fraction（1 篇）；HFrEF = hf with reduced ejection fraction（1 篇）；CKD = chronic kidney disease（1 篇）；LA = left atrial（1 篇）；LACI = left atrioventricular coupling index（1 篇）
+  反复出现的专名（试验/数据集/方法名）：UTI（7）、EMPEROR-Preserved（6）、BMI（5）、GLP（5）、CKD（5）、SUMMIT（3）、LACI（3）
+  共现短语：emperor preserved（4/4）、inhibitors heart（4/6）、95 ci（3/3）、drug classes（3/3）、half all（3/3）、cardiovascular death（3/4）、cotransporter sglt2（3/4）、follow up（3/4）、glucose transporter（3/4）、failure hf（3/4）、transporter inhibitors（3/5）
+种子 1 篇，引用关系 28 条：对应到来源里文献的 12 条（12 篇）；有 DOI 但来源里没有这篇题录的 16 条；只有文字或对象不明的 0 条
+  forward（引用种子的） 10.1056/nejmoa2107038 → W28 Relaxin-2 reverses diastolic dysfunction and suppresses sustained arrhythmias in a rat mod (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W8 Cardiometabolic benefits of glucagon-like peptide-1 receptor agonists and dual agonists: f (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W27 Multi-omics analyses of HFpEF progression and regression reveals multi-organ-specific meta (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W29 Restoring myocardial sodium-calcium homeostasis: A central mechanism of empagliflozin in h (2027) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W16 EMAIL-HF: Can Digital Strategies Shorten the Path from Scientific Evidence to Clinical Pra (2026) doi:10.1007/s10741-026-10691-7  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W10 Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotran (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W11 Changes in left atrial reservoir function and their association with exercise capacity aft (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W36 Time to Storm the Next CASTLE: Can Atrial Fibrillation Ablation Improve Outcomes in Patien (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W32 Serum sodium and chloride interplay and the effect of empagliflozin in heart failure: an E (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W20 Efficacy of empagliflozin in heart failure with preserved ejection fraction according to t (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W15 Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors  (2026) doi:None  [经声明的对应]
+  forward（引用种子的） 10.1056/nejmoa2107038 → W25 Impact of cardiometabolic and renal phenotypes on the prevalence of type 2 diabetes in the (2026) doi:None  [经声明的对应]
+待判断候选 13 篇（显示 1–5）。判断写进 judgments.json：wid、decision(include|exclude|uncertain)、reason，可选 priority 0–3、design（覆盖自动标注）
+
+1. W1 | 2021 | New England Journal of Medicine | 设计:unclassified（no publication type or design words） | 被引 4753 | 分 10.14 | doi:10.1056/nejmoa2107038 | 库中已有
+   Empagliflozin in Heart Failure with a Preserved Ejection Fraction
+   命中：intervention: empagliflozin；population: preserved ejection fraction
+   摘要：（来源里没有摘要）
+
+2. W35 | 2021 | Nature Medicine | 设计:randomized controlled trial（title: "randomized"） | 被引 0 | 分 8.59 | doi:10.1038/s41591-021-01536-x | 库中已有
+   The SGLT2 inhibitor dapagliflozin in heart failure with preserved ejection fraction: a multicenter randomized trial
+   命中：intervention: dapagliflozin,sglt-2 inhibitor,sglt2 inhibitor；population: preserved ejection fraction
+   摘要：（来源里没有摘要）
+
+3. W26 | 2026 | Journal of clinical medicine | 设计:systematic review（title: "Systematic Review"） | 被引 0 | 分 7.92 | doi:10.3390/jcm15228885
+   Incretin-Based Therapies and SGLT2 Inhibitors in Obesity-Associated HFpEF: A Systematic Review of Direct and BMI-Stratified Randomized Evidence.
+   命中：intervention: sglt-2 inhibitor,sglt2 inhibitor,sodium-glucose co-transporter 2,sodium-glucose cotransporter 2；population: hfpef,preserved ejection fraction
+   摘要：Background/Objectives: Incretin-based therapies have been tested in trials specifically enrolling patients with obesity-related heart failure with preserved eje
+
+4. W20 | 2026 | - | 设计:trial secondary analysis（title: "according to"） | 被引 0 | 分 7.43 | doi:无
+   Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiographic features of diastolic dysfunction in the EMPEROR-Preserved trial.
+   命中：intervention: empagliflozin；population: preserved ejection fraction
+   摘要：（来源里没有摘要）
+
+5. W13 | 2022 | New England Journal of Medicine | 设计:unclassified（no publication type or design words） | 被引 0 | 分 6.09 | doi:10.1056/nejmoa2206286 | 库中已有
+   Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction
+   命中：intervention: dapagliflozin；population: preserved ejection fraction
+   摘要：（来源里没有摘要）
+result.json：status=complete，结果 9 篇（纳入 4，存疑 1，排除 4，拒收 0）；合同字段 {'ranked_results': '= results', 'search_log': 'same name', 'screening': 'same name', 'citation_tracking': 'same name', 'library_diff': 'same name', 'data_quality': 'same name', 'status': 'same name', 'uncertainty': 'same name'}
+   1. [include|randomized controlled trial|already_imported] Empagliflozin in Heart Failure with a Preserved Ejection Fraction (2021) doi:10.1056/nejmoa2107038
+   2. [include|randomized controlled trial|already_imported] Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction (2022) doi:10.1056/nejmoa2206286
+   3. [include|randomized controlled trial|already_imported] The SGLT2 inhibitor dapagliflozin in heart failure with preserved ejection fraction: a mul (2021) doi:10.1038/s41591-021-01536-x
+   4. [include|meta-analysis|new] Comparative Effects of Pharmacological Treatment on Heart Failure with Mildly Reduced or P (2026) doi:10.1007/s40265-026-02409-8
+   5. [uncertain|review?|new] Eficácia dos Inibidores de SGLT2 na Redução de Eventos Cardiovasculares Maiores em Pacient (2025) doi:10.51473/rcmos.v1i2.2025.1679
+   6. [unjudged|trial secondary analysis|new] Efficacy of empagliflozin in heart failure with preserved ejection fraction according to t (2026) doi:None
+   7. [unjudged|unclassified|new] SGLT2 Inhibitors and Heart Failure with Preserved Ejection Fraction (2022) doi:10.1016/j.hfc.2022.03.010
+   8. [unjudged|observational|new] Retrospective Analysis of SGLT2 Inhibitors in Heart Failure with Preserved Ejection Fracti (2023) doi:10.1002/ehf2.14347
+   9. [unjudged|observational?|new] Early Changes in Left Atrial Mechanics During Sodium-Glucose Cotransporter-2 Inhibitor The (2026) doi:10.14744/anatoljcardiol.2026.6899
+自查：通过

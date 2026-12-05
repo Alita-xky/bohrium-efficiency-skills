@@ -1,0 +1,6 @@
+{"question": "SGLT2 抑制剂用于 HFpEF 的临床证据", "k": 10,
+ "concepts": [
+  {"name": "intervention", "required": true, "terms": ["sglt2 inhibitor", "sglt-2 inhibitor", "sglt2i", "sodium-glucose cotransporter 2", "sodium-glucose co-transporter 2", "gliflozin*", "empagliflozin", "dapagliflozin", "sotagliflozin"]},
+  {"name": "population", "required": true, "terms": ["preserved ejection fraction", "hfpef", "mildly reduced ejection fraction", "diastolic heart failure"]}],
+ "prefer": ["randomized controlled trial", "randomised", "meta-analysis", "trial"],
+ "rounds": [{"id": "R1", "concepts": ["intervention", "population"], "note": "core"}]}

@@ -1,0 +1,11 @@
+[
+ {"doi": "10.1056/nejmoa2107038", "decision": "include", "priority": 3, "design": "randomized controlled trial", "reason": "示例：EMPEROR-Preserved，恩格列净在 LVEF>40% 心衰的关键 RCT"},
+ {"doi": "10.1056/nejmoa2206286", "decision": "include", "priority": 3, "design": "randomized controlled trial", "reason": "示例：DELIVER，达格列净在 LVEF>40% 心衰的关键 RCT"},
+ {"doi": "10.1038/s41591-021-01536-x", "decision": "include", "priority": 2, "design": "randomized controlled trial", "reason": "示例：PRESERVED-HF 多中心 RCT；题录只来自已导入的库文件，未经检索来源核对"},
+ {"doi": "10.1007/s40265-026-02409-8", "decision": "include", "priority": 2, "reason": "示例：HFmrEF/HFpEF 药物治疗的网络荟萃分析"},
+ {"doi": "10.3390/jcm15228885", "decision": "exclude", "reason": "示例：肥胖相关 HFpEF 中 GLP-1 类药物与 SGLT2i 的综述，偏间接证据"},
+ {"doi": "10.1002/edm2.70298", "decision": "exclude", "reason": "示例：替尔泊肽与 SGLT2i 叙述性综述，非疗效证据"},
+ {"doi": "10.2478/rjim-2026-0024", "decision": "exclude", "reason": "示例：两药生殖泌尿安全性比较，不是疗效问题"},
+ {"doi": "10.21542/gcsp.2021.17", "decision": "exclude", "design": "editorial/comment/letter", "reason": "示例：对 EMPEROR-Preserved 的评论文章，不是原始证据"},
+ {"doi": "10.51473/rcmos.v1i2.2025.1679", "decision": "uncertain", "reason": "示例：葡萄牙语综述，方法学信息不足"}
+]

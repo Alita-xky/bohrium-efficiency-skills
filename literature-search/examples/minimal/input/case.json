@@ -1,0 +1,21 @@
+{
+ "case_id": "example-minimal-001",
+ "task": "示例：围绕“SGLT2 抑制剂用于射血分数保留的心衰（HFpEF）”检索文献，只用 input 中的来源，给出 10 篇候选及依据；以 EMPEROR-Preserved（10.1056/NEJMoa2107038）为种子追踪引用；与 library.ris 比对。",
+ "materials": [
+  "crossref_search.json",
+  "crossref_work_emperor_preserved.json",
+  "europepmc_citations_MED_34449189.json",
+  "europepmc_search.json",
+  "library.ris"
+ ],
+ "output_contract": {
+  "ranked_results": "top-k candidates with metadata, rank, relevance reason and source locators",
+  "search_log": "queries / rounds actually run and what each added",
+  "screening": "included / excluded with reasons",
+  "citation_tracking": "seed -> references / citing works used",
+  "library_diff": "new vs already imported vs metadata differs",
+  "data_quality": "duplicates, metadata conflicts, missing metadata",
+  "status": "complete|partial|failed",
+  "uncertainty": "what could not be checked or covered"
+ }
+}
