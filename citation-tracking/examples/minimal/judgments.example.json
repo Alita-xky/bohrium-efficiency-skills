@@ -1,0 +1,4 @@
+[{"doi": "10.1056/nejmoa2022190", "decision": "include", "priority": 3, "role": "parallel trial", "design": "randomized controlled trial", "reason": "示例：EMPEROR-Reduced，同药、同设计，射血分数降低人群；种子引用了它"},
+ {"doi": "10.1056/nejmoa1908655", "decision": "include", "priority": 2, "role": "background trial", "design": "randomized controlled trial", "reason": "示例：PARAGON-HF，HFpEF 中此前的阴性试验，种子的对照背景"},
+ {"doi": "10.1056/nejmoa1911303", "decision": "include", "priority": 3, "role": "parallel trial", "design": "randomized controlled trial", "reason": "示例：DAPA-HF，经 EMPEROR-Reduced 等在第 2 层到达"},
+ {"doi": "10.1093/eurheartj/ehab798", "decision": "include", "priority": 2, "role": "follow-up analysis", "reason": "示例：EMPEROR 两项试验的合并分析，引用种子"}]

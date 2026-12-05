@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="960" viewBox="0 0 1400 960" font-family="Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker></defs>
+<text x="20" y="28" font-size="16" fill="#111827">Citation network around the seed(s) — arrow = cites</text>
+<line x1="496" y1="754" x2="235" y2="617" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="496" y1="754" x2="459" y2="513" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="496" y1="754" x2="199" y2="406" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="496" y1="754" x2="280" y2="460" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="765" y1="267" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="578" y2="709" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="640" y2="654" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="368" y2="496" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="525" y2="603" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="398" y2="784" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="500" y2="245" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="391" y2="356" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="338" y2="290" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="436" y2="625" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="496" y2="166" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="459" y2="407" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="303" y2="211" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="338" y2="630" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="640" y2="266" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="235" y2="617" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="700" y1="420" x2="525" y2="317" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="842" y1="217" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="578" y2="709" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="813" y2="638" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="496" y2="754" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="640" y2="654" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="820" y2="710" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="809" y2="785" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="398" y2="784" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="779" y2="859" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="436" y2="625" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="338" y2="630" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="280" y2="460" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="713" y2="660" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="682" y2="728" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="391" y2="356" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="634" y2="792" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="525" y2="317" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="500" y2="245" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="569" y2="850" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="516" y2="84" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="610" y2="647" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="640" y2="266" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="941" y1="185" x2="548" y2="699" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="338" y1="630" x2="496" y2="754" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="338" y1="630" x2="338" y2="290" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="338" y1="630" x2="516" y2="84" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="338" y1="630" x2="235" y2="617" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="1057" y1="174" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="905" y1="345" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="1004" y1="347" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="1106" y1="373" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="1203" y1="425" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="949" y1="477" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="1024" y1="529" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="391" y1="356" x2="578" y2="709" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="391" y1="356" x2="398" y2="784" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="391" y1="356" x2="459" y2="513" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="391" y1="356" x2="280" y2="460" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="391" y1="356" x2="199" y2="406" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="391" y1="356" x2="525" y2="317" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="391" y1="356" x2="500" y2="245" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="1081" y1="602" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="1114" y1="692" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="877" y1="601" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="892" y1="680" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="877" y1="765" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<line x1="831" y1="850" x2="700" y2="420" stroke="#d1d5db" stroke-width="1" marker-end="url(#arr)"/>
+<g><circle cx="700" cy="420" r="11" fill="#c2410c"/><text x="710" y="424" font-size="12" fill="#111827">Anker 2021</text></g>
+<g><circle cx="813" cy="638" r="7" fill="#b45309"/><text x="823" y="642" font-size="10" fill="#111827">McMurray 2020</text></g>
+<g><circle cx="820" cy="710" r="7" fill="#b45309"/><text x="830" y="714" font-size="10" fill="#111827">Maggioni 2002</text></g>
+<g><circle cx="809" cy="785" r="7" fill="#b45309"/><text x="819" y="789" font-size="10" fill="#111827">Butler 2021</text></g>
+<g><circle cx="779" cy="859" r="7" fill="#b45309"/><text x="789" y="863" font-size="10" fill="#111827">Packer 2021</text></g>
+<g><circle cx="713" cy="660" r="7" fill="#b45309"/><text x="723" y="664" font-size="10" fill="#111827">Lam 2021</text></g>
+<g><circle cx="682" cy="728" r="7" fill="#b45309"/><text x="692" y="732" font-size="10" fill="#111827">Kanagala 2020</text></g>
+<g><circle cx="634" cy="792" r="7" fill="#b45309"/><text x="644" y="796" font-size="10" fill="#111827">Tromp 2017</text></g>
+<g><circle cx="569" cy="850" r="7" fill="#b45309"/><text x="579" y="854" font-size="10" fill="#111827">McGuire 2021</text></g>
+<g><circle cx="610" cy="647" r="7" fill="#b45309"/><text x="620" y="651" font-size="10" fill="#111827">Dewan 2020</text></g>
+<g><circle cx="548" cy="699" r="7" fill="#b45309"/><text x="558" y="703" font-size="10" fill="#111827">Packer 2021</text></g>
+<g><circle cx="640" cy="654" r="7" fill="#1d4ed8"/><text x="650" y="658" font-size="10" fill="#111827">Bhatt 2021</text></g>
+<g><circle cx="578" cy="709" r="7" fill="#1d4ed8"/><text x="588" y="713" font-size="10" fill="#111827">Pitt 2014</text></g>
+<g><circle cx="496" cy="754" r="7" fill="#1d4ed8"/><text x="506" y="758" font-size="10" fill="#111827">McMurray 2019</text></g>
+<g><circle cx="398" cy="784" r="7" fill="#1d4ed8"/><text x="408" y="788" font-size="10" fill="#111827">Yusuf 2003</text></g>
+<g><circle cx="525" cy="603" r="7" fill="#6b7280"/><title>10.1016/s0140-6736(20)31</title></g>
+<g><circle cx="436" cy="625" r="7" fill="#1d4ed8"/><text x="446" y="629" font-size="10" fill="#111827">Butler 2019</text></g>
+<g><circle cx="338" cy="630" r="7" fill="#1d4ed8"/><text x="348" y="634" font-size="10" fill="#111827">Packer 2020</text></g>
+<g><circle cx="235" cy="617" r="7" fill="#7c3aed"/><text x="245" y="621" font-size="10" fill="#111827">10.1016/s0140-6736(18)32</text></g>
+<g><circle cx="459" cy="513" r="7" fill="#7c3aed"/><text x="469" y="517" font-size="10" fill="#111827">10.1016/s0735-1097(00)00</text></g>
+<g><circle cx="368" cy="496" r="7" fill="#6b7280"/><title>10.1002/ejhf.2065</title></g>
+<g><circle cx="280" cy="460" r="7" fill="#1d4ed8"/><text x="290" y="464" font-size="10" fill="#111827">McMurray 2014</text></g>
+<g><circle cx="199" cy="406" r="7" fill="#7c3aed"/><text x="209" y="410" font-size="10" fill="#111827">10.1111/1467-9868.00259</text></g>
+<g><circle cx="459" cy="407" r="7" fill="#6b7280"/><title>10.1161/circulationaha.1</title></g>
+<g><circle cx="391" cy="356" r="7" fill="#1d4ed8"/><text x="401" y="360" font-size="10" fill="#111827">Solomon 2019</text></g>
+<g><circle cx="338" cy="290" r="7" fill="#6b7280"/><title>10.1161/circulationaha.1</title></g>
+<g><circle cx="303" cy="211" r="7" fill="#6b7280"/><title>10.1016/j.ijcard.2017.03</title></g>
+<g><circle cx="525" cy="317" r="7" fill="#1d4ed8"/><text x="535" y="321" font-size="10" fill="#111827">Solomon 2016</text></g>
+<g><circle cx="500" cy="245" r="7" fill="#1d4ed8"/><text x="510" y="249" font-size="10" fill="#111827">Lund 2018</text></g>
+<g><circle cx="496" cy="166" r="7" fill="#6b7280"/><title>10.1016/s0140-6736(20)30</title></g>
+<g><circle cx="516" cy="84" r="7" fill="#1d4ed8"/><text x="526" y="88" font-size="10" fill="#111827">Packer 2019</text></g>
+<g><circle cx="640" cy="266" r="7" fill="#1d4ed8"/><text x="650" y="270" font-size="10" fill="#111827">Anker 2019</text></g>
+<g><circle cx="765" cy="267" r="7" fill="#047857"/><text x="775" y="271" font-size="10" fill="#111827">Lu 2027</text></g>
+<g><circle cx="842" cy="217" r="7" fill="#6b7280"/><title>Ayetebe Abogo 2026</title></g>
+<g><circle cx="941" cy="185" r="7" fill="#7c3aed"/><text x="951" y="189" font-size="10" fill="#111827">Butler 2022</text></g>
+<g><circle cx="1057" cy="174" r="7" fill="#047857"/><text x="1067" y="178" font-size="10" fill="#111827">Ferreira 2026</text></g>
+<g><circle cx="905" cy="345" r="7" fill="#047857"/><text x="915" y="349" font-size="10" fill="#111827">Albuquerque 2026</text></g>
+<g><circle cx="1004" cy="347" r="7" fill="#047857"/><text x="1014" y="351" font-size="10" fill="#111827">Kain 2026</text></g>
+<g><circle cx="1106" cy="373" r="7" fill="#047857"/><text x="1116" y="377" font-size="10" fill="#111827">Yanagimoto 2026</text></g>
+<g><circle cx="1203" cy="425" r="7" fill="#047857"/><text x="1213" y="429" font-size="10" fill="#111827">Aykac 2026</text></g>
+<g><circle cx="949" cy="477" r="7" fill="#047857"/><text x="959" y="481" font-size="10" fill="#111827">Darzi 2026</text></g>
+<g><circle cx="1024" cy="529" r="7" fill="#047857"/><text x="1034" y="533" font-size="10" fill="#111827">Chandler 2026</text></g>
+<g><circle cx="1081" cy="602" r="7" fill="#6b7280"/><title>Palma 2026</title></g>
+<g><circle cx="1114" cy="692" r="7" fill="#047857"/><text x="1124" y="696" font-size="10" fill="#111827">Osmanlli 2026</text></g>
+<g><circle cx="877" cy="601" r="7" fill="#047857"/><text x="887" y="605" font-size="10" fill="#111827">Chotalia 2026</text></g>
+<g><circle cx="892" cy="680" r="7" fill="#047857"/><text x="902" y="684" font-size="10" fill="#111827">Gars 2026</text></g>
+<g><circle cx="877" cy="765" r="7" fill="#047857"/><text x="887" y="769" font-size="10" fill="#111827">Tricarico 2026</text></g>
+<g><circle cx="831" cy="850" r="7" fill="#6b7280"/><title>Stewart Coats 2026</title></g>
+<circle cx="30" cy="930" r="6" fill="#c2410c"/><text x="42" y="934" font-size="11">seed</text>
+<circle cx="200" cy="930" r="6" fill="#1d4ed8"/><text x="212" y="934" font-size="11">foundational</text>
+<circle cx="370" cy="930" r="6" fill="#7c3aed"/><text x="382" y="934" font-size="11">bridge</text>
+<circle cx="540" cy="930" r="6" fill="#047857"/><text x="552" y="934" font-size="11">recent</text>
+<circle cx="710" cy="930" r="6" fill="#b45309"/><text x="722" y="934" font-size="11">related (not linked to seed)</text>
+<circle cx="880" cy="930" r="6" fill="#6b7280"/><text x="892" y="934" font-size="11">other</text>
+</svg>

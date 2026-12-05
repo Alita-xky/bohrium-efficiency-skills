@@ -1,0 +1,113 @@
+citing_doi,citing_id,cited_doi,cited_id,citing_in_sources,cited_in_sources,source_file,source_pointer,cited_text
+10.1056/nejmoa2107038,W3,10.1016/s0140-6736(20)30748-0,W7,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[0],
+10.1056/nejmoa2107038,W3,10.1056/nejmoa1313731,W89,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[1],
+10.1056/nejmoa2107038,W3,10.1093/eurheartj/ehv464,W76,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[2],
+10.1056/nejmoa2107038,W3,10.1056/nejmoa1908655,W5,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[3],
+10.1056/nejmoa2107038,W3,10.1016/s0140-6736(18)32590-x,W8,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[4],
+10.1056/nejmoa2107038,W3,10.1016/s0140-6736(20)31824-9,W9,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[5],
+10.1056/nejmoa2107038,W3,10.1161/circulationaha.119.040130,W10,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[6],
+10.1056/nejmoa2107038,W3,10.1056/nejmoa2030183,W88,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[7],
+10.1056/nejmoa2107038,W3,10.1002/ejhf.1596,W71,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[8],
+10.1056/nejmoa2107038,W3,10.1002/ejhf.2065,W11,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[9],
+10.1056/nejmoa2107038,W3,10.1056/nejmoa2022190,W2,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[10],
+10.1056/nejmoa2107038,W3,10.1161/circulationaha.119.040057,W12,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[11],
+10.1056/nejmoa2107038,W3,10.1016/s0140-6736(03)14285-7,W65,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[12],
+10.1056/nejmoa2107038,W3,10.1002/ejhf.1149,W73,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[13],
+10.1056/nejmoa2107038,W3,10.1001/jama.2019.15600,W80,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[14],
+10.1056/nejmoa2107038,W3,10.1016/j.ijcard.2017.03.032,W13,True,True,crossref_work_10_1056_NEJMoa2107038.json,message.reference[15],
+10.1056/nejmoa1908655,W5,,ref:Redfield MM. Heart failure with preserved ejection fraction. N Engl J Med 2017;3,True,False,crossref_work_10_1056_nejmoa1908655.json,message.reference[0],Redfield MM. Heart failure with preserved ejection fraction. N Engl J Med 2017;376:897-897.28249128
+10.1056/nejmoa1908655,W5,10.1161/circulationaha.114.009625,W14,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[1],
+10.1056/nejmoa1908655,W5,10.1056/nejmoa032566,W15,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[2],
+10.1056/nejmoa1908655,W5,10.1016/j.jacc.2013.09.052,W16,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[3],
+10.1056/nejmoa1908655,W5,10.1016/s0140-6736(03)14285-7,W65,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[4],
+10.1056/nejmoa1908655,W5,10.1056/nejmoa0805450,W17,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[5],
+10.1056/nejmoa1908655,W5,10.1093/eurheartj/ehl250,W18,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[6],
+10.1056/nejmoa1908655,W5,10.1056/nejmoa1313731,W89,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[7],
+10.1056/nejmoa1908655,W5,10.1056/nejmoa1409077,W51,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[8],
+10.1056/nejmoa1908655,W5,10.1016/s0140-6736(12)61227-6,W19,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[9],
+10.1056/nejmoa1908655,W5,10.1016/j.jchf.2017.04.013,W20,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[10],
+10.1056/nejmoa1908655,W5,10.1016/s0735-1097(00)00531-3,W21,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[11],
+10.1056/nejmoa1908655,W5,10.1111/1467-9868.00259,W22,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[12],
+10.1056/nejmoa1908655,W5,,"ref:Cowling BJ, Hutton JL, Shaw JEH. Joint modeling of event counts and survival tim",True,False,crossref_work_10_1056_nejmoa1908655.json,message.reference[13],"Cowling BJ, Hutton JL, Shaw JEH. Joint modeling of event counts and survival times. Appl Stat 2006;55:31-39."
+10.1056/nejmoa1908655,W5,10.1161/circulationaha.114.010637,W23,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[14],
+10.1056/nejmoa1908655,W5,10.1161/circulationaha.115.015884,W24,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[15],
+10.1056/nejmoa1908655,W5,10.1093/eurheartj/ehv464,W76,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[16],
+10.1056/nejmoa1908655,W5,10.1002/ejhf.1149,W73,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[17],
+10.1056/nejmoa1908655,W5,10.1093/eurheartj/ehx564,W25,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[18],
+10.1056/nejmoa1908655,W5,10.1002/ejhf.1160,W26,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[19],
+10.1056/nejmoa1908655,W5,10.1016/j.jchf.2013.11.004,W27,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[20],
+10.1056/nejmoa1908655,W5,10.1002/ejhf.159,W28,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[21],
+10.1056/nejmoa1908655,W5,10.1161/circulationaha.117.027324,W29,True,True,crossref_work_10_1056_nejmoa1908655.json,message.reference[22],
+10.1056/nejmoa1911303,W1,10.1056/nejmoa1504720,W30,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[0],
+10.1056/nejmoa1911303,W1,10.1056/nejmoa1611925,W31,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[1],
+10.1056/nejmoa1911303,W1,10.1056/nejmoa1812389,W32,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[2],
+10.1056/nejmoa1911303,W1,10.1056/nejmoa1811744,W33,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[3],
+10.1056/nejmoa1911303,W1,10.1001/jamacardio.2017.2275,W34,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[4],
+10.1056/nejmoa1911303,W1,10.1007/s00125-018-4670-7,W35,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[5],
+10.1056/nejmoa1911303,W1,10.1161/circulationaha.118.035759,W36,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[6],
+10.1056/nejmoa1911303,W1,10.1161/circulationaha.117.030012,W37,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[7],
+10.1056/nejmoa1911303,W1,10.1016/j.diabet.2018.09.005,W38,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[8],
+10.1056/nejmoa1911303,W1,10.1056/nejmoa1515920,W39,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[9],
+10.1056/nejmoa1911303,W1,10.1016/s0140-6736(18)32590-x,W8,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[10],
+10.1056/nejmoa1911303,W1,10.1002/ejhf.1432,W40,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[11],
+10.1056/nejmoa1911303,W1,10.1002/ejhf.1548,W41,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[12],
+10.1056/nejmoa1911303,W1,10.1016/s0735-1097(00)00531-3,W21,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[13],
+10.1056/nejmoa1911303,W1,10.1161/circulationaha.117.033502,W42,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[14],
+10.1056/nejmoa1911303,W1,10.1111/1467-9868.00259,W22,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[15],
+10.1056/nejmoa1911303,W1,10.1002/pst.1743,W43,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[16],
+10.1056/nejmoa1911303,W1,10.1056/nejmoa1409077,W51,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[17],
+10.1056/nejmoa1911303,W1,10.1002/ejhf.250,W44,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[18],
+10.1056/nejmoa1911303,W1,10.1161/circulationaha.119.040909,W45,True,True,crossref_work_10_1056_nejmoa1911303.json,message.reference[19],
+10.1056/nejmoa2022190,W2,10.1016/s0140-6736(18)32590-x,W8,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[0],
+10.1056/nejmoa2022190,W2,10.1161/circulationaha.119.040130,W10,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[1],
+10.1056/nejmoa2022190,W2,10.2337/dci19-0074,W46,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[2],
+10.1056/nejmoa2022190,W2,10.1056/nejmoa1911303,W1,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[3],
+10.1056/nejmoa2022190,W2,10.1002/ejhf.1536,W70,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[4],
+10.1056/nejmoa2022190,W2,10.1016/j.jchf.2019.12.010,W47,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[5],
+10.1056/nejmoa2022190,W2,10.1161/circulationaha.118.037778,W48,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[6],
+10.1056/nejmoa2022190,W2,10.1161/circulationaha.119.039996,W49,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[7],
+10.1056/nejmoa2022190,W2,10.1056/nejmoa1611925,W31,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[8],
+10.1056/nejmoa2022190,W2,10.1136/bmjopen-2018-022577,W50,True,True,crossref_work_10_1056_nejmoa2022190.json,message.reference[9],
+10.1093/eurheartj/ehab798,W6,10.1161/jaha.116.003989,W54,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[0],Biomarker profiles in heart failure patients with preserved and reduced ejection fraction
+10.1093/eurheartj/ehab798,W6,10.1371/journal.pone.0232280,W58,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[1],Characterizing heart failure with preserved and reduced ejection fraction: an imaging and plasma biomarker approach
+10.1093/eurheartj/ehab798,W6,10.1001/jama.2019.15600,W80,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[2],Redefining heart failure with a reduced ejection fraction
+10.1093/eurheartj/ehab798,W6,10.1016/s0735-1097(02)02304-5,W67,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[3],Effects of valsartan on morbidity and mortality in patients with heart failure not receiving angiotensin-converting enzyme inhibitors
+10.1093/eurheartj/ehab798,W6,10.1016/s0140-6736(03)14285-7,W65,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[4],Effects of candesartan in patients with chronic heart failure and preserved left-ventricular ejection fraction: the CHARM-Preserved Trial
+10.1093/eurheartj/ehab798,W6,10.1056/nejm199909023411001,W91,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[5],The effect of spironolactone on morbidity and mortality in patients with severe heart failure. Randomized Aldactone Evaluation Study Investigators
+10.1093/eurheartj/ehab798,W6,10.1056/nejmoa1313731,W89,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[6],Spironolactone for heart failure with preserved ejection fraction
+10.1093/eurheartj/ehab798,W6,10.1056/nejmoa1409077,W51,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[7],Angiotensin-neprilysin inhibition versus enalapril in heart failure
+10.1093/eurheartj/ehab798,W6,10.1056/nejmoa1908655,W5,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[8],Angiotensin-neprilysin inhibition in heart failure with preserved ejection fraction
+10.1093/eurheartj/ehab798,W6,10.1002/ejhf.1149,W73,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[9],"Heart failure with mid-range ejection fraction in CHARM: characteristics, outcomes and effect of candesartan across the entire ejection fraction spectrum"
+10.1093/eurheartj/ehab798,W6,10.1093/eurheartj/ehv464,W76,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[10],Influence of ejection fraction on outcomes and efficacy of spironolactone in patients with heart failure with preserved ejection fraction
+10.1093/eurheartj/ehab798,W6,10.1161/circulationaha.119.044586,W84,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[11],Sacubitril/valsartan across the spectrum of ejection fraction in heart failure
+10.1093/eurheartj/ehab798,W6,10.1161/circulationaha.119.044491,W66,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[12],Effects of sacubitril-valsartan versus valsartan in women compared with men with heart failure and preserved ejection fraction: insights from PARAGON-HF
+10.1093/eurheartj/ehab798,W6,10.1016/j.jchf.2019.01.003,W86,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[13],Sex differences in outcomes and responses to spironolactone in heart failure with preserved ejection fraction: a secondary analysis of TOPCAT trial
+10.1093/eurheartj/ehab798,W6,10.1001/jamacardio.2020.4511,W52,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[14],Association of SGLT2 inhibitors with cardiovascular and kidney outcomes in patients with type 2 diabetes: a meta-analysis
+10.1093/eurheartj/ehab798,W6,10.1056/nejmoa1911303,W1,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[15],DAPA-HF Trial Committees and Investigators. Dapagliflozin in patients with heart failure and reduced ejection fraction
+10.1093/eurheartj/ehab798,W6,10.1056/nejmoa2022190,W2,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[16],Cardiovascular and renal outcomes with empagliflozin in heart failure
+10.1093/eurheartj/ehab798,W6,10.1056/nejmoa2030183,W88,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[17],Sotagliflozin in patients with diabetes and recent worsening heart failure
+10.1093/eurheartj/ehab798,W6,10.1056/nejmoa2030186,W87,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[18],Sotagliflozin in patients with diabetes and chronic kidney disease
+10.1093/eurheartj/ehab798,W6,10.1056/nejmoa2107038,W3,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[19],Empagliflozin and cardiovascular outcomes in heart failure with a preserved ejection fraction
+10.1093/eurheartj/ehab798,W6,10.1002/ejhf.1596,W71,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[20],Evaluation of the effects of sodium–glucose co-transporter 2 inhibition with empagliflozin on morbidity and mortality in patients with chronic heart failure and a preserved ejection fraction: rational
+10.1093/eurheartj/ehab798,W6,10.1002/ejhf.1536,W70,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[21],Evaluation of the effect of sodium–glucose co-transporter 2 inhibition with empagliflozin on morbidity and mortality of patients with chronic heart failure and a reduced ejection fraction: rationale f
+10.1093/eurheartj/ehab798,W6,10.1093/eurheartj/ehaa1007,W69,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[22],Empagliflozin and health-related quality of life outcomes in patients with heart failure with reduced ejection fraction: the EMPEROR-Reduced trial
+10.1093/eurheartj/ehab798,W6,10.1161/circulationaha.121.056824,W64,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[23],Effect of empagliflozin on worsening heart failure events in patients with heart failure and a preserved ejection fraction: the EMPEROR-Preserved trial
+10.1093/eurheartj/ehab798,W6,10.1002/ejhf.1776,W77,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[24],"Interactions between left ventricular ejection fraction, sex and effect of neurohumoral modulators in heart failure"
+10.1093/eurheartj/ehab798,W6,10.1016/j.jacc.2021.04.070,W59,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[25],Classification of heart failure according to ejection fraction: JACC Review Topic of the Week
+10.1093/eurheartj/ehab798,W6,10.1161/circulationaha.121.056657,W72,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[26],Heart failure and a preserved ejection fraction: a side-by-side examination of the PARAGON-HF and EMPEROR-Preserved trials
+10.1093/eurheartj/ehab798,W6,10.1093/eurheartj/ehz550,W83,True,True,crossref_work_10_1093_eurheartj_ehab798.json,message.reference[27],Routinely reported ejection fraction and mortality in clinical practice: where does the nadir of risk lie?
+,W81,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[0],
+,W55,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[1],
+,W79,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[2],
+,W82,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[3],
+,W63,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[4],
+,W56,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[5],
+,W57,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[6],
+,W92,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[7],
+,W85,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[8],
+,W68,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[9],
+,W62,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[10],
+,W75,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[11],
+,W53,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[12],
+,W61,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[13],
+,W60,10.1056/nejmoa2107038,W3,True,True,europepmc_citations_MED_34449189.json,citationList.citation[14],

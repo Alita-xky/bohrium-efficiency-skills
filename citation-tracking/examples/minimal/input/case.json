@@ -1,0 +1,24 @@
+{
+ "case_id": "example-cite-001",
+ "task": "示例：以 EMPEROR-Preserved（10.1056/NEJMoa2107038）为种子，只用 input 中的来源，向后、向前追踪两层，找出方法/对照来源、后续与平行试验；说明每篇怎样连到种子；合并同一工作的不同版本；说明遗漏。",
+ "materials": [
+  "crossref_work_10_1056_NEJMoa2107038.json",
+  "crossref_work_10_1056_nejmoa1908655.json",
+  "crossref_work_10_1056_nejmoa1911303.json",
+  "crossref_work_10_1056_nejmoa2022190.json",
+  "crossref_work_10_1093_eurheartj_ehab798.json",
+  "europepmc_citations_MED_34449189.json",
+  "europepmc_record_DELIVER.json",
+  "library.ris"
+ ],
+ "output_contract": {
+  "seed": "resolved seed ids",
+  "expanded_set": "papers with hop, direction, source",
+  "edges": "citation edges with source",
+  "related_work": "co-citation / coupling with evidence",
+  "paths": "evidence paths",
+  "identity_merges": "versions merged with evidence",
+  "status": "complete|partial|failed",
+  "uncertainty": "gaps"
+ }
+}

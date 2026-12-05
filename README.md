@@ -15,6 +15,7 @@ Each folder is a self-contained Skill (`SKILL.md` + scripts + templates + docs +
 | [`ppt-template-adaptation/`](ppt-template-adaptation/) | 学术 PPT 模板与格式适配 | Maps content into a provided template's real layouts/placeholders, fixes format violations, compliance audit. |
 | [`ppt-generation-editing/`](ppt-generation-editing/) | 学术 PPT 生成与编辑 | Source-preserving PPTX edits (text, slides, fonts, theme) with before/after log; untouched parts byte-identical. |
 | [`literature-search/`](literature-search/) | 学术文献检索 | Source-bound literature search over the case's saved Crossref/EuropePMC/OpenAlex/S2 replies, reference and citation lists and RIS/BibTeX libraries: multi-round queries with per-round gain, expansion from abbreviations/names defined in the hits, cross-source dedup with conflicts kept, citation tracking with per-seed coverage, library diff, every paper traced to file + position |
+| [`citation-tracking/`](citation-tracking/) | 引文追踪与关联文献发现 | From seed papers through the case's reference lists and citation lists: direction-aware multi-hop expansion with pruning and a stop rule, related work by co-citation and coupling with the shared papers as evidence, foundational / bridge / recent roles with an SVG network, shortest evidence paths with direction and source per hop, version merging with evidence, `edges.csv` |
 
 License: MIT (see LICENSE).
 
