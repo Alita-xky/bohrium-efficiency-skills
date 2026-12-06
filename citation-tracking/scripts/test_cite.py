@@ -190,12 +190,24 @@ class Inputs(unittest.TestCase):
         (self.d / 'j.json').write_text(json.dumps([{'wid': follow, 'decision': 'include', 'reason': 'extends the seed'}]))
         lit.main(self.L + ['result', '--judgments', str(self.d / 'j.json'), '--final'])
         r = json.loads((self.d / 'o' / 'result.json').read_text())
-        self.assertEqual([x['doi'] for x in r['results']], ['10.1000/follow.3'])
+        self.assertEqual(r['results'][0]['doi'], '10.1000/follow.3')                 # judged first
+        self.assertTrue(all(x['decision'] == 'unjudged' for x in r['results'][1:]))  # then labelled fill
+        self.assertTrue(all(x['title'] and not x['title'].startswith('10.') for x in r['results']))   # never a bare DOI
+        lit.main(self.L + ['result', '--judgments', str(self.d / 'j.json'), '--final', '--judged-only'])
+        self.assertEqual([x['doi'] for x in json.loads((self.d / 'o' / 'result.json').read_text())['results']], ['10.1000/follow.3'])
         x = r['results'][0]
         self.assertEqual(x['relation'], '引用种子的文献（后续工作）')
         self.assertEqual(x['trace']['citing_cue']['cue'], '改进/扩展')
         self.assertIn('A follow-up that extends graph tracing', x['citation'])
         self.assertIn(x['relation'], r['by_relation'])
+
+
+class EdgeColumns(unittest.TestCase):
+    def test_citing_beats_source_and_words_are_not_ids(self):
+        rec = {'source': 'crossref', 'citing': '10.1000/a.1', 'cited': '10.1000/b.2', 'reference': 'Some text'}
+        self.assertEqual(lit.edge_keys(rec, rec), ('citing', 'cited'))
+        rec2 = {'source': 'crossref', 'paper': '10.1000/a.1', 'ref': '10.1000/b.2'}
+        self.assertEqual(lit.edge_keys(rec2, rec2), ('paper', 'ref'))
 
 
 class Seeds(unittest.TestCase):

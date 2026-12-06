@@ -2,7 +2,7 @@
 
 **一句话**：从种子论文出发，在案例提供的书目数据里（Crossref 题录及其参考文献表、EuropePMC 被引/参考文献列表、检索返回、OpenAlex/S2、JATS XML、RIS/BibTeX、PDF 里的 DOI）向后、向前多层追踪，用共被引和文献耦合找出不直接相连的平行工作，给出网络里的奠基/桥接/近期节点和逐跳可回指的引用路径，合并同一工作的不同版本。**交付的每篇文献都说得清它怎样连到种子：第几层、哪个方向、哪条引用边、这条边在哪个文件的哪个位置。**
 
-版本 1.1（2026-12-06）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.2（2026-12-06）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 ## 目录
 
@@ -22,6 +22,7 @@
 L="python3 /skills/weekly-skill/scripts/lit.py --case /input/case.json --task /input/task.md --work /app/work --out /app/output"
 $L start                                   # 解析、合并、引用图；识别种子（DOI/PMID/PMCID/arXiv/OpenAlex/标题）；立即写出 status=partial 的 result.json
 $L trace --depth 2 [--alias MED:id=DOI]    # 一次完成：多层追踪 + 关联文献 + 网络角色 + 证据路径 + 一行一篇的候选清单
+$L review --top 40                         # 判断前必看：每篇的摘要开头、研究类型、连到种子的那条引用边（文件+位置）
 $L result --judgments /app/work/judgments.json --final
 
 # 需要逐步查看时，trace 的各步也可以单独运行：

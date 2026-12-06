@@ -1,6 +1,6 @@
 ---
 name: citation-tracking-evidence-paths
-description: "Track citations from seed papers and discover related work using the bibliographic data a case provides (saved Crossref work records with reference lists, EuropePMC citation/reference lists, search replies, OpenAlex/S2 replies, JATS XML, RIS/BibTeX libraries, DOIs in PDFs). Backward and forward multi-hop expansion with pruning and an explicit stop rule, related papers by co-citation and bibliographic coupling with the shared papers as evidence, network roles (foundational, bridge, recent), shortest evidence paths with direction and source per hop, identity matching across preprint/conference/journal versions with merge evidence, an edge table, and a contract-complete result.json. Use whenever a task starts from one or more seed papers and asks for references, citing papers, follow-ups, method or data origins, parallel work, citation paths or a citation network."
+description: "引文追踪与关联文献发现 (citation tracking and related-work discovery). Start from the seed paper(s) named in the task and follow their references (backward) and citing papers (forward) through the bibliographic data the case provides — saved Crossref / EuropePMC / OpenAlex / Semantic Scholar replies, reference lists, citation lists, citation graphs, RIS/BibTeX — then find parallel work by co-citation and bibliographic coupling, explain evidence paths hop by hop, merge preprint/journal versions, and deliver a result.json in which every paper states how it connects to the seed and where each citation edge was read. Use whenever a task names 种子论文 / seed papers or asks for 参考文献、施引文献、方法或数据出处、后续改进、平行工作、共被引、文献耦合、引用路径、引用网络、去重与身份合并 — always before writing your own scripts for such a task."
 ---
 
 # Citation tracking with evidence paths（引文追踪与关联文献发现）
@@ -9,7 +9,7 @@ Deliver a literature set grown from the seed(s) in which **every paper says how 
 seed** (hop, direction, the edge and the file + position where that edge was read), related papers
 carry the shared citing papers / shared references that tie them to the seed, and versions of one
 work are merged or linked with the evidence. Nothing enters the result that is not in a provided source.
-Budget 64 requests / 900 s: a normal run is **5–7 tool calls**. A partial `result.json` exists after the
+Budget 64 requests / 900 s: a normal run is **6–8 tool calls**. A partial `result.json` exists after the
 first call; improve it, never leave it empty.
 
 The tool is `scripts/lit.py` (with `scripts/citegraph.py`) next to this file
@@ -22,7 +22,7 @@ Use **absolute paths**; `start` records them and every later command reuses them
 `lit.py <command> --help` explains every option — do not read the code or the JSON files in `/app/work`,
 and **never edit `result.json` by hand**: change your judgments and run `result` again.
 
-## Steps (normally 5–7 tool calls)
+## Steps (normally 6–8 tool calls)
 
 1. **`$L start`** — parses every source (Crossref reference-list entries and publisher `citation_reference`
    tags become records of the cited papers, each with its own position; node-link graphs, edge tables with any
@@ -48,7 +48,10 @@ and **never edit `result.json` by hand**: change your judgments and run `result`
    `$L search --plan /app/work/plan.json` so level-2 pruning prefers on-topic papers.
    (`hop`, `related`, `network`, `path A B`, `review` run the same steps one by one when you need more detail.)
 
-3. **Judge the candidates** in `/app/work/judgments.json` — include what a reviewer of this topic would keep:
+3. **`$L review --top 40`, then judge.** The one-line list from `trace` is for orientation; before judging read
+   `review`: per candidate the start of the abstract, design, citations, library state and the exact edge (file +
+   position) or related signal that ties it to the seed (`--start 40` for more). Then write `/app/work/judgments.json`
+   for **at least the top 30** — include what a reviewer of this topic would keep:
    the seed's key sources (method, data, prior trials), the main follow-ups and critiques, representative parallel
    work; exclude papers that cite the seed only in passing on another subject. One line of reason each:
    ```json
@@ -58,13 +61,13 @@ and **never edit `result.json` by hand**: change your judgments and run `result`
    ```
    `role` (method source, data source, follow-up / improvement, critique, parallel work, background, guideline …)
    and any other key are kept in `judgment_notes`; `design` overrides the automatic label. An id not in the
-   sources is rejected. `$L review --top 40` shows abstracts and the exact edge of each candidate if needed.
+   sources is rejected.
 
 4. **`$L result --judgments /app/work/judgments.json --final`** — writes `result.json`, `result.md` (the list
    **grouped by relation to the seed**, each entry a ready reference line with how it was reached and where),
-   `evidence.csv`, `edges.csv` (every citation edge with file and position) and keeps `network.svg`. With
-   judgments, unjudged candidates are left out of the final list (`--keep-unjudged` keeps them after the judged
-   ones). Every `output_contract` field is filled (by name or mapped: seed/hop/expansion → `expansion`; edge →
+   `evidence.csv`, `edges.csv` (every citation edge with file and position) and keeps `network.svg`. Unjudged
+   candidates fill the places left after the judged ones (strongest evidence first: level 1, then related, then
+   level 2; labelled `unjudged`; never a bare DOI); `--judged-only` leaves them out. Every `output_contract` field is filled (by name or mapped: seed/hop/expansion → `expansion`; edge →
    `edges`; related/co-citation/coupling → `related_work`; path/chain → `paths`; identity/merge/version →
    `identity`; network/structure → `network`; results/set → `results`); text-only fields go in
    `/app/work/fill.json` with `--fill`. It self-checks; stop when it passes.

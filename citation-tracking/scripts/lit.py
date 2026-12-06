@@ -157,15 +157,19 @@ def oa_id(x):
     return f'OA:{m.group(1)}' if m else None
 
 
-EDGE_FROM = re.compile(r'^(citing|citing_doi|citing_id|source|src|from|citer|paper|paper_id|article|from_doi|source_doi|citing_paper)$', re.I)
-EDGE_TO = re.compile(r'^(cited|cited_doi|cited_id|target|dst|to|citee|reference|ref|referenced|to_doi|target_doi|cited_paper)$', re.I)
+EDGE_FROM = ['citing', 'citing_doi', 'citing_id', 'citing_paper', 'citer', 'source_doi', 'from_doi', 'source_id', 'source', 'src', 'from', 'paper_id', 'paper', 'article']
+EDGE_TO = ['cited', 'cited_doi', 'cited_id', 'cited_paper', 'citee', 'target_doi', 'to_doi', 'target_id', 'target', 'dst', 'to', 'referenced', 'reference_doi', 'reference', 'ref']
+ID_LIKE = re.compile(r'10\.\d{4,9}/|^W\d{4,}$|openalex\.org/W|^(?:PMID:?\s*)?\d{6,9}$|^PMC\d+$|^[0-9a-f]{40}$|arxiv|^(?:S2|OA|MED|PMC|GRAPH):', re.I)
 
 
-def edge_keys(x):
-    """the two keys of an edge record, whatever the table calls them; None when it is not an edge"""
-    a = next((k for k in x if EDGE_FROM.match(str(k))), None)
-    b = next((k for k in x if EDGE_TO.match(str(k))), None)
-    return (a, b) if a and b and a != b else None
+def edge_keys(x, sample=None):
+    """the two columns of an edge record, by a fixed priority (citing before source, cited before reference);
+    a column whose value is not an identifier (e.g. source = "crossref") is skipped"""
+    keys = {str(k).lower(): k for k in x}
+    ok = lambda k: sample is None or ID_LIKE.search(str(sample.get(k, '')).strip())
+    a = next((keys[c] for c in EDGE_FROM if c in keys and ok(keys[c])), None)
+    b = next((keys[c] for c in EDGE_TO if c in keys and ok(keys[c]) and keys[c] != a), None)
+    return (a, b) if a and b else None
 
 
 def id_or_doi(v):
@@ -290,7 +294,7 @@ def parse_json(path, rel):
         for i, ed in enumerate(d[ekey]):
             if not isinstance(ed, dict):
                 continue
-            ks = edge_keys(ed) or (('source', 'target') if 'source' in ed and 'target' in ed else None)
+            ks = (('source', 'target') if 'source' in ed and 'target' in ed else None) or edge_keys(ed)
             if not ks:
                 continue
             a, b = idmap.get(str(ed[ks[0]]), ed[ks[0]]), idmap.get(str(ed[ks[1]]), ed[ks[1]])
@@ -307,7 +311,7 @@ def parse_json(path, rel):
             for i, x in enumerate(items):
                 if isinstance(x, dict) and any(k in x for k in ('title', 'Title', 'doi', 'DOI')):
                     out.append(generic_item(x, rel, f'{key}[{i}]' if key else f'[{i}]'))
-                ks = edge_keys(x) if isinstance(x, dict) else None
+                ks = edge_keys(x, x) if isinstance(x, dict) else None
                 if ks:
                     edges.append(edge_rec(x[ks[0]], x[ks[1]], rel, f'{key}[{i}]' if key else f'[{i}]', context=x.get('context') or x.get('citation_context')))
         elif isinstance(d, dict) and any(k in d for k in ('title', 'doi', 'DOI')):
@@ -363,7 +367,7 @@ def parse_table(path, rel):
         return out, edges
     keys = {k.lower().strip(): k for k in rows[0].keys() if k}
     pick = lambda r, *ns: next((r[keys[n]] for n in ns if n in keys and r.get(keys[n])), None)
-    ks = edge_keys({k: 1 for k in rows[0].keys() if k})
+    ks = edge_keys({k: 1 for k in rows[0].keys() if k}, rows[0])
     for i, r in enumerate(rows, 2):
         if ks and r.get(ks[0]) and r.get(ks[1]):
             edges.append(edge_rec(r[ks[0]], r[ks[1]], rel, f'row {i}', context=r.get('context') or r.get('citation_context')))
@@ -1113,9 +1117,15 @@ def build_result(st, case, out_dir, judgments=None, final=False):
             order.append(wid)
     def decision(wid):
         return (J.get(wid) or {}).get('decision', 'include' if not J else 'unjudged')
-    keep_unjudged = not J or not final or st.get('keep_unjudged')
-    inc = [w for w in order if decision(w) in (('include', 'unjudged', 'uncertain') if keep_unjudged else ('include', 'uncertain'))]
-    inc.sort(key=lambda w: (0 if decision(w) == 'include' else 1 if decision(w) == 'uncertain' else 2, -(J.get(w, {}).get('priority') or 0), order.index(w)))
+    judged_only = bool(J) and final and st.get('judged_only')
+    inc = [w for w in order if decision(w) in (('include', 'uncertain') if judged_only else ('include', 'unjudged', 'uncertain'))]
+    # unjudged papers only fill the remaining places, strongest evidence first, and never as a bare DOI
+    def evidence_rank(wid):
+        sv = seen.get(wid) or {}
+        return (0 if sv.get('hop') == 1 else 1 if wid in relmap else 2 if sv else 3, -(sv.get('support') or 0), order.index(wid))
+    unj = sorted([w for w in inc if decision(w) == 'unjudged' and (W[w]['title'] or not W[w].get('reference_only'))], key=evidence_rank)
+    judged = sorted([w for w in inc if decision(w) != 'unjudged'], key=lambda w: (0 if decision(w) == 'include' else 1, -(J.get(w, {}).get('priority') or 0), order.index(w)))
+    inc = judged + unj
     sc = {r['wid']: r for r in ranked}
     results = []
     for rank, wid in enumerate(inc[:k], 1):
@@ -1145,7 +1155,9 @@ def build_result(st, case, out_dir, judgments=None, final=False):
             ctx = next((e.get('context') for e in (st.get('graph') or []) if e.get('from') == wid and e.get('to') in seeds_ and e.get('context')), None)
             trace['citing_cue'] = citing_cue(w, ctx)
         results.append({
-            'rank': rank, 'doi': w['doi'], 'pmid': w['pmid'], 'title': w['title'] or w.get('label'), 'authors': short(w), 'year': w['year'], 'venue': w['venue'], 'type': w['type'],
+            'rank': rank, 'doi': w['doi'], 'pmid': w['pmid'],
+            'title': w['title'] or (f'（来源未给题名）{w.get("label")}' if w.get('label') and w.get('label') != w['doi'] else '（来源未给题名，仅有 DOI）'),
+            'authors': short(w), 'year': w['year'], 'venue': w['venue'], 'type': w['type'],
             'relation': relation, 'citation': cite_str(w),
             'trace': trace, 'metadata_from': '仅参考文献条目（未经登记机构核对）' if w.get('reference_only') else '题录记录',
             'identity': {k2: w[k2] for k2 in ('merge_evidence', 'version_evidence', 'same_title_different_work', 'is_notice', 'supplement_of') if w.get(k2)} or None,
@@ -1354,7 +1366,7 @@ def main(argv=None):
     p.add_argument('--judgments', help='JSON list: {"wid" or "doi", "decision": include|exclude|uncertain, "reason", optional "priority" 0-3, optional "design" (overrides the automatic label), any other key kept in judgment_notes}. Ids not in the sources are rejected.')
     p.add_argument('--fill', help='JSON object {contract_field: value}: used for contract fields that need your own text (e.g. summary); a field with the same name as a built-in section replaces it only if you give it here')
     p.add_argument('--final', action='store_true', help='mark complete (only if judged results exist); without it status stays partial. With judgments, unjudged candidates are left out of the final list')
-    p.add_argument('--keep-unjudged', action='store_true', help='keep unjudged candidates in the final list (after the judged ones)')
+    p.add_argument('--judged-only', action='store_true', help='leave unjudged candidates out (by default they fill the remaining places after the judged ones, labelled unjudged)')
     p = sub.add_parser('review'); p.add_argument('--top', type=int, default=40); p.add_argument('--start', type=int, default=0); p.add_argument('--chars', type=int, default=260); p.add_argument('--linked', action='store_true', help='also papers reached only by citation tracking'); p.add_argument('--compact', action='store_true', help='one line per candidate')
     p = sub.add_parser('hop', help='multi-hop citation expansion from the seeds with pruning and a stop rule')
     p.add_argument('--seeds', help='seeds as DOI, PMID:123, PMC123, arXiv:2101.00001, OpenAlex W123 or a title; separate with | (or , when no title); default: seeds named in the task'); p.add_argument('--depth', type=int, default=2)
@@ -1514,7 +1526,7 @@ def main(argv=None):
         J = json.loads(Path(a.judgments).read_text(encoding='utf-8')) if a.judgments else []
         if isinstance(J, dict):
             J = J.get('judgments') or [dict(v, wid=k) for k, v in J.items()]
-        st.put('keep_unjudged', bool(a.keep_unjudged))
+        st.put('judged_only', bool(a.judged_only))
         if a.fill:
             st.put('contract_fill', json.loads(Path(a.fill).read_text(encoding='utf-8')))
         log_change(st, 'result', judgments=len(J), decisions=dict(Counter(j.get('decision', '?') for j in J)), fill=sorted((st.get('contract_fill') or {}).keys()), final=bool(a.final))

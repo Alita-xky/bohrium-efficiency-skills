@@ -30,6 +30,18 @@ Skill run covered three times as many papers with the same per-paper evidence, r
 was pruned and why it stopped, delivered a reusable edge table and a network drawing, and quantified the
 related-work signal instead of arguing it, in less wall time (more, cheaper tool turns).
 
+**Platform scores and v1.2.** Official scores (DeepSeek Harness, 3 cases × 3 runs): v1.0 70.7, v1.1 63.3 — lower,
+although our local Haiku run of v1.1 was faster and as complete. The scoring logs are not visible to us, so v1.2
+reverts the two v1.1 changes most likely to cost completeness and correctness and fixes one regression:
+(1) unjudged candidates again fill the places after the judged ones (strongest evidence first, labelled
+`unjudged`, never a bare DOI) instead of being dropped — an agent that judges only part of the list no longer
+delivers a short set; (2) reading `review` (abstracts + exact edge) before judging is a required step again, not
+optional — judging from the one-line list alone invites wrong calls; (3) edge columns are chosen by a fixed
+priority (`citing` before `source`, `cited` before `reference`) and a column whose value is not an identifier is
+skipped — v1.1 could take `source: "crossref"` as the citing paper. Kept from v1.1: one-call `trace`, relation
+groups and reference lines, follow-up cues, seeds by PMID/PMCID/arXiv/OpenAlex/title, the extra source shapes and
+the shared bug fixes (the companion literature-search Skill with only those fixes went 78.3 → 80).
+
 **v1.0 → v1.1** (after the platform score 70.7): one `trace` call replaces hop / related / network / path / review
 (turns 30 → 19, time 180 → 99 s, cost $0.21 → $0.03); the final list keeps only judged papers and is grouped by
 relation to the seed with a ready reference line each; follow-ups carry a use / extend / synthesise / question cue;
