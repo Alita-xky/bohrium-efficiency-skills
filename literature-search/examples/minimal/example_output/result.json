@@ -1,7 +1,7 @@
 {
  "case_id": "example-minimal-001",
  "status": "complete",
- "generated": "2026-12-05T12:10:53",
+ "generated": "2026-12-06T12:51:18",
  "question": "SGLT2 抑制剂用于 HFpEF 的临床证据",
  "plan": {
   "concepts": [
@@ -122,7 +122,7 @@
      "source_type": "crossref"
     },
     {
-     "file": "library.ris",
+     "file": "library_ris.txt",
      "pointer": "lines 1-8",
      "source_type": "ris"
     }
@@ -175,7 +175,7 @@
    },
    "sources": [
     {
-     "file": "library.ris",
+     "file": "library_ris.txt",
      "pointer": "lines 16-22",
      "source_type": "ris"
     }
@@ -230,7 +230,7 @@
    },
    "sources": [
     {
-     "file": "library.ris",
+     "file": "library_ris.txt",
      "pointer": "lines 9-15",
      "source_type": "ris"
     }
@@ -993,7 +993,7 @@
    {
     "doi": "10.1056/nejmoa2107038",
     "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction",
-    "library_at": "library.ris lines 1-8",
+    "library_at": "library_ris.txt lines 1-8",
     "issues": [
      "DOI 写法与来源不同：库里 \"10.1056/NEJMOA2107038\"，来源 \"10.1056/nejmoa2107038\"（大小写或前缀）",
      "作者只录了 2 位，来源里有 41 位",
@@ -1014,7 +1014,7 @@
     "doi": "10.1056/nejmoa2107038",
     "records": [
      "crossref_work_emperor_preserved.json message",
-     "library.ris lines 1-8"
+     "library_ris.txt lines 1-8"
     ]
    },
    {
@@ -1061,7 +1061,7 @@
    "bytes": 86013
   },
   {
-   "file": "library.ris",
+   "file": "library_ris.txt",
    "kind": "ris",
    "records": 3,
    "edges": 0,
@@ -1076,20 +1076,20 @@
  "network": "未联网：只用了提供的来源文件",
  "change_records": [
   {
-   "time": "2026-12-05T12:10:53",
+   "time": "2026-12-06T12:51:17",
    "action": "start",
    "records": 40,
    "works": 38,
    "edges": 28,
    "library": [
-    "library.ris"
+    "library_ris.txt"
    ],
    "seeds": [
     "10.1056/nejmoa2107038"
    ]
   },
   {
-   "time": "2026-12-05T12:10:53",
+   "time": "2026-12-06T12:51:17",
    "action": "search",
    "concepts": {
     "intervention": 9,
@@ -1105,7 +1105,7 @@
    "candidates": 13
   },
   {
-   "time": "2026-12-05T12:10:53",
+   "time": "2026-12-06T12:51:17",
    "action": "chase",
    "seeds": [
     "10.1056/nejmoa2107038"
@@ -1117,7 +1117,7 @@
    }
   },
   {
-   "time": "2026-12-05T12:10:53",
+   "time": "2026-12-06T12:51:18",
    "action": "result",
    "judgments": 9,
    "decisions": {
@@ -1180,7 +1180,7 @@
      "source_type": "crossref"
     },
     {
-     "file": "library.ris",
+     "file": "library_ris.txt",
      "pointer": "lines 1-8",
      "source_type": "ris"
     }
@@ -1233,7 +1233,7 @@
    },
    "sources": [
     {
-     "file": "library.ris",
+     "file": "library_ris.txt",
      "pointer": "lines 16-22",
      "source_type": "ris"
     }
@@ -1288,7 +1288,7 @@
    },
    "sources": [
     {
-     "file": "library.ris",
+     "file": "library_ris.txt",
      "pointer": "lines 9-15",
      "source_type": "ris"
     }

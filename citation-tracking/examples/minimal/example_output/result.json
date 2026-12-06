@@ -1,7 +1,7 @@
 {
  "case_id": "example-cite-001",
  "status": "complete",
- "generated": "2026-12-05T16:56:36",
+ "generated": "2026-12-06T12:51:18",
  "question": "示例：以 EMPEROR-Preserved（10.1056/NEJMoa2107038）为种子，只用 input 中的来源，向后、向前追踪两层，找出方法/对照来源、后续与平行试验；说明每篇怎样连到种子；合并同一工作的不同版本；说明遗漏。",
  "plan": {},
  "search_log": [],
@@ -370,7 +370,7 @@
      "source_type": "crossref"
     },
     {
-     "file": "library.ris",
+     "file": "library_ris.txt",
      "pointer": "lines 1-8",
      "source_type": "ris"
     },
@@ -1527,7 +1527,7 @@
    {
     "doi": "10.1056/nejmoa2107038",
     "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction",
-    "library_at": "library.ris lines 1-8",
+    "library_at": "library_ris.txt lines 1-8",
     "issues": [
      "DOI 写法与来源不同：库里 \"10.1056/NEJMOA2107038\"，来源 \"10.1056/nejmoa2107038\"（大小写或前缀）",
      "作者只录了 2 位，来源里有 41 位",
@@ -1538,7 +1538,7 @@
    {
     "doi": "10.1056/nejmoa2206286",
     "title": "Dapagliflozin in Heart Failure with Mildly Reduced or Preserved Ejection Fraction.",
-    "library_at": "library.ris lines 16-22",
+    "library_at": "library_ris.txt lines 16-22",
     "issues": [
      "DOI 写法与来源不同：库里 \"https://doi.org/10.1056/nejmoa2206286\"，来源 \"10.1056/nejmoa2206286\"（大小写或前缀）",
      "库里没有 DOI 字段，DOI 只出现在网址（UR）里",
@@ -1576,7 +1576,7 @@
     "doi": "10.1056/nejmoa2107038",
     "records": [
      "crossref_work_10_1056_NEJMoa2107038.json message",
-     "library.ris lines 1-8",
+     "library_ris.txt lines 1-8",
      "crossref_work_10_1093_eurheartj_ehab798.json message.reference[19]"
     ]
    },
@@ -1584,7 +1584,7 @@
     "doi": "10.1056/nejmoa2206286",
     "records": [
      "europepmc_record_DELIVER.json resultList.result[0]",
-     "library.ris lines 16-22"
+     "library_ris.txt lines 16-22"
     ]
    },
    {
@@ -1879,11 +1879,11 @@
     "betweenness": 0.1656
    },
    {
-    "doi": "10.1056/nejmoa1911303",
-    "title": "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction",
+    "doi": "10.1056/nejmoa1908655",
+    "title": "Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction",
     "year": 2019,
     "local_citations": 2,
-    "betweenness": 0.0271
+    "betweenness": 0.3877
    },
    {
     "doi": "10.1001/jama.2019.15600",
@@ -1891,6 +1891,13 @@
     "year": 2019,
     "local_citations": 2,
     "betweenness": 0.0
+   },
+   {
+    "doi": "10.1056/nejmoa1911303",
+    "title": "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction",
+    "year": 2019,
+    "local_citations": 2,
+    "betweenness": 0.0271
    },
    {
     "doi": "10.1002/ejhf.1536",
@@ -1905,13 +1912,6 @@
     "year": 2019,
     "local_citations": 2,
     "betweenness": 0.0
-   },
-   {
-    "doi": "10.1056/nejmoa1908655",
-    "title": "Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction",
-    "year": 2019,
-    "local_citations": 2,
-    "betweenness": 0.3877
    }
   ],
   "bridge": [
@@ -1981,15 +1981,15 @@
     "betweenness": 0.0
    },
    {
-    "doi": "Multi-omics analyses of HFpEF progression and regression rev",
-    "title": "Multi-omics analyses of HFpEF progression and regression reveals multi-organ-specific metabolic dysregulation and impair",
+    "doi": "Relaxin-2 reverses diastolic dysfunction and suppresses sust",
+    "title": "Relaxin-2 reverses diastolic dysfunction and suppresses sustained arrhythmias in a rat model of Heart Failure with prese",
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
    },
    {
-    "doi": "Changes in left atrial reservoir function and their associat",
-    "title": "Changes in left atrial reservoir function and their association with exercise capacity after outpatient cardiac rehabili",
+    "doi": "Impact of cardiometabolic and renal phenotypes on the preval",
+    "title": "Impact of cardiometabolic and renal phenotypes on the prevalence of type 2 diabetes in the geriatric population of Añiso",
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
@@ -2002,15 +2002,29 @@
     "betweenness": 0.0
    },
    {
-    "doi": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 ",
-    "title": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 Inhibitors in Patients With and Without Diabetes: A Real-Wor",
+    "doi": "Comprehensive cardiac, vascular and pulmonary characterizati",
+    "title": "Comprehensive cardiac, vascular and pulmonary characterization of a cardiometabolic model of heart failure with preserve",
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
    },
    {
-    "doi": "Direct cardiac or systemic? Reexamining the cardiovascular m",
-    "title": "Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors and GLP-1 receptor agonists.",
+    "doi": "Changes in left atrial reservoir function and their associat",
+    "title": "Changes in left atrial reservoir function and their association with exercise capacity after outpatient cardiac rehabili",
+    "year": 2026,
+    "local_citations": 0,
+    "betweenness": 0.0
+   },
+   {
+    "doi": "Efficacy of empagliflozin in heart failure with preserved ej",
+    "title": "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiograph",
+    "year": 2026,
+    "local_citations": 0,
+    "betweenness": 0.0
+   },
+   {
+    "doi": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 ",
+    "title": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 Inhibitors in Patients With and Without Diabetes: A Real-Wor",
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
@@ -2023,15 +2037,8 @@
     "betweenness": 0.0
    },
    {
-    "doi": "Bexagliflozin: pharmacological profile and clinical applicat",
-    "title": "Bexagliflozin: pharmacological profile and clinical applications of a sodium-glucose cotransporter 2 inhibitor.",
-    "year": 2026,
-    "local_citations": 0,
-    "betweenness": 0.0
-   },
-   {
-    "doi": "Changes in Left Ventricular Volumes and Function After Initi",
-    "title": "Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotransporter-2 Inhibitors in Patien",
+    "doi": "Direct cardiac or systemic? Reexamining the cardiovascular m",
+    "title": "Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors and GLP-1 receptor agonists.",
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
@@ -2049,13 +2056,6 @@
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
-   },
-   {
-    "doi": "Comprehensive cardiac, vascular and pulmonary characterizati",
-    "title": "Comprehensive cardiac, vascular and pulmonary characterization of a cardiometabolic model of heart failure with preserve",
-    "year": 2026,
-    "local_citations": 0,
-    "betweenness": 0.0
    }
   ],
   "size": {
@@ -2064,7 +2064,7 @@
   },
   "files": {
    "svg": "examples/minimal/example_output/network.svg",
-   "mermaid": "examples/minimal/example_output/network.mmd",
+   "mermaid": "examples/minimal/example_output/network_mermaid.md",
    "png": null,
    "nodes_drawn": 48,
    "edges_drawn": 69
@@ -2081,26 +2081,26 @@
      "hops": [
       {
        "from": "10.1056/nejmoa2107038",
-       "to": "10.1056/nejmoa2022190",
-       "relation": "10.1056/nejmoa2107038 引用 10.1056/nejmoa2022190",
-       "direction": "backward",
+       "to": "10.1093/eurheartj/ehab798",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa2107038",
+       "direction": "forward",
        "evidence": [
         {
-         "file": "crossref_work_10_1056_NEJMoa2107038.json",
-         "pointer": "message.reference[10]"
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[19]"
         }
        ],
        "attested_in": 1
       },
       {
-       "from": "10.1056/nejmoa2022190",
+       "from": "10.1093/eurheartj/ehab798",
        "to": "10.1056/nejmoa1911303",
-       "relation": "10.1056/nejmoa2022190 引用 10.1056/nejmoa1911303",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa1911303",
        "direction": "backward",
        "evidence": [
         {
-         "file": "crossref_work_10_1056_nejmoa2022190.json",
-         "pointer": "message.reference[3]"
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[15]"
         }
        ],
        "attested_in": 1
@@ -2145,26 +2145,26 @@
      "hops": [
       {
        "from": "10.1056/nejmoa2107038",
-       "to": "10.1093/eurheartj/ehab798",
-       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa2107038",
-       "direction": "forward",
+       "to": "10.1056/nejmoa2022190",
+       "relation": "10.1056/nejmoa2107038 引用 10.1056/nejmoa2022190",
+       "direction": "backward",
        "evidence": [
         {
-         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
-         "pointer": "message.reference[19]"
+         "file": "crossref_work_10_1056_NEJMoa2107038.json",
+         "pointer": "message.reference[10]"
         }
        ],
        "attested_in": 1
       },
       {
-       "from": "10.1093/eurheartj/ehab798",
+       "from": "10.1056/nejmoa2022190",
        "to": "10.1056/nejmoa1911303",
-       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa1911303",
+       "relation": "10.1056/nejmoa2022190 引用 10.1056/nejmoa1911303",
        "direction": "backward",
        "evidence": [
         {
-         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
-         "pointer": "message.reference[15]"
+         "file": "crossref_work_10_1056_nejmoa2022190.json",
+         "pointer": "message.reference[3]"
         }
        ],
        "attested_in": 1
@@ -2223,7 +2223,7 @@
     },
     "sources": [
      "crossref_work_10_1056_NEJMoa2107038.json message",
-     "library.ris lines 1-8",
+     "library_ris.txt lines 1-8",
      "crossref_work_10_1093_eurheartj_ehab798.json message.reference[19]"
     ]
    },
@@ -2241,7 +2241,7 @@
     },
     "sources": [
      "europepmc_record_DELIVER.json resultList.result[0]",
-     "library.ris lines 16-22"
+     "library_ris.txt lines 16-22"
     ]
    },
    {
@@ -2523,7 +2523,7 @@
    "bytes": 1587
   },
   {
-   "file": "library.ris",
+   "file": "library_ris.txt",
    "kind": "ris",
    "records": 3,
    "edges": 0,
@@ -2538,20 +2538,20 @@
  "network_access": "未联网：只用了提供的来源文件",
  "change_records": [
   {
-   "time": "2026-12-05T16:56:35",
+   "time": "2026-12-06T12:51:18",
    "action": "start",
    "records": 121,
    "works": 92,
    "edges": 112,
    "library": [
-    "library.ris"
+    "library_ris.txt"
    ],
    "seeds": [
     "10.1056/nejmoa2107038"
    ]
   },
   {
-   "time": "2026-12-05T16:56:35",
+   "time": "2026-12-06T12:51:18",
    "action": "hop",
    "seeds": [
     "10.1056/nejmoa2107038"
@@ -2579,12 +2579,12 @@
    "stop": "到达层数上限 2"
   },
   {
-   "time": "2026-12-05T16:56:35",
+   "time": "2026-12-06T12:51:18",
    "action": "related",
    "found": 10
   },
   {
-   "time": "2026-12-05T16:56:35",
+   "time": "2026-12-06T12:51:18",
    "action": "network",
    "nodes": {
     "nodes": 73,
@@ -2593,14 +2593,14 @@
    "drawn": 48
   },
   {
-   "time": "2026-12-05T16:56:36",
+   "time": "2026-12-06T12:51:18",
    "action": "path",
    "a": "10.1056/nejmoa2107038",
    "b": "10.1056/nejmoa1911303",
    "found": 3
   },
   {
-   "time": "2026-12-05T16:56:36",
+   "time": "2026-12-06T12:51:18",
    "action": "result",
    "judgments": 4,
    "decisions": {
@@ -3009,7 +3009,7 @@
      "source_type": "crossref"
     },
     {
-     "file": "library.ris",
+     "file": "library_ris.txt",
      "pointer": "lines 1-8",
      "source_type": "ris"
     },
@@ -4004,7 +4004,7 @@
     },
     "sources": [
      "crossref_work_10_1056_NEJMoa2107038.json message",
-     "library.ris lines 1-8",
+     "library_ris.txt lines 1-8",
      "crossref_work_10_1093_eurheartj_ehab798.json message.reference[19]"
     ]
    },
@@ -4022,7 +4022,7 @@
     },
     "sources": [
      "europepmc_record_DELIVER.json resultList.result[0]",
-     "library.ris lines 16-22"
+     "library_ris.txt lines 16-22"
     ]
    },
    {

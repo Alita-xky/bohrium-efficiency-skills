@@ -3,16 +3,16 @@
   crossref_work_emperor_preserved.json：crossref，记录 1 条，引用边 16 条
   europepmc_citations_MED_34449189.json：europepmc，记录 12 条，引用边 12 条，被引列表，对象 MED:34449189，共报告 3915 条
   europepmc_search.json：europepmc，记录 12 条，引用边 0 条
-  library.ris：ris，记录 3 条，引用边 0 条，已导入的文献库
+  library_ris.txt：ris，记录 3 条，引用边 0 条，已导入的文献库
 案例 example-minimal-001；材料 5 个（{'crossref': 2, 'europepmc': 2, 'ris': 1}）；记录 40 条 → 去重后 38 篇（合并 2 条重复）；引用边 28 条
-已导入库文件：['library.ris']；种子：['W1'] 找到 / [] 不在来源里
+已导入库文件：['library_ris.txt']；种子：['W1'] 找到 / [] 不在来源里
   注意：12 条引用关系指向 MED:34449189，但没有任何记录带这个编号（缺 PMID↔DOI 对应）。确认是哪篇后用 chase --alias MED:34449189=DOI 声明
 元数据冲突 0 篇；同题不同 DOI（版本）0 篇；缺 DOI 13 篇；缺摘要 23 篇
   注意：crossref_search.json: Crossref 共 1693003 条命中，文件里只有 12 条
   注意：europepmc_citations_MED_34449189.json: EuropePMC 被引共 3915 条，文件里只有 12 条
   注意：europepmc_search.json: EuropePMC 共 7215 条命中，文件里只有 12 条
 合同字段：['ranked_results', 'search_log', 'screening', 'citation_tracking', 'library_diff', 'data_quality', 'status', 'uncertainty']
-标题高频词：heart(28), failure(28), fraction(23), ejection(23), preserved(22), inhibitors(12), sglt2(9), sodium(8), glucose(6), empagliflozin(5), cotransporter(5), review(5), left(4), evidence(4), emperor(3), analysis(3), obesity(3), cardiometabolic(3), therapy(3), reduced(3), changes(3), cardiac(3), atrial(3), early(3), systematic(3), randomized(3), dapagliflozin(3), diastolic(3), mechanisms(3), impact(3)
+标题高频词：failure(28), heart(28), ejection(23), fraction(23), preserved(22), inhibitors(12), sglt2(9), sodium(8), glucose(6), empagliflozin(5), cotransporter(5), review(5), left(4), evidence(4), emperor(3), analysis(3), obesity(3), cardiometabolic(3), therapy(3), changes(3), reduced(3), cardiac(3), early(3), atrial(3), randomized(3), systematic(3), dapagliflozin(3), diastolic(3), mechanisms(3), impact(3)
 已写出中间结果 examples/minimal/example_output/result.json（status=partial）。路径已记下：之后的命令只需同一个 --work。下一步：写 plan.json 后 search。
 R1：命中 13，本轮新增 13  ("sglt2 inhibitor" OR "sglt-2 inhibitor" OR "sglt2i" OR "sodium-glucose cotransporter 2" OR "sodium-glucose co-transporter 2" OR "gliflozin*" OR "empagliflozin"
 一次也没命中的词（拼写？或来源里确实没有）：gliflozin*
@@ -31,7 +31,7 @@ R1：命中 13，本轮新增 13  ("sglt2 inhibitor" OR "sglt-2 inhibitor" OR "s
 候选扩展词（来自当前前 20 篇，均不在计划里；采用前先判断是否同义或该排除）：
   原文定义的缩写：HFpEF = heart failure with preserved ejection fraction（6 篇）；HF = heart failure（2 篇）；BMI = body mass index（1 篇）；UTI = urinary tract infection（1 篇）；AEs = safety outcomes were adverse events（1 篇）；SAEs = serious adverse events（1 篇）；SMDs = standardized mean differences（1 篇）；HFpEF = hf with preserved ejection fraction（1 篇）；HFrEF = hf with reduced ejection fraction（1 篇）；CKD = chronic kidney disease（1 篇）；LA = left atrial（1 篇）；LACI = left atrioventricular coupling index（1 篇）
   反复出现的专名（试验/数据集/方法名）：UTI（7）、EMPEROR-Preserved（6）、BMI（5）、GLP（5）、CKD（5）、SUMMIT（3）、LACI（3）
-  共现短语：emperor preserved（4/4）、inhibitors heart（4/6）、95 ci（3/3）、drug classes（3/3）、half all（3/3）、cardiovascular death（3/4）、cotransporter sglt2（3/4）、follow up（3/4）、glucose transporter（3/4）、failure hf（3/4）、transporter inhibitors（3/5）
+  共现短语：emperor preserved（4/4）、inhibitors heart（4/6）、95 ci（3/3）、drug classes（3/3）、half all（3/3）、cardiovascular death（3/4）、cotransporter sglt2（3/4）、follow up（3/4）、failure hf（3/4）、glucose transporter（3/4）、transporter inhibitors（3/5）
 种子 1 篇，引用关系 28 条：对应到来源里文献的 12 条（12 篇）；有 DOI 但来源里没有这篇题录的 16 条；只有文字或对象不明的 0 条
   forward（引用种子的） 10.1056/nejmoa2107038 → W28 Relaxin-2 reverses diastolic dysfunction and suppresses sustained arrhythmias in a rat mod (2026) doi:None  [经声明的对应]
   forward（引用种子的） 10.1056/nejmoa2107038 → W8 Cardiometabolic benefits of glucagon-like peptide-1 receptor agonists and dual agonists: f (2026) doi:None  [经声明的对应]

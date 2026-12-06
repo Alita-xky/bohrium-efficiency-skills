@@ -386,8 +386,18 @@ def ingest(materials, files):
         elif ext in ('.pdf',):
             r, e, n = parse_pdf(p, rel)
             kind = 'pdf'
-        elif ext in ('.md', '.txt'):
-            kind = 'text'
+        elif ext in ('.md', '.txt', '.dat', '') or ext not in ('.png', '.jpg', '.jpeg', '.gif', '.zip', '.gz'):
+            # a library export often arrives as .txt: recognise RIS / BibTeX / a table by content, not by name
+            t = p.read_text(encoding='utf-8', errors='replace')[:200000]
+            if re.search(r'^TY  - ', t, re.M):
+                r, kind = parse_ris(p, rel), 'ris'
+            elif re.search(r'^\s*@\w+\s*\{[^,\n]+,', t, re.M):
+                r, kind = parse_bib(p, rel), 'bibtex'
+            elif re.match(r'^[^\n]*(title|doi)[^\n]*[,\t]', t[:500], re.I):
+                r, e = parse_table(p, rel)
+                kind = 'table'
+            else:
+                kind = 'text'
         inv.append({'file': rel, 'kind': kind, 'records': len(r), 'edges': len(e), 'bytes': p.stat().st_size})
         recs += r; edges += e; notes += n
     for i, x in enumerate(recs):
@@ -1107,7 +1117,7 @@ def main(argv=None):
     p.add_argument('--min-relevance', type=float, help='with a search plan: drop new papers scoring below this')
     p.add_argument('--alias', action='append', default=[], help='ID=DOI when a citation list names its article only by PMID (state the reason)')
     p = sub.add_parser('related', help='papers tied to the seeds without citing them: co-citation, bibliographic coupling'); p.add_argument('--top', type=int, default=30)
-    sub.add_parser('network', help='roles in the local network (foundational / bridge / recent) + network.svg / network.mmd')
+    sub.add_parser('network', help='roles in the local network (foundational / bridge / recent) + network.svg / network_mermaid.md')
     p = sub.add_parser('path', help='shortest evidence paths between two papers'); p.add_argument('a', help='wid or DOI'); p.add_argument('b', help='wid or DOI')
     sub.add_parser('check')
     sub.add_parser('show').add_argument('wid')
@@ -1347,7 +1357,7 @@ def main(argv=None):
             out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
             pth = (st.get('cite_paths') or [{}])[0].get('nodes', []) if st.get('cite_paths') else []
             (out / 'network.svg').write_text(citegraph.svg({n: side.get(n, 'other') for n in core}, edges, labels, role1, seeds, pth), encoding='utf-8')
-            (out / 'network.mmd').write_text(citegraph.mermaid(edges, labels), encoding='utf-8')
+            (out / 'network_mermaid.md').write_text('# Citation network (Mermaid; arrow = cites)\n\n```mermaid\n' + citegraph.mermaid(edges, labels) + '```\n', encoding='utf-8')
             png = None
             for tool in (['rsvg-convert', '-o', str(out / 'network.png'), str(out / 'network.svg')], ['magick', str(out / 'network.svg'), str(out / 'network.png')]):
                 if shutil.which(tool[0]):
@@ -1355,7 +1365,7 @@ def main(argv=None):
                         subprocess.run(tool, check=True, capture_output=True, timeout=60); png = str(out / 'network.png'); break
                     except Exception:
                         pass
-            st.put('network_files', {'svg': str(out / 'network.svg'), 'mermaid': str(out / 'network.mmd'), 'png': png, 'nodes_drawn': len(core), 'edges_drawn': len(edges)})
+            st.put('network_files', {'svg': str(out / 'network.svg'), 'mermaid': str(out / 'network_mermaid.md'), 'png': png, 'nodes_drawn': len(core), 'edges_drawn': len(edges)})
             log_change(st, 'network', nodes=R['size'], drawn=len(core))
             build_result(st, case, a.out)
             for role, name in (('foundational', '奠基（本地网络里被引最多、早于种子）'), ('bridge', '桥接（连接不同部分）'), ('recent', '近期（最近两年、引用网络内文献）')):

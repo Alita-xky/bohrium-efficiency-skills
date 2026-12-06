@@ -6,7 +6,7 @@
   "crossref_work_emperor_preserved.json",
   "europepmc_citations_MED_34449189.json",
   "europepmc_search.json",
-  "library.ris"
+  "library_ris.txt"
  ],
  "output_contract": {
   "ranked_results": "top-k candidates with metadata, rank, relevance reason and source locators",

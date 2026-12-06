@@ -377,8 +377,18 @@ def ingest(materials, files):
         elif ext in ('.pdf',):
             r, e, n = parse_pdf(p, rel)
             kind = 'pdf'
-        elif ext in ('.md', '.txt'):
-            kind = 'text'
+        elif ext in ('.md', '.txt', '.dat', '') or ext not in ('.png', '.jpg', '.jpeg', '.gif', '.zip', '.gz'):
+            # a library export often arrives as .txt: recognise RIS / BibTeX / a table by content, not by name
+            t = p.read_text(encoding='utf-8', errors='replace')[:200000]
+            if re.search(r'^TY  - ', t, re.M):
+                r, kind = parse_ris(p, rel), 'ris'
+            elif re.search(r'^\s*@\w+\s*\{[^,\n]+,', t, re.M):
+                r, kind = parse_bib(p, rel), 'bibtex'
+            elif re.match(r'^[^\n]*(title|doi)[^\n]*[,\t]', t[:500], re.I):
+                r, e = parse_table(p, rel)
+                kind = 'table'
+            else:
+                kind = 'text'
         inv.append({'file': rel, 'kind': kind, 'records': len(r), 'edges': len(e), 'bytes': p.stat().st_size})
         recs += r; edges += e; notes += n
     for i, x in enumerate(recs):

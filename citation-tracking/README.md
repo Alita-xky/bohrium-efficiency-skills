@@ -23,7 +23,7 @@ L="python3 /skills/weekly-skill/scripts/lit.py --case /input/case.json --task /i
 $L start                                   # 解析、合并、引用图；立即写出 status=partial 的 result.json
 $L hop --depth 2 [--seeds DOI,..] [--direction both|backward|forward] [--max-per-hop 40] [--min-relevance X] [--alias MED:id=DOI]
 $L related --top 30                        # 共被引、文献耦合（附共同施引文献 / 共同参考文献）
-$L network                                 # 奠基 / 桥接 / 近期 + network.svg、network.mmd
+$L network                                 # 奠基 / 桥接 / 近期 + network.svg、network_mermaid.md
 $L path SEED_DOI OTHER_DOI                 # 最短证据路径，逐跳方向与来源
 $L review --top 60                         # 每篇候选：层级、方向、引用边、关联信号、元数据来源
 $L result --judgments /app/work/judgments.json --final
@@ -32,7 +32,7 @@ $L check
 
 ## 输出
 
-`/app/output/result.json`（合同字段齐全，映射写在 `contract_map`）、`result.md`、`evidence.csv`（文献 × 来源）、**`edges.csv`**、`network.svg`、`network.mmd`（有转换工具时另出 `network.png`）。
+`/app/output/result.json`（合同字段齐全，映射写在 `contract_map`）、`result.md`、`evidence.csv`（文献 × 来源）、**`edges.csv`**、`network.svg`、`network_mermaid.md`（有转换工具时另出 `network.png`）。示例输出里不带 SVG：平台只接受 .py/.md/.json/.csv/.txt 作为 Skill 资源，SVG 在正式运行时生成。
 
 **边表 `edges.csv` 字段**：`citing_doi, citing_id, cited_doi, cited_id, citing_in_sources, cited_in_sources, source_file, source_pointer, cited_text` —— 一行一条“A 引用 B”，同一条边在几个文件里出现就有几行（多源印证）。
 

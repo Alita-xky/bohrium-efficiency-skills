@@ -47,7 +47,7 @@ and **never edit `result.json` by hand**: change your judgments and run `result`
 
 4. **`$L network`** — roles in the local network: foundational (most cited inside it, older than the
    seeds), bridge (high betweenness: connects parts), recent (newest papers, ranked by how many network
-   papers they cite). Writes `network.svg` (editable, colour = role) and `network.mmd` (Mermaid); a PNG when
+   papers they cite). Writes `network.svg` (editable, colour = role) and `network_mermaid.md` (Mermaid in Markdown); a PNG when
    a converter exists.
 
 5. **`$L path SEED_DOI OTHER`** for 2–4 papers the task singles out or that sit far from the seed (level 2,

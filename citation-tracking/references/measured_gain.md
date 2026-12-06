@@ -20,7 +20,7 @@ the seeds cite (1,886 reference entries in all), EuropePMC citation lists of bot
 | expansion recorded per level (reached / kept / pruned, stop reason) | no | level 1: 79 / 79 / 0; level 2: 1,420 / 40 / 1,380; stop: depth limit |
 | edge table | 169 edges inside the JSON | `edges.csv`, 2,006 attestations (1,824 between papers in the sources) |
 | related work | DAPA-HF, argued from a 2-hop path and co-citation in prose | ranked by Salton strength with the shared citing papers listed (DAPA-HF 0.83) |
-| network roles + drawing | no | foundational / bridge / recent with metrics; `network.svg`, `network.mmd` |
+| network roles + drawing | no | foundational / bridge / recent with metrics; `network.svg`, Mermaid |
 | identity merges | seed record ↔ library entry (upper-case DOI) | 60 merged papers with the keys that merged them |
 | contract fields / `case_id` | 8 / 8, yes | 8 / 8, yes |
 
@@ -38,7 +38,7 @@ and "was the internet used"); the second overwrote the first, so the roles the a
 11 tests: the example end to end (level 1 keeps all 16 references of the seed, DAPA-HF reached at level 2 with
 the edge position, a 2-hop indirect path with direction and evidence per hop, `edges.csv` rows all carry file
 and position, every contract field present and `expanded_set` mapped to the results, a made-up DOI rejected,
-network roles present in the result, `network.svg` / `.mmd` written); identity (preprint and journal version
+network roles present in the result, `network.svg` and `network_mermaid.md` written); identity (preprint and journal version
 linked with evidence, same title by another author 9 years earlier flagged as a different work, a correction
 notice flagged, a reference entry merging without creating conflicts); graph (co-citation and coupling counted,
 a directly linked paper excluded; level-1 keeps all, level-2 pruned to the cap, stop rule reported).

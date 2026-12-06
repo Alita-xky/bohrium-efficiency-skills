@@ -69,7 +69,7 @@ class Example(unittest.TestCase):
 
     def test_network_files(self):
         self.assertTrue((self.d / 'o' / 'network.svg').read_text().startswith('<svg'))
-        self.assertIn('graph LR', (self.d / 'o' / 'network.mmd').read_text())
+        self.assertIn('graph LR', (self.d / 'o' / 'network_mermaid.md').read_text())
 
 
 class Identity(unittest.TestCase):
