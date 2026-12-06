@@ -57,3 +57,18 @@ length are ordered by total attestations. Length 1 = direct, longer = indirect.
 
 `citing_doi, citing_id, cited_doi, cited_id, citing_in_sources, cited_in_sources, source_file, source_pointer,
 cited_text` — one row per attestation. `*_in_sources` = the paper has a record in the provided sources.
+
+## 8. Relation to the seed and how a citing paper treats it
+
+Every result carries `relation`: the seed cites it (level 1 backward: sources, methods, data, prior work); it cites
+the seed (level 1 forward: follow-ups); parallel work (co-citation / coupling, no direct link); indirect (level ≥ 2).
+For papers that cite the seed, `citing_cue` says how: the citation intent the source gives (Semantic Scholar
+`methodology` / `background` / `result`, with up to two citation contexts), otherwise a heuristic from the citing
+paper's own title and abstract — questions/critiques (limitation, controversy, no benefit, reappraisal …),
+synthesises (meta-analysis, systematic review), extends (novel, improved, beyond …), applies (real-world, registry,
+cost-effectiveness …) — always with the word that triggered it. It is a reading aid for the judge, not a verdict.
+
+## 9. Seeds
+
+A seed may be named by DOI, PMID, PMCID, arXiv id, OpenAlex id or title (≥ 75 % word overlap); `expansion.seed_resolution`
+records how each seed was matched. A seed that matches nothing is reported, never guessed.

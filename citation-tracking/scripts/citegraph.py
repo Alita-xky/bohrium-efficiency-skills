@@ -17,7 +17,7 @@ def node_key(x):
         return x
     if x.startswith('10.'):
         return 'doi:' + x
-    if x.startswith(('MED:', 'PMC:', 'PPR:')):
+    if x.startswith(('MED:', 'PMC:', 'PPR:', 'OA:', 'S2:', 'S2FILE:', 'GRAPH:')):
         return x
     return None
 

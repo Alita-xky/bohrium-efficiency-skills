@@ -2,7 +2,7 @@
 
 **一句话**：从种子论文出发，在案例提供的书目数据里（Crossref 题录及其参考文献表、EuropePMC 被引/参考文献列表、检索返回、OpenAlex/S2、JATS XML、RIS/BibTeX、PDF 里的 DOI）向后、向前多层追踪，用共被引和文献耦合找出不直接相连的平行工作，给出网络里的奠基/桥接/近期节点和逐跳可回指的引用路径，合并同一工作的不同版本。**交付的每篇文献都说得清它怎样连到种子：第几层、哪个方向、哪条引用边、这条边在哪个文件的哪个位置。**
 
-版本 1.0（2026-12-05）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.1（2026-12-06）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 ## 目录
 
@@ -20,7 +20,11 @@
 
 ```bash
 L="python3 /skills/weekly-skill/scripts/lit.py --case /input/case.json --task /input/task.md --work /app/work --out /app/output"
-$L start                                   # 解析、合并、引用图；立即写出 status=partial 的 result.json
+$L start                                   # 解析、合并、引用图；识别种子（DOI/PMID/PMCID/arXiv/OpenAlex/标题）；立即写出 status=partial 的 result.json
+$L trace --depth 2 [--alias MED:id=DOI]    # 一次完成：多层追踪 + 关联文献 + 网络角色 + 证据路径 + 一行一篇的候选清单
+$L result --judgments /app/work/judgments.json --final
+
+# 需要逐步查看时，trace 的各步也可以单独运行：
 $L hop --depth 2 [--seeds DOI,..] [--direction both|backward|forward] [--max-per-hop 40] [--min-relevance X] [--alias MED:id=DOI]
 $L related --top 30                        # 共被引、文献耦合（附共同施引文献 / 共同参考文献）
 $L network                                 # 奠基 / 桥接 / 近期 + network.svg、network_mermaid.md
@@ -36,16 +40,17 @@ $L check
 
 **边表 `edges.csv` 字段**：`citing_doi, citing_id, cited_doi, cited_id, citing_in_sources, cited_in_sources, source_file, source_pointer, cited_text` —— 一行一条“A 引用 B”，同一条边在几个文件里出现就有几行（多源印证）。
 
-**每篇结果的 `trace`**：`seed`、`hop`、`reached_by`（from、direction、relation “A 引用 B”、evidence [file, pointer]）、`related`（共被引/耦合的 n、强度、经由哪些文献）、`metadata_from`（题录记录 / 仅参考文献条目）、`identity`（合并证据、版本、同名异文、更正/撤稿）。
+**每篇结果**带 `relation`（种子引用的出处 / 引用种子的后续 / 平行工作 / 第 N 层间接）、`citation`（可直接放进综述的引文行），`result.md` 按关系分组；**`trace`**：`seed`、`hop`、`reached_by`（from、direction、relation “A 引用 B”、evidence [file, pointer]）、`related`（共被引/耦合的 n、强度、经由哪些文献）、`metadata_from`（题录记录 / 仅参考文献条目）、`identity`（合并证据、版本、同名异文、更正/撤稿）。
 
 ## 关键做法
 
-1. **边都有出处**：引用边只来自 Crossref 参考文献表、EuropePMC 被引/参考列表、JATS 参考文献、CSV 边表、PDF 里的 DOI；每条边带文件和位置，`edges.csv` 可逐条复核。
+1. **边都有出处**：引用边来自 Crossref 参考文献表、EuropePMC 被引/参考列表、Semantic Scholar 参考/被引列表（连同引用意图与语境）、OpenAlex `referenced_works`、JATS 参考文献、出版社页面 `citation_reference`、节点-边格式的引用图、任意列名的 CSV/JSON 边表、PDF 里的 DOI；每条边带文件和位置，`edges.csv` 可逐条复核。
 2. **方向感知的多层扩展**：第 1 层保留种子的全部参考文献和施引文献（证据链本身）；从第 2 层起每层最多保留 N 篇，排序依据 = 与已访问文献的连接数 + 被引数 + （有检索计划时）主题相关度；停止判据：层数上限 / 没有新文献 / 都低于相关度门槛，写进结果。
 3. **关联有依据**：共被引（同一批文献一起引用）和文献耦合（共享参考文献），按 Salton 余弦归一化，列出具体的共同施引文献/共同参考文献。
 4. **网络结构可读**：奠基（网络内被引最多且早于种子）、桥接（中介中心度高）、近期（最近两年、引用网络内文献最多），每类附指标；SVG 按角色着色，可编辑。
 5. **路径可解释**：最短路径上每一跳写明谁引用谁、方向、文件位置、被几个文件印证；直接与间接分开；同长路径按印证数排序。
-6. **身份合并留证据**：DOI 标准化、PMID/PMCID、标题+年份合并，并记录是哪把钥匙合并的；同一核心标题（去副标题）+ 同一第一作者姓 + 年份差 ≤3 的不同 DOI 记为版本（预印本/会议/期刊）而不合并；同名但第一作者不同或年份相距远的标为“同名异文”；更正、勘误、撤稿单独标出。参考文献条目只作为被引论文的部分记录，不参与元数据冲突判断。
+6. **后续工作分清“用 / 改 / 综合 / 质疑”**：引用种子的文献优先用数据源给出的引用意图（Semantic Scholar），否则按其标题与摘要中的线索词标注，并注明是启发式判断及依据的原词。
+7. **身份合并留证据**：DOI 标准化、PMID/PMCID、标题+年份合并，并记录是哪把钥匙合并的；同一核心标题（去副标题）+ 同一第一作者姓 + 年份差 ≤3 的不同 DOI 记为版本（预印本/会议/期刊）而不合并；标题改过的版本（同一第一作者、年份差 ≤2、标题词重合 ≥60%）也会关联并注明重合度；增补版指向原文；同名但第一作者不同或年份相距远的标为“同名异文”；更正、勘误、撤稿单独标出。参考文献条目只作为被引论文的部分记录，不参与元数据冲突判断。
 
 ## 异常处理
 

@@ -152,6 +152,58 @@ def generic_item(x, file, ptr):
                abstract=g('abstract', 'Abstract', 'abstractText'), type=g('type', 'pubType'))
 
 
+def oa_id(x):
+    m = re.search(r'(W\d{4,})', str(x or ''))
+    return f'OA:{m.group(1)}' if m else None
+
+
+EDGE_FROM = re.compile(r'^(citing|citing_doi|citing_id|source|src|from|citer|paper|paper_id|article|from_doi|source_doi|citing_paper)$', re.I)
+EDGE_TO = re.compile(r'^(cited|cited_doi|cited_id|target|dst|to|citee|reference|ref|referenced|to_doi|target_doi|cited_paper)$', re.I)
+
+
+def edge_keys(x):
+    """the two keys of an edge record, whatever the table calls them; None when it is not an edge"""
+    a = next((k for k in x if EDGE_FROM.match(str(k))), None)
+    b = next((k for k in x if EDGE_TO.match(str(k))), None)
+    return (a, b) if a and b and a != b else None
+
+
+def id_or_doi(v):
+    """an endpoint as DOI when it is one, else a namespaced id (OpenAlex, PMID, S2, arXiv, graph node)"""
+    if v is None:
+        return None, None
+    if isinstance(v, dict):
+        v = v.get('doi') or v.get('DOI') or v.get('id') or v.get('paperId')
+    d = norm_doi(v)
+    if d:
+        return d, None
+    sv = str(v).strip()
+    if sv.startswith(('S2:', 'OA:', 'MED:', 'PMC:', 'PPR:', 'GRAPH:', 'S2FILE:')):
+        return None, sv
+    if oa_id(sv) and 'openalex' in sv.lower() or re.fullmatch(r'W\d{4,}', sv):
+        return None, oa_id(sv)
+    if re.fullmatch(r'(?:PMID:?\s*)?\d{6,9}', sv, re.I):
+        return None, 'MED:' + re.sub(r'\D', '', sv)
+    if re.fullmatch(r'[0-9a-f]{40}', sv):
+        return None, 'S2:' + sv
+    m = re.search(r'(?:arxiv[:/ ]?)(\d{4}\.\d{4,5})', sv, re.I)
+    if m:
+        return '10.48550/arxiv.' + m.group(1), None
+    return None, 'GRAPH:' + sv
+
+
+def edge_rec(a, b, rel, ptr, **extra):
+    da, ia = id_or_doi(a)
+    db, ib = id_or_doi(b)
+    e = {'from': da, 'to': db, 'kind': 'cites', 'file': rel, 'pointer': ptr}
+    if ia:
+        e['from_epmc'] = ia
+    if ib:
+        e['to_epmc'] = ib
+    e.update({k: v for k, v in extra.items() if v})
+    return e
+
+
 def parse_json(path, rel):
     try:
         d = json.loads(Path(path).read_text(encoding='utf-8', errors='replace'))
@@ -191,10 +243,63 @@ def parse_json(path, rel):
         if d.get('hitCount') is not None:
             notes.append(f'{rel}: EuropePMC {"被引" if kind == "citation" else "参考文献"}共 {d.get("hitCount")} 条，文件里只有 {len(out)} 条')
         LISTS.append({'file': rel, 'anchor': anchor, 'kind': kind, 'reported_total': d.get('hitCount'), 'provided': len(out)})
-    elif isinstance(d, dict) and isinstance(d.get('results'), list) and d['results'] and isinstance(d['results'][0], dict) and ('publication_year' in d['results'][0] or 'authorships' in d['results'][0]):
-        out = [openalex_item(x, rel, f'results[{i}]') for i, x in enumerate(d['results'])]
+    elif (isinstance(d, dict) and isinstance(d.get('results'), list) and d['results'] and isinstance(d['results'][0], dict) and ('publication_year' in d['results'][0] or 'authorships' in d['results'][0])) \
+            or (isinstance(d, dict) and ('authorships' in d or 'referenced_works' in d)):
+        items = d['results'] if isinstance(d.get('results'), list) else [d]
+        for i, x in enumerate(items):
+            ptr = f'results[{i}]' if isinstance(d.get('results'), list) else '$'
+            r = openalex_item(x, rel, ptr)
+            out.append(r)
+            for j, ref in enumerate(x.get('referenced_works') or []):
+                edges.append({'from': r['doi'], 'from_epmc': oa_id(x.get('id')), 'to_epmc': oa_id(ref), 'kind': 'cites', 'file': rel, 'pointer': f'{ptr}.referenced_works[{j}]'})
+    elif isinstance(d, dict) and isinstance(d.get('data'), list) and d['data'] and isinstance(d['data'][0], dict) and any(k in d['data'][0] for k in ('citedPaper', 'citingPaper')):
+        # Semantic Scholar /paper/{id}/references or /citations: the article itself is named only in the request,
+        # so it is read from the file name (a DOI or a 40-hex paper id), otherwise left for an explicit --alias
+        stem = Path(rel).stem
+        anc_doi = norm_doi(stem.replace('_', '/', 1)) if stem.startswith('10.') else None
+        m = re.search(r'[0-9a-f]{40}', stem)
+        anchor = anc_doi or ('S2:' + m.group(0) if m else 'S2FILE:' + stem)
+        kind = 'reference' if 'citedPaper' in d['data'][0] else 'citation'
+        for i, x in enumerate(d['data']):
+            pp = x.get('citedPaper') or x.get('citingPaper') or {}
+            r = s2_item(pp, rel, f'data[{i}]')
+            out.append(r)
+            ctx = {'contexts': (x.get('contexts') or [])[:3], 'intents': x.get('intents') or [], 'influential': x.get('isInfluential')}
+            other = r['doi'] or ('S2:' + pp['paperId'] if pp.get('paperId') else None)
+            a, b = (anchor, other) if kind == 'reference' else (other, anchor)
+            edges.append(edge_rec(a, b, rel, f'data[{i}]', **ctx))
+        LISTS.append({'file': rel, 'anchor': anchor, 'kind': kind, 'reported_total': d.get('total'), 'provided': len(d['data'])})
     elif isinstance(d, dict) and isinstance(d.get('data'), list) and d['data'] and isinstance(d['data'][0], dict) and ('paperId' in d['data'][0] or 'externalIds' in d['data'][0]):
         out = [s2_item(x, rel, f'data[{i}]') for i, x in enumerate(d['data'])]
+    elif isinstance(d, dict) and isinstance(d.get('nodes'), list) and isinstance(d.get('edges', d.get('links')), list):
+        # node-link graph (networkx / D3 style): node ids may be DOIs or private ids; attributes give the record
+        ekey = 'edges' if isinstance(d.get('edges'), list) else 'links'
+        idmap = {}
+        for i, nd in enumerate(d['nodes']):
+            if not isinstance(nd, dict):
+                continue
+            nid = nd.get('id', nd.get('key', i))
+            doi = norm_doi(nd.get('doi') or nd.get('DOI')) or norm_doi(nid)
+            idmap[str(nid)] = doi or nid
+            if any(k in nd for k in ('title', 'doi', 'DOI', 'label')):
+                r = generic_item({**nd, 'title': nd.get('title') or nd.get('label')}, rel, f'nodes[{i}]')
+                if not r['doi']:
+                    r['graph_id'] = 'GRAPH:' + str(nid)
+                out.append(r)
+        rev = 0
+        for i, ed in enumerate(d[ekey]):
+            if not isinstance(ed, dict):
+                continue
+            ks = edge_keys(ed) or (('source', 'target') if 'source' in ed and 'target' in ed else None)
+            if not ks:
+                continue
+            a, b = idmap.get(str(ed[ks[0]]), ed[ks[0]]), idmap.get(str(ed[ks[1]]), ed[ks[1]])
+            rel_t = str(ed.get('type') or ed.get('relation') or ed.get('label') or '').lower()
+            if 'cited_by' in rel_t or 'is_cited' in rel_t or 'citedby' in rel_t:
+                a, b = b, a
+                rev += 1
+            edges.append(edge_rec(a, b, rel, f'{ekey}[{i}]', relation=rel_t or None))
+        notes.append(f'{rel}: 引用图（{len(d["nodes"])} 个节点、{len(d[ekey])} 条边）；边按“source 引用 target”读取' + (f'，其中 {rev} 条标为 cited_by 已反向' if rev else ''))
     else:
         items = d if isinstance(d, list) else next((v for v in (d.values() if isinstance(d, dict) else []) if isinstance(v, list) and v and isinstance(v[0], dict)), None)
         if items:
@@ -202,9 +307,9 @@ def parse_json(path, rel):
             for i, x in enumerate(items):
                 if isinstance(x, dict) and any(k in x for k in ('title', 'Title', 'doi', 'DOI')):
                     out.append(generic_item(x, rel, f'{key}[{i}]' if key else f'[{i}]'))
-                if isinstance(x, dict) and any(k in x for k in ('source', 'citing', 'from')) and any(k in x for k in ('target', 'cited', 'to')):
-                    a, b = x.get('citing') or x.get('source') or x.get('from'), x.get('cited') or x.get('target') or x.get('to')
-                    edges.append({'from': norm_doi(a), 'to': norm_doi(b), 'kind': 'cites', 'file': rel, 'pointer': f'{key}[{i}]' if key else f'[{i}]'})
+                ks = edge_keys(x) if isinstance(x, dict) else None
+                if ks:
+                    edges.append(edge_rec(x[ks[0]], x[ks[1]], rel, f'{key}[{i}]' if key else f'[{i}]', context=x.get('context') or x.get('citation_context')))
         elif isinstance(d, dict) and any(k in d for k in ('title', 'doi', 'DOI')):
             out = [generic_item(d, rel, '$')]
     return out, edges, notes
@@ -251,17 +356,17 @@ def parse_bib(path, rel):
 
 def parse_table(path, rel):
     text = Path(path).read_text(encoding='utf-8', errors='replace')
-    dialect = csv.excel_tab if path.endswith('.tsv') or text.count('\t') > text.count(',') else csv.excel
+    dialect = csv.excel_tab if str(path).endswith('.tsv') or text.count('\t') > text.count(',') else csv.excel
     out, edges = [], []
     rows = list(csv.DictReader(text.splitlines(), dialect=dialect))
     if not rows:
         return out, edges
     keys = {k.lower().strip(): k for k in rows[0].keys() if k}
     pick = lambda r, *ns: next((r[keys[n]] for n in ns if n in keys and r.get(keys[n])), None)
+    ks = edge_keys({k: 1 for k in rows[0].keys() if k})
     for i, r in enumerate(rows, 2):
-        a, b = pick(r, 'citing', 'source', 'from', 'citing_doi'), pick(r, 'cited', 'target', 'to', 'cited_doi')
-        if a and b:
-            edges.append({'from': norm_doi(a), 'to': norm_doi(b), 'kind': 'cites', 'file': rel, 'pointer': f'row {i}'})
+        if ks and r.get(ks[0]) and r.get(ks[1]):
+            edges.append(edge_rec(r[ks[0]], r[ks[1]], rel, f'row {i}', context=r.get('context') or r.get('citation_context')))
         if pick(r, 'title', 'doi'):
             out.append(rec('table', rel, f'row {i}', import_state=pick(r, 'status', 'state', 'import_status', 'imported'), doi=pick(r, 'doi'), title=pick(r, 'title'), authors=[x.strip() for x in re.split(r';', pick(r, 'authors', 'author') or '') if x.strip()],
                            year=year_of(pick(r, 'year', 'publication_year', 'date')), venue=pick(r, 'journal', 'venue', 'source_title'), abstract=pick(r, 'abstract'), pmid=pick(r, 'pmid')))
@@ -303,7 +408,15 @@ def parse_html(path, rel):
     g = lambda *ks: next((meta[k][0] for k in ks if meta.get(k)), None)
     if not (g('citation_title', 'dc.title') or g('citation_doi')):
         return []
-    return [rec('html_meta', rel, '<meta citation_*>', doi=g('citation_doi', 'dc.identifier', 'prism.doi'), title=g('citation_title', 'dc.title', 'og:title'),
+    page_doi = norm_doi(g('citation_doi', 'dc.identifier', 'prism.doi'))
+    refs = []
+    for j, c in enumerate(meta.get('citation_reference', [])):
+        f = dict(re.findall(r'(citation_\w+)=([^;]+)', c))
+        d = norm_doi(f.get('citation_doi')) or norm_doi(c)
+        refs.append(rec('html_reference', rel, f'<meta citation_reference>[{j}]', doi=d, title=(f.get('citation_title') or '').strip(), authors=[f['citation_author'].strip()] if f.get('citation_author') else [],
+                        year=year_of(f.get('citation_year') or f.get('citation_publication_date')), venue=(f.get('citation_journal_title') or '').strip(), citation_text=c[:300],
+                        notes=['出版社页面的参考文献条目'], cited_in=page_doi))
+    return refs + [rec('html_meta', rel, '<meta citation_*>', doi=g('citation_doi', 'dc.identifier', 'prism.doi'), title=g('citation_title', 'dc.title', 'og:title'),
                 authors=meta.get('citation_author', []) or meta.get('dc.creator', []), year=year_of(g('citation_publication_date', 'citation_date', 'dc.date')),
                 venue=g('citation_journal_title', 'prism.publicationname'), abstract=g('citation_abstract', 'dc.description', 'description'), url=g('citation_public_url', 'og:url'))]
 
@@ -383,6 +496,8 @@ def ingest(materials, files):
             kind = 'xml'
         elif ext in ('.html', '.htm'):
             r, kind = parse_html(p, rel), 'html'
+            page = next((x for x in r if x['source_type'] == 'html_meta'), None)
+            e = [{'from': page['doi'] if page else None, 'to': x['doi'], 'to_text': x.get('citation_text'), 'kind': 'cites', 'file': rel, 'pointer': x['pointer']} for x in r if x['source_type'] == 'html_reference']
         elif ext in ('.pdf',):
             r, e, n = parse_pdf(p, rel)
             kind = 'pdf'
@@ -414,7 +529,7 @@ def parse_json_obj(x, rel, ptr):
 
 
 # ----------------------------------------------------------------------------- dedup into works
-PREF = {'crossref_reference': 11, 'pdf_doi': 10, 'crossref': 0, 'jats': 1, 'pubmed_xml': 2, 'europepmc': 3, 'openalex': 4, 'semanticscholar': 5, 'html_meta': 6, 'bibtex': 7, 'ris': 8, 'table': 9, 'json': 9}
+PREF = {'crossref_reference': 11, 'html_reference': 11, 'pdf_doi': 10, 'crossref': 0, 'jats': 1, 'pubmed_xml': 2, 'europepmc': 3, 'openalex': 4, 'semanticscholar': 5, 'html_meta': 6, 'bibtex': 7, 'ris': 8, 'table': 9, 'json': 9}
 
 
 def dedup(recs, library_files=()):
@@ -473,7 +588,7 @@ def dedup(recs, library_files=()):
                 ev['title+year'] = [t[:80] for t, n in tv.items() if n > 1]
             w['merge_evidence'] = ev
         w['kinds'] = dict(Counter(r['source_type'] for r in rs))
-        w['reference_only'] = all(r['source_type'] in ('crossref_reference', 'pdf_doi') for r in rs)
+        w['reference_only'] = all(r['source_type'] in ('crossref_reference', 'html_reference', 'pdf_doi') for r in rs)
         fa = family(w['authors'][0]) if w['authors'] else ''
         w['label'] = (w['title'] or next((r.get('citation_text') for r in rs if r.get('citation_text')), '') or f'{fa} {w.get("year") or ""} {w.get("venue") or ""}'.strip() or (w['doi'] or ''))[:160]
         w['import_state'] = next((str(r['import_state']) for r in rs if r.get('import_state') not in (None, '')), None)
@@ -482,7 +597,7 @@ def dedup(recs, library_files=()):
         # disagreements between sources, kept, never silently resolved
         conf = []
         # reference-list entries and DOIs read from a PDF describe a citation, not the paper: no conflicts from them
-        recs_c = [r for r in rs if r['source_type'] not in ('crossref_reference', 'pdf_doi')]
+        recs_c = [r for r in rs if r['source_type'] not in ('crossref_reference', 'html_reference', 'pdf_doi')]
         for f, norm in (('title', norm_title), ('year', lambda v: v), ('venue', lambda v: norm_title(v)[:40]), ('first_author', lambda v: norm_title(family(v)) if v else v)):
             vals = defaultdict(list)
             for r in recs_c:
@@ -547,6 +662,27 @@ def dedup(recs, library_files=()):
                     w.setdefault('version_evidence', []).append({'other': o['doi'], 'kind_of_other': kind, 'same_core_title': t[:80], 'first_author': fo or '?', 'years': [w['year'], o['year']]})
                 else:
                     w.setdefault('same_title_different_work', []).append({'other': o['doi'], 'first_authors': [fa, fo], 'years': [w['year'], o['year']]})
+    # same work under a changed title (preprint retitled on publication): same first author, years within 2,
+    # titles sharing most of their words, different DOIs; and supplements / extended versions of a paper
+    cand = [w for w in works if w['title'] and w['doi'] and not w.get('reference_only') and w['authors']]
+    byfa = defaultdict(list)
+    for w in cand:
+        byfa[norm_title(family(w['authors'][0]))].append(w)
+    for fa, ws in byfa.items():
+        for i, w in enumerate(ws):
+            for o in ws[i + 1:]:
+                if w['doi'] == o['doi'] or (w['year'] and o['year'] and abs(w['year'] - o['year']) > 2):
+                    continue
+                jt = jacc(w['title'], o['title'])
+                if core(w['title']) != core(o['title']) and jt >= 0.6 and (w.get('is_preprint') or o.get('is_preprint') or w['doi'].split('/')[0] != o['doi'].split('/')[0]):
+                    for x, y in ((w, o), (o, w)):
+                        x.setdefault('version_evidence', []).append({'other': y['doi'], 'kind_of_other': 'preprint' if y.get('is_preprint') else 'journal/other', 'title_overlap': round(jt, 2),
+                                                                     'first_author': fa, 'years': [x['year'], y['year']], 'note': '标题不同，疑为同一工作的不同版本（同文不同名）'})
+                        x.setdefault('versions', []).append(y['doi'])
+                sup = re.compile(r'supplement(?:ary)?|extended version|appendix', re.I)
+                if (sup.search(w['title']) or sup.search(o['title'])) and jt >= 0.4:
+                    s_, m_ = (w, o) if sup.search(w['title']) else (o, w)
+                    s_['supplement_of'] = m_['doi']
     for w in works:
         m = re.match(r'^(correction|erratum|corrigendum|retraction|expression of concern)\b', (w['title'] or '').strip(), re.I)
         if m:
@@ -558,7 +694,7 @@ def dedup(recs, library_files=()):
 
 
 def family(name):
-    """family name from 'Anker, Stefan D.' (Crossref), 'Anker SD' (EuropePMC) or 'Stefan D. Anker'"""
+    """family name from 'Anker, Stefan D.' (Crossref), 'Anker SD' (EuropePMC), 'Stefan D. Anker' or 'B. Kim'"""
     name = (name or '').strip()
     if ',' in name:
         return name.split(',')[0]
@@ -566,7 +702,7 @@ def family(name):
     if m:
         return m.group(1)
     parts = name.split()
-    return parts[-1] if len(parts) > 1 and re.match(r'^[A-Z][a-z]', parts[0]) and re.match(r'^[A-Z]\.?$', parts[1] if len(parts) > 2 else 'x') else name
+    return parts[-1] if len(parts) > 1 else name             # 'Stefan D. Anker', 'B. Kim'
 
 
 def _abbrev_match(a, b):
@@ -629,6 +765,12 @@ def build_graph(works, recs, edges, aliases=None):
             epmc2w[r['epmc_id']] = rid2w[r['rid']]
         if r.get('pmid'):
             epmc2w[f'MED:{r["pmid"]}'] = rid2w[r['rid']]
+        if r.get('openalex_id') and oa_id(r['openalex_id']):
+            epmc2w[oa_id(r['openalex_id'])] = rid2w[r['rid']]
+        if r.get('s2_id'):
+            epmc2w['S2:' + r['s2_id']] = rid2w[r['rid']]
+        if r.get('graph_id'):
+            epmc2w[r['graph_id']] = rid2w[r['rid']]
     for k, d in (aliases or {}).items():
         if norm_doi(d) in by_doi:
             epmc2w[k] = by_doi[norm_doi(d)]
@@ -638,6 +780,7 @@ def build_graph(works, recs, edges, aliases=None):
         b = by_doi.get(e.get('to')) or epmc2w.get(e.get('to_epmc'))
         out.append({'from': a or e.get('from') or e.get('from_epmc'), 'to': b or e.get('to') or e.get('to_epmc') or ('ref:' + (e.get('to_text') or '')[:80]),
                     'from_known': bool(a), 'to_known': bool(b), 'file': e['file'], 'pointer': e['pointer'], 'to_text': e.get('to_text'),
+                    'context': {k: e[k] for k in ('contexts', 'intents', 'influential', 'context', 'relation') if e.get(k)} or None,
                     'to_doi': e.get('to') if not b else None, 'via_alias': (e.get('from_epmc') in (aliases or {})) or (e.get('to_epmc') in (aliases or {}))})
     return out
 
@@ -821,10 +964,54 @@ def short(w, n=3):
     return '; '.join(a) + (' et al.' if len(w['authors']) > n else '')
 
 
-def find_seeds(text, works):
-    dois = {norm_doi(m) for m in re.findall(r'10\.\d{4,9}/[^\s，。；、,;)）"]+', text or '')}
-    by = {w['doi']: w for w in works if w['doi']}
-    return [by[d]['wid'] for d in dois if d in by], [d for d in dois if d and d not in by]
+def resolve_seed(token, works, recs=None):
+    """one seed given as DOI, PMID, PMCID, arXiv id, OpenAlex id or a title -> (wid, how matched)"""
+    t = str(token).strip()
+    by_doi = {w['doi']: w for w in works if w['doi']}
+    d = norm_doi(t)
+    if d and d in by_doi:
+        return by_doi[d]['wid'], 'DOI'
+    m = re.search(r'(?:arxiv[:/ ]?)(\d{4}\.\d{4,5})', t, re.I)
+    if m:
+        w = next((w for w in works if w['doi'] and m.group(1) in w['doi']), None)
+        if w:
+            return w['wid'], 'arXiv id'
+    m = re.fullmatch(r'(?:PMID[:\s]*)?(\d{6,9})', t, re.I)
+    if m:
+        w = next((w for w in works if str(w.get('pmid') or '') == m.group(1)), None)
+        if w:
+            return w['wid'], 'PMID'
+    m = re.fullmatch(r'(PMC\d+)', t, re.I)
+    if m:
+        w = next((w for w in works if str(w.get('pmcid') or '').upper() == m.group(1).upper()), None)
+        if w:
+            return w['wid'], 'PMCID'
+    if oa_id(t) and recs:
+        rid = next((r['rid'] for r in recs if oa_id(r.get('openalex_id')) == oa_id(t)), None)
+        w = next((w for w in works if rid in w['records']), None) if rid else None
+        if w:
+            return w['wid'], 'OpenAlex id'
+    if len(norm_title(t)) > 15:
+        best = max(works, key=lambda w: jacc(t, w['title'] or ''), default=None)
+        if best and jacc(t, best['title'] or '') >= 0.75:
+            return best['wid'], f'title (overlap {jacc(t, best["title"]):.2f})'
+    return None, None
+
+
+def find_seeds(text, works, recs=None):
+    """seeds named in the task: DOIs, PMIDs, arXiv ids, and titles in quotes or 《》"""
+    toks = set(re.findall(r'10\.\d{4,9}/[^\s，。；、,;)）"”]+', text or ''))
+    toks |= {m for m in re.findall(r'PMID[:：\s]*(\d{6,9})', text or '', re.I)}
+    toks |= {'arXiv:' + m for m in re.findall(r'arxiv[:/ ]?(\d{4}\.\d{4,5})', text or '', re.I)}
+    toks |= {m.strip() for m in re.findall(r'[《“"「]([^》”"」]{15,200})[》”"」]', text or '')}
+    found, missing, how = [], [], {}
+    for t in toks:
+        wid, h = resolve_seed(t, works, recs)
+        if wid and wid not in found:
+            found.append(wid); how[wid] = f'{t} → {h}'
+        elif not wid and (norm_doi(t) or re.fullmatch(r'\d{6,9}', t) or t.startswith('arXiv:')):
+            missing.append(t)
+    return found, missing, how
 
 
 def dangling_anchors(graph):
@@ -833,7 +1020,7 @@ def dangling_anchors(graph):
     for e in graph:
         for side in ('from', 'to'):
             v = str(e.get(side))
-            if not e.get(f'{side}_known') and v.startswith(('MED:', 'PMC:', 'PPR:')):
+            if not e.get(f'{side}_known') and v.startswith(('MED:', 'PMC:', 'PPR:', 'S2:', 'S2FILE:', 'OA:', 'GRAPH:')):
                 c[v] += 1
     return [(k, n) for k, n in c.most_common() if n >= 3]
 
@@ -858,6 +1045,38 @@ def chase(works, graph, seeds, depth=1):
 
 
 # ----------------------------------------------------------------------------- result
+CUE_RULES = [
+    ('质疑/批评', r'limitation|controvers|critique|critical appraisal|reappraisal|caution|concern|fail(?:ed|ure to)|no (?:significant )?benefit|neutral result|bias|rethink|reconsider|paradox|myth|pitfall|debate|challenge[sd]? the'),
+    ('综合（荟萃/综述）', r'meta[\s-]?analys|systematic review|pooled analys|umbrella review|\breview\b'),
+    ('改进/扩展', r'improv|extend|extension|novel|new (?:approach|method|model)|modified|variant|beyond|enhanc|optimi[sz]|next[- ]generation|refin'),
+    ('使用/应用', r'real[- ]world|registry|cohort|implementation|cost[- ]effective|in patients with|application|applied|utili[sz]ation|adoption|eligib|practice'),
+]
+INTENT_ZH = {'methodology': '使用其方法', 'background': '背景引用', 'result': '比较其结果'}
+
+
+def citing_cue(w, ctx=None):
+    """how a citing paper relates to the seed: the citation intent the source gives (Semantic Scholar), else a cue
+    from the citing paper's own title/abstract words — a reading aid, marked as heuristic"""
+    if ctx and ctx.get('intents'):
+        return {'cue': '、'.join(INTENT_ZH.get(i, i) for i in ctx['intents']), 'basis': '数据源给出的引用意图', 'contexts': ctx.get('contexts', [])[:2]}
+    text = ' '.join(x for x in (w.get('title') or '', (w.get('abstract') or '')[:800]) if x)
+    for label, rx in CUE_RULES:
+        m = re.search(rx, text, re.I)
+        if m:
+            return {'cue': label, 'basis': f'启发式：{"标题" if re.search(rx, w.get("title") or "", re.I) else "摘要"}出现 “{m.group(0)}”'}
+    return {'cue': '一般引用/讨论', 'basis': '启发式：未见明确线索'}
+
+
+def cite_str(w):
+    """a reference line that can go straight into a review"""
+    au = w['authors']
+    who = (family(au[0]) + (' et al.' if len(au) > 1 else '')) if au else ''
+    if w.get('title'):
+        lead = (who + ('' if who.endswith('.') else '.') + ' ') if who else ''
+        return f'{lead}{w["title"].rstrip(".")}. {w.get("venue") or ""}{" " if w.get("venue") else ""}{w.get("year") or ""}.' + (f' doi:{w["doi"]}' if w.get('doi') else '')
+    return f'{who} {w.get("year") or ""} {w.get("venue") or ""}'.strip() + (f' doi:{w["doi"]}' if w.get('doi') else '') + '（仅参考文献条目，题名未提供）'
+
+
 def build_result(st, case, out_dir, judgments=None, final=False):
     works = st.get('works', [])
     W = {w['wid']: w for w in works}
@@ -894,7 +1113,8 @@ def build_result(st, case, out_dir, judgments=None, final=False):
             order.append(wid)
     def decision(wid):
         return (J.get(wid) or {}).get('decision', 'include' if not J else 'unjudged')
-    inc = [w for w in order if decision(w) in ('include', 'unjudged', 'uncertain')]
+    keep_unjudged = not J or not final or st.get('keep_unjudged')
+    inc = [w for w in order if decision(w) in (('include', 'unjudged', 'uncertain') if keep_unjudged else ('include', 'uncertain'))]
     inc.sort(key=lambda w: (0 if decision(w) == 'include' else 1 if decision(w) == 'uncertain' else 2, -(J.get(w, {}).get('priority') or 0), order.index(w)))
     sc = {r['wid']: r for r in ranked}
     results = []
@@ -909,10 +1129,26 @@ def build_result(st, case, out_dir, judgments=None, final=False):
         if wid in relmap:
             trace['related'] = {k2: [{'seed': dlab(v['seed']), 'n': v['n'], 'strength': v['strength'], 'via': [dlab(z) for z in (v.get('shared_citing') or v.get('shared_references') or [])][:6]} for v in vs]
                                 for k2, vs in relmap[wid]['signals'].items()}
+        seeds_ = st.get('seeds') or []
+        if wid in seeds_:
+            relation = '种子'
+        elif sv and sv['hop'] == 1:
+            relation = '种子引用的文献（出处/背景）' if any(v['direction'] == 'backward' for v in sv.get('via', [])) else '引用种子的文献（后续工作）'
+        elif wid in relmap:
+            relation = '平行工作（共被引/文献耦合）'
+        elif sv:
+            relation = f'间接相关（第 {sv["hop"]} 层）'
+        else:
+            relation = '检索命中（未经引用追踪）'
+        trace['relation'] = relation
+        if relation.startswith('引用种子'):
+            ctx = next((e.get('context') for e in (st.get('graph') or []) if e.get('from') == wid and e.get('to') in seeds_ and e.get('context')), None)
+            trace['citing_cue'] = citing_cue(w, ctx)
         results.append({
             'rank': rank, 'doi': w['doi'], 'pmid': w['pmid'], 'title': w['title'] or w.get('label'), 'authors': short(w), 'year': w['year'], 'venue': w['venue'], 'type': w['type'],
+            'relation': relation, 'citation': cite_str(w),
             'trace': trace, 'metadata_from': '仅参考文献条目（未经登记机构核对）' if w.get('reference_only') else '题录记录',
-            'identity': {k2: w[k2] for k2 in ('merge_evidence', 'version_evidence', 'same_title_different_work', 'is_notice') if w.get(k2)} or None,
+            'identity': {k2: w[k2] for k2 in ('merge_evidence', 'version_evidence', 'same_title_different_work', 'is_notice', 'supplement_of') if w.get(k2)} or None,
             'score': m.get('score'), 'score_parts': m.get('score_parts'), 'decision': decision(wid),
             'design': (J.get(wid) or {}).get('design') or w.get('design'), 'design_basis': 'judgment' if (J.get(wid) or {}).get('design') else w.get('design_basis'),
             'judgment_notes': {k2: v for k2, v in (J.get(wid) or {}).items() if k2 not in ('wid', 'doi', 'id', 'decision', 'priority', 'reason', 'design')} or None,
@@ -985,7 +1221,8 @@ def build_result(st, case, out_dir, judgments=None, final=False):
         'results': results, 'screening': {'designs': dict(Counter(r['design'] for r in results)), 'included': len([r for r in results if r['decision'] == 'include']), 'uncertain': len([r for r in results if r['decision'] == 'uncertain']),
                                           'excluded': excluded, 'rejected_not_in_sources': rejected, 'judged': len(J), 'candidates': len(order)},
         'citation_tracking': tracking, 'library_diff': library, 'data_quality': quality,
-        'expansion': {'seeds': [dlab(x) for x in (st.get('seeds') or [])], 'depth': hop.get('depth'), 'direction': hop.get('direction'), 'max_per_hop': hop.get('max_per_hop'),
+        'by_relation': {k2: [r['citation'] for r in results if r['relation'] == k2] for k2 in dict.fromkeys(r['relation'] for r in results)},
+        'expansion': {'seeds': [dlab(x) for x in (st.get('seeds') or [])], 'seed_resolution': st.get('seed_how') or {}, 'depth': hop.get('depth'), 'direction': hop.get('direction'), 'max_per_hop': hop.get('max_per_hop'),
                       'min_relevance': hop.get('min_relevance'), 'hops': hop.get('hops', []), 'stop_reason': hop.get('stop'), 'reached': len([1 for v in seen.values() if v['hop'] > 0]),
                       'seeds_without_forward_citations': hop.get('seeds_without_forward', []), 'seeds_without_any_link': hop.get('seeds_without_links', [])} if hop else None,
         'related_work': [{'doi': dlab(x['node']), 'title': W[x['node']]['label'] if x['node'] in W else None, 'strength': x['strength'],
@@ -1055,7 +1292,14 @@ def build_result(st, case, out_dir, judgments=None, final=False):
                          bool(e.get('from_known')), bool(e.get('to_known')), e['file'], e['pointer'], (e.get('to_text') or '')[:200]])
     md = [f'# 检索结果 {res["case_id"]}（{status}）', '', f'问题：{res["question"]}', '', '## 检索轮次']
     md += [f'- {x["id"]}：{x["query"][:200]} → 命中 {x["matched"]}，新增 {x["new"]}' + (f'，过滤 {x["filtered_out"]}' if x['filtered_out'] else '') for x in res['search_log']]
-    md += ['', f'## 结果（{len(results)} 篇）'] + [f'{r["rank"]}. {r["title"]} — {r["authors"]} ({r["year"]}) {r["venue"]}. doi:{r["doi"]} [{r["decision"]}; {r["library"]}]' + (f' — {r["relevance"]["reason"]}' if r['relevance']['reason'] else '') for r in results]
+    md += ['', f'## 文献清单（{len(results)} 篇，按与种子的关系分组）']
+    for k2 in dict.fromkeys(r['relation'] for r in results):
+        md += ['', f'### {k2}']
+        for r in [x for x in results if x['relation'] == k2]:
+            hop = r['trace'].get('reached_by', [{}])[0] if r['trace'].get('reached_by') else {}
+            how = f'；来路：{hop.get("relation")}（{hop["evidence"][0]["file"]} {hop["evidence"][0]["pointer"]}）' if hop.get('evidence') else ''
+            cue_ = f'；{r["trace"]["citing_cue"]["cue"]}（{r["trace"]["citing_cue"]["basis"]}）' if r['trace'].get('citing_cue') else ''
+            md.append(f'- {r["citation"]} [{r["decision"]}]' + (f' — {r["relevance"]["reason"]}' if r['relevance']['reason'] else '') + how + cue_)
     md += ['', '## 状态说明'] + [f'- {n}' for n in status_notes] + ['', '## 不确定性'] + [f'- {u}' for u in res['uncertainty']]
     (out / 'result.md').write_text('\n'.join(md) + '\n', encoding='utf-8')
     return res
@@ -1109,16 +1353,21 @@ def main(argv=None):
     p = sub.add_parser('result', help='write result.json/result.md/evidence.csv and self-check')
     p.add_argument('--judgments', help='JSON list: {"wid" or "doi", "decision": include|exclude|uncertain, "reason", optional "priority" 0-3, optional "design" (overrides the automatic label), any other key kept in judgment_notes}. Ids not in the sources are rejected.')
     p.add_argument('--fill', help='JSON object {contract_field: value}: used for contract fields that need your own text (e.g. summary); a field with the same name as a built-in section replaces it only if you give it here')
-    p.add_argument('--final', action='store_true', help='mark complete (only if judged results exist); without it status stays partial')
-    p = sub.add_parser('review'); p.add_argument('--top', type=int, default=40); p.add_argument('--start', type=int, default=0); p.add_argument('--chars', type=int, default=260); p.add_argument('--linked', action='store_true', help='also papers reached only by citation tracking')
+    p.add_argument('--final', action='store_true', help='mark complete (only if judged results exist); without it status stays partial. With judgments, unjudged candidates are left out of the final list')
+    p.add_argument('--keep-unjudged', action='store_true', help='keep unjudged candidates in the final list (after the judged ones)')
+    p = sub.add_parser('review'); p.add_argument('--top', type=int, default=40); p.add_argument('--start', type=int, default=0); p.add_argument('--chars', type=int, default=260); p.add_argument('--linked', action='store_true', help='also papers reached only by citation tracking'); p.add_argument('--compact', action='store_true', help='one line per candidate')
     p = sub.add_parser('hop', help='multi-hop citation expansion from the seeds with pruning and a stop rule')
-    p.add_argument('--seeds', help='DOIs (comma-separated); default: seeds named in the task'); p.add_argument('--depth', type=int, default=2)
+    p.add_argument('--seeds', help='seeds as DOI, PMID:123, PMC123, arXiv:2101.00001, OpenAlex W123 or a title; separate with | (or , when no title); default: seeds named in the task'); p.add_argument('--depth', type=int, default=2)
     p.add_argument('--direction', choices=['both', 'backward', 'forward'], default='both'); p.add_argument('--max-per-hop', type=int, default=40)
     p.add_argument('--min-relevance', type=float, help='with a search plan: drop new papers scoring below this')
     p.add_argument('--alias', action='append', default=[], help='ID=DOI when a citation list names its article only by PMID (state the reason)')
     p = sub.add_parser('related', help='papers tied to the seeds without citing them: co-citation, bibliographic coupling'); p.add_argument('--top', type=int, default=30)
     sub.add_parser('network', help='roles in the local network (foundational / bridge / recent) + network.svg / network_mermaid.md')
-    p = sub.add_parser('path', help='shortest evidence paths between two papers'); p.add_argument('a', help='wid or DOI'); p.add_argument('b', help='wid or DOI')
+    p = sub.add_parser('path', help='shortest evidence paths between two papers'); p.add_argument('a', help='wid or DOI'); p.add_argument('b', help='wid or DOI'); p.add_argument('--k', type=int, default=3, help='how many paths to print')
+    p = sub.add_parser('trace', help='one call: hop + related + network + evidence paths to the strongest related and farthest papers + a compact candidate list')
+    p.add_argument('--depth', type=int, default=2); p.add_argument('--direction', choices=['both', 'backward', 'forward'], default='both')
+    p.add_argument('--seeds'); p.add_argument('--alias', action='append', default=[]); p.add_argument('--max-per-hop', type=int, default=40)
+    p.add_argument('--min-relevance', type=float); p.add_argument('--top', type=int, default=60, help='candidates listed at the end')
     sub.add_parser('check')
     sub.add_parser('show').add_argument('wid')
     a = ap.parse_args(argv)
@@ -1150,7 +1399,8 @@ def main(argv=None):
         lib = set(a.library.split(',')) if a.library else {i['file'] for i in inv if i.get('kind') in ('ris', 'bibtex') or re.search(r'librar|import|zotero|existing|endnote|mendeley', i['file'], re.I)}
         works = dedup(recs, lib)
         graph = build_graph(works, recs, edges)
-        seeds, seeds_missing = find_seeds((case.get('task') or '') + '\n' + task, works)
+        seeds, seeds_missing, seed_how = find_seeds((case.get('task') or '') + '\n' + task, works, recs)
+        st.put('seed_how', seed_how)
         merged = [w for w in works if len(w['records']) > 1]
         meta = {'records': len(recs), 'inventory': inv, 'notes': notes, 'library_files': sorted(lib), 'lists': LISTS[:],
                 'dedup': {'merged': sum(len(w['records']) - 1 for w in merged), 'examples': [{'doi': w['doi'], 'records': [f'{s["file"]} {s["pointer"]}' for s in w['sources']]} for w in merged[:10]]}}
@@ -1264,6 +1514,7 @@ def main(argv=None):
         J = json.loads(Path(a.judgments).read_text(encoding='utf-8')) if a.judgments else []
         if isinstance(J, dict):
             J = J.get('judgments') or [dict(v, wid=k) for k, v in J.items()]
+        st.put('keep_unjudged', bool(a.keep_unjudged))
         if a.fill:
             st.put('contract_fill', json.loads(Path(a.fill).read_text(encoding='utf-8')))
         log_change(st, 'result', judgments=len(J), decisions=dict(Counter(j.get('decision', '?') for j in J)), fill=sorted((st.get('contract_fill') or {}).keys()), final=bool(a.final))
@@ -1274,6 +1525,34 @@ def main(argv=None):
             print(f'  {r["rank"]:2d}. [{r["decision"]}|{r["design"]}|{r["library"]}] {r["title"][:90]} ({r["year"]}) doi:{r["doi"]}')
         print('自查：' + ('通过' if not probs else '；'.join(probs)))
         return 0 if not probs else 1
+
+    if a.cmd == 'trace':
+        base = ['--work', a.work, '--case', a.case, '--out', a.out] + (['--task', a.task] if a.task else []) + (['--materials', str(materials)] if a.materials else [])
+        hop_args = ['hop', '--depth', str(a.depth), '--direction', a.direction, '--max-per-hop', str(a.max_per_hop)] + (['--seeds', a.seeds] if a.seeds else []) \
+            + [x for al in a.alias for x in ('--alias', al)] + (['--min-relevance', str(a.min_relevance)] if a.min_relevance is not None else [])
+        print('══ 1/5 多层追踪'); rc = main(base + hop_args)
+        if rc:
+            return rc
+        print('\n══ 2/5 关联文献'); main(base + ['related', '--top', '15'])
+        print('\n══ 3/5 网络角色'); main(base + ['network'])
+        st2 = State(a.work)
+        seeds_ = st2.get('seeds') or []
+        seen_ = (st2.get('hop') or {}).get('seen', {})
+        far = sorted([n for n, v in seen_.items() if v['hop'] >= 2], key=lambda n: -seen_[n].get('score', 0))[:2]
+        rel_ = [x['node'] for x in (st2.get('related') or [])][:3]
+        far = [n for n in far if n not in rel_]
+        print('\n══ 4/5 证据路径（种子 → 最强关联 / 最远层的文献）')
+        W2 = {w['wid'] for w in st2.get('works', [])}
+        targets = [t for t in rel_ + far if t in W2]   # papers known only by an id have no record to explain
+        for sd in seeds_[:2]:
+            for tgt in targets:
+                if tgt != sd:
+                    try:
+                        main(base + ['path', sd, tgt, '--k', '1'])
+                    except SystemExit as e:
+                        print(f'  （{tgt}：{e}）')
+        print('\n══ 5/5 候选清单（关系：出处 = 种子引用的；后续 = 引用种子的，附“使用/改进/综合/质疑”线索；平行 = 共被引/耦合；第 N 层 = 间接）')
+        return main(base + ['review', '--top', str(a.top), '--compact'])
 
     if a.cmd in ('hop', 'related', 'network', 'path'):
         if a.cmd == 'hop' and a.alias:
@@ -1293,8 +1572,12 @@ def main(argv=None):
             d = norm_doi(x)
             return next((w['wid'] for w in works if d and w['doi'] == d), None)
         if a.cmd == 'hop':
-            seeds = [wid_of(x) for x in a.seeds.split(',')] if a.seeds else (st.get('seeds') or [])
-            missing = [x for x, w in zip(a.seeds.split(','), seeds) if not w] if a.seeds else []
+            seed_toks = [x for x in (a.seeds.split('|') if a.seeds and '|' in a.seeds else (a.seeds or '').split(',')) if x.strip()]
+            res_ = [resolve_seed(x, works, st.get('records', [])) for x in seed_toks]
+            seeds = [r_[0] for r_ in res_] if a.seeds else (st.get('seeds') or [])
+            if a.seeds:
+                st.put('seed_how', {r_[0]: f'{x.strip()} → {r_[1]}' for x, r_ in zip(seed_toks, res_) if r_[0]})
+            missing = [x for x, w in zip(seed_toks, seeds) if not w] if a.seeds else []
             seeds = [x for x in seeds if x]
             if not seeds:
                 raise SystemExit('没有可用的种子：用 --seeds DOI,DOI 指定（必须在来源里）' + (f'；找不到 {missing}' if missing else ''))
@@ -1384,8 +1667,8 @@ def main(argv=None):
             build_result(st, case, a.out)
             if not ps:
                 print(f'{lab(x)[:60]} 与 {lab(y)[:60]} 之间在 4 跳内没有引用路径（来源里的引用数据不足以连通，不代表两者无关）')
-            for p in ps:
-                print(f'{p["kind"]}，{p["length"]} 跳：')
+            for p in ps[:a.k]:
+                print(f'{lab(x)[:40]} ⇢ {lab(y)[:40]}：{p["kind"]}，{p["length"]} 跳' + (f'（另有 {len(ps) - a.k} 条同长路径）' if len(ps) > a.k else ''))
                 for h in p['hops']:
                     print(f'   {lab(h["from"])[:50]} → {lab(h["to"])[:50]}：{h["relation"].replace(h["from"], "前者").replace(h["to"], "后者")}（{h["direction"]}；{h["evidence"][0]["file"]} {h["evidence"][0]["pointer"]}；{h["attested_in"]} 个文件印证）')
             return 0
@@ -1404,6 +1687,20 @@ def main(argv=None):
         ids = list(dict.fromkeys(ids))
         R = {r['wid']: r for r in ranked}
         print(f'待判断候选 {len(ids)} 篇（显示 {a.start + 1}–{min(len(ids), a.start + a.top)}）。判断写进 judgments.json：wid、decision(include|exclude|uncertain)、reason，可选 priority 0–3、design（覆盖自动标注）')
+        if a.compact:
+            seeds_ = st.get('seeds') or []
+            for i, wid in enumerate(ids[a.start:a.start + a.top], a.start + 1):
+                w = W[wid]
+                sv = seen_h.get(wid, {})
+                via = (sv.get('via') or [{}])[0]
+                if wid in relm:
+                    rel_ = '平行(' + ','.join(f'{k2}{x["n"]}' for k2, xs in relm[wid]['signals'].items() for x in xs) + ')'
+                elif sv.get('hop') == 1:
+                    rel_ = '出处' if via.get('direction') == 'backward' else '后续:' + citing_cue(w, next((e.get('context') for e in st.get('graph', []) if e.get('from') == wid and e.get('to') in seeds_ and e.get('context')), None))['cue']
+                else:
+                    rel_ = f'第{sv.get("hop", "?")}层'
+                print(f'{i:3d}. {wid} | {rel_} | {w["year"] or "?"} | {w["design"]} | 被引{w["cited_by"] or 0} | {(w["title"] or w.get("label") or "")[:90]}' + (' | 仅参考文献条目' if w.get('reference_only') else '') + (' | 库中已有' if w['in_library'] else ''))
+            return 0
         for i, wid in enumerate(ids[a.start:a.start + a.top], a.start + 1):
             w, r = W[wid], R.get(wid, {})
             flags = [x for x in ['库中已有' if w['in_library'] else '', '有冲突:' + ','.join(c['field'] for c in w['conflicts']) if w['conflicts'] else '', '预印本' if w.get('is_preprint') else '', '有其他版本' if w.get('versions') else '', '; '.join(w['notes'])[:60]] if x]

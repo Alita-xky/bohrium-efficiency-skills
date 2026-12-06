@@ -125,5 +125,92 @@ class Graph(unittest.TestCase):
         self.assertIn('没有新的文献', stop)
 
 
+class Inputs(unittest.TestCase):
+    """the shapes a 'retained reference graph' or a publisher response can take"""
+    @classmethod
+    def setUpClass(cls):
+        d = cls.d = Path(tempfile.mkdtemp(prefix='cite-in-'))
+        m = d / 'm'; m.mkdir()
+        # node-link graph with private node ids; one edge typed cited_by (reversed)
+        (m / 'graph.json').write_text(json.dumps({'nodes': [
+            {'id': 'n1', 'doi': '10.1000/seed.1', 'title': 'A seed paper about graph tracing methods', 'year': 2020, 'authors': 'Lee, A'},
+            {'id': 'n2', 'title': 'An older method paper on citation graphs', 'year': 2015, 'authors': 'Kim, B'},
+            {'id': 'n3', 'doi': '10.1000/follow.3', 'title': 'A follow-up that extends graph tracing', 'year': 2022, 'authors': 'Wu, C'}],
+            'links': [{'source': 'n1', 'target': 'n2'}, {'source': 'n1', 'target': 'n3', 'type': 'cited_by'}]}))
+        # edge table with unusual column names
+        (m / 'extra_edges.csv').write_text('src,dst\n10.1000/follow.3,10.1000/other.4\n')
+        # publisher page with citation_reference tags
+        (m / 'page.html').write_text('<html><head><meta name="citation_title" content="A seed paper about graph tracing methods">'
+                                     '<meta name="citation_doi" content="10.1000/seed.1">'
+                                     '<meta name="citation_reference" content="citation_title=Datasets for tracing; citation_author=Park; citation_year=2018; citation_doi=10.1000/data.5">'
+                                     '</head></html>')
+        # Semantic Scholar references of the seed, named by DOI in the file name, with intents
+        (m / '10.1000_seed.1.json').write_text(json.dumps({'data': [{'citedPaper': {'paperId': 'a' * 40, 'title': 'An older method paper on citation graphs', 'year': 2015,
+                                                                                  'externalIds': {}, 'authors': [{'name': 'B. Kim'}]}, 'intents': ['methodology'], 'contexts': ['we follow Kim']}]}))
+        (m / 'openalex.json').write_text(json.dumps({'results': [{'id': 'https://openalex.org/W2741809807', 'doi': 'https://doi.org/10.1000/oa.6', 'title': 'OpenAlex work citing the follow-up',
+                                                                 'publication_year': 2023, 'authorships': [], 'referenced_works': ['https://openalex.org/W2963403868']},
+                                                                {'id': 'https://openalex.org/W2963403868', 'doi': 'https://doi.org/10.1000/follow.3', 'title': 'A follow-up that extends graph tracing',
+                                                                 'publication_year': 2022, 'authorships': [], 'referenced_works': []}]}))
+        case = {'case_id': 'inputs-1', 'task': '以《A seed paper about graph tracing methods》为种子追踪引用。', 'materials': sorted(p.name for p in m.iterdir()),
+                'output_contract': {'expanded_set': 'papers', 'status': 'status'}}
+        (m / 'case.json').write_text(json.dumps(case, ensure_ascii=False))
+        L = ['--case', str(m / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
+        lit.main(L + ['start'])
+        lit.main(L + ['trace', '--depth', '2'])
+        cls.works = {w['doi']: w for w in json.loads((d / 'w' / 'works.json').read_text()) if w['doi']}
+        cls.graph = json.loads((d / 'w' / 'graph.json').read_text())
+        cls.seeds = json.loads((d / 'w' / 'seeds.json').read_text())
+        cls.L = L
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.d, ignore_errors=True)
+
+    def known(self, a, b):
+        W = {w['wid']: d for d, w in self.works.items()}
+        return any(W.get(e['from']) == a and W.get(e['to']) == b for e in self.graph)
+
+    def test_seed_found_by_title(self):
+        self.assertEqual(len(self.seeds), 1)
+
+    def test_node_link_graph_with_cited_by_reversed(self):
+        self.assertTrue(self.known('10.1000/follow.3', '10.1000/seed.1'))   # 'n1 cited_by n3' = n3 cites n1
+
+    def test_other_shapes_give_edges(self):
+        fw = self.works['10.1000/follow.3']['wid']
+        self.assertTrue(any(e['from'] == fw and e['to'] == '10.1000/other.4' for e in self.graph))   # src,dst table (other.4 has no record: DOI node)
+        self.assertTrue(self.known('10.1000/seed.1', '10.1000/data.5'))      # citation_reference meta
+        self.assertTrue(self.known('10.1000/oa.6', '10.1000/follow.3'))      # OpenAlex referenced_works
+        ctx = [e.get('context') for e in self.graph if e.get('context') and e['context'].get('intents')]
+        self.assertEqual(ctx[0]['intents'], ['methodology'])                 # S2 intent kept on the edge
+
+    def test_final_list_is_judged_only_and_grouped(self):
+        seed = self.seeds[0]
+        follow = self.works['10.1000/follow.3']['wid']
+        (self.d / 'j.json').write_text(json.dumps([{'wid': follow, 'decision': 'include', 'reason': 'extends the seed'}]))
+        lit.main(self.L + ['result', '--judgments', str(self.d / 'j.json'), '--final'])
+        r = json.loads((self.d / 'o' / 'result.json').read_text())
+        self.assertEqual([x['doi'] for x in r['results']], ['10.1000/follow.3'])
+        x = r['results'][0]
+        self.assertEqual(x['relation'], '引用种子的文献（后续工作）')
+        self.assertEqual(x['trace']['citing_cue']['cue'], '改进/扩展')
+        self.assertIn('A follow-up that extends graph tracing', x['citation'])
+        self.assertIn(x['relation'], r['by_relation'])
+
+
+class Seeds(unittest.TestCase):
+    def test_pmid_and_retitled_version(self):
+        R = [lit.rec('europepmc', 'a.json', '[0]', doi='10.1101/2021.01.01.1', pmid='34449189', title='Graph tracing finds hidden sources in citation networks', authors=['Lee A'], year=2021),
+             lit.rec('crossref', 'b.json', '[0]', doi='10.1000/j.2', title='Graph tracing finds hidden sources in large citation networks of biomedicine', authors=['Lee, Ann'], year=2022)]
+        for i, r in enumerate(R):
+            r['rid'] = f'R{i}'
+        W = lit.dedup(R, set())
+        wid, how = lit.resolve_seed('PMID: 34449189', W)
+        self.assertEqual(how, 'PMID')
+        pre = next(w for w in W if w['doi'].startswith('10.1101'))
+        self.assertIn('10.1000/j.2', pre['versions'])
+        self.assertIn('同文不同名', json.dumps(pre['version_evidence'], ensure_ascii=False))
+
+
 if __name__ == '__main__':
     unittest.main()

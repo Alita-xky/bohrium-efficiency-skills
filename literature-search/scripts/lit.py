@@ -242,7 +242,7 @@ def parse_bib(path, rel):
 
 def parse_table(path, rel):
     text = Path(path).read_text(encoding='utf-8', errors='replace')
-    dialect = csv.excel_tab if path.endswith('.tsv') or text.count('\t') > text.count(',') else csv.excel
+    dialect = csv.excel_tab if str(path).endswith('.tsv') or text.count('\t') > text.count(',') else csv.excel
     out, edges = [], []
     rows = list(csv.DictReader(text.splitlines(), dialect=dialect))
     if not rows:
@@ -514,7 +514,7 @@ def dedup(recs, library_files=()):
 
 
 def family(name):
-    """family name from 'Anker, Stefan D.' (Crossref), 'Anker SD' (EuropePMC) or 'Stefan D. Anker'"""
+    """family name from 'Anker, Stefan D.' (Crossref), 'Anker SD' (EuropePMC), 'Stefan D. Anker' or 'B. Kim'"""
     name = (name or '').strip()
     if ',' in name:
         return name.split(',')[0]
@@ -522,7 +522,7 @@ def family(name):
     if m:
         return m.group(1)
     parts = name.split()
-    return parts[-1] if len(parts) > 1 and re.match(r'^[A-Z][a-z]', parts[0]) and re.match(r'^[A-Z]\.?$', parts[1] if len(parts) > 2 else 'x') else name
+    return parts[-1] if len(parts) > 1 else name             # 'Stefan D. Anker', 'B. Kim'
 
 
 def _abbrev_match(a, b):

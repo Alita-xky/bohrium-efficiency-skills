@@ -1,7 +1,7 @@
 {
  "case_id": "example-cite-001",
  "status": "complete",
- "generated": "2026-12-06T12:51:18",
+ "generated": "2026-12-06T13:40:27",
  "question": "示例：以 EMPEROR-Preserved（10.1056/NEJMoa2107038）为种子，只用 input 中的来源，向后、向前追踪两层，找出方法/对照来源、后续与平行试验；说明每篇怎样连到种子；合并同一工作的不同版本；说明遗漏。",
  "plan": {},
  "search_log": [],
@@ -16,6 +16,8 @@
    "year": 2020,
    "venue": "New England Journal of Medicine",
    "type": "journal-article",
+   "relation": "种子引用的文献（出处/背景）",
+   "citation": "Packer et al. Cardiovascular and Renal Outcomes with Empagliflozin in Heart Failure. New England Journal of Medicine 2020. doi:10.1056/nejmoa2022190",
    "trace": {
     "seed": false,
     "hop": 1,
@@ -32,7 +34,8 @@
       ]
      }
     ],
-    "linked_visited": 1
+    "linked_visited": 1,
+    "relation": "种子引用的文献（出处/背景）"
    },
    "metadata_from": "题录记录",
    "identity": {
@@ -98,6 +101,8 @@
    "year": 2019,
    "venue": "New England Journal of Medicine",
    "type": "journal-article",
+   "relation": "间接相关（第 2 层）",
+   "citation": "McMurray et al. Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction. New England Journal of Medicine 2019. doi:10.1056/nejmoa1911303",
    "trace": {
     "seed": false,
     "hop": 2,
@@ -136,7 +141,8 @@
       ]
      }
     ],
-    "linked_visited": 3
+    "linked_visited": 3,
+    "relation": "间接相关（第 2 层）"
    },
    "metadata_from": "题录记录",
    "identity": {
@@ -197,6 +203,8 @@
    "year": 2019,
    "venue": "New England Journal of Medicine",
    "type": "journal-article",
+   "relation": "种子引用的文献（出处/背景）",
+   "citation": "Solomon et al. Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction. New England Journal of Medicine 2019. doi:10.1056/nejmoa1908655",
    "trace": {
     "seed": false,
     "hop": 1,
@@ -213,7 +221,8 @@
       ]
      }
     ],
-    "linked_visited": 1
+    "linked_visited": 1,
+    "relation": "种子引用的文献（出处/背景）"
    },
    "metadata_from": "题录记录",
    "identity": {
@@ -276,6 +285,8 @@
    "year": 2022,
    "venue": "European Heart Journal",
    "type": "journal-article",
+   "relation": "引用种子的文献（后续工作）",
+   "citation": "Butler et al. Effect of empagliflozin in patients with heart failure across the spectrum of left ventricular ejection fraction. European Heart Journal 2022. doi:10.1093/eurheartj/ehab798",
    "trace": {
     "seed": false,
     "hop": 1,
@@ -292,7 +303,12 @@
       ]
      }
     ],
-    "linked_visited": 1
+    "linked_visited": 1,
+    "relation": "引用种子的文献（后续工作）",
+    "citing_cue": {
+     "cue": "综合（荟萃/综述）",
+     "basis": "启发式：摘要出现 “pooled analys”"
+    }
    },
    "metadata_from": "题录记录",
    "identity": null,
@@ -324,1005 +340,12 @@
    "notes": [],
    "library": "new",
    "missing": []
-  },
-  {
-   "rank": 5,
-   "doi": "10.1056/nejmoa2107038",
-   "pmid": null,
-   "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction",
-   "authors": "Anker, Stefan D.; Butler, Javed; Filippatos, Gerasimos et al.",
-   "year": 2021,
-   "venue": "New England Journal of Medicine",
-   "type": "journal-article",
-   "trace": {
-    "seed": true,
-    "hop": 0,
-    "reached_by": [],
-    "linked_visited": null
-   },
-   "metadata_from": "题录记录",
-   "identity": {
-    "merge_evidence": {
-     "doi": [
-      "10.1056/nejmoa2107038"
-     ],
-     "title+year": [
-      "empagliflozin in heart failure with a preserved ejection fraction"
-     ]
-    }
-   },
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message",
-     "source_type": "crossref"
-    },
-    {
-     "file": "library_ris.txt",
-     "pointer": "lines 1-8",
-     "source_type": "ris"
-    },
-    {
-     "file": "crossref_work_10_1093_eurheartj_ehab798.json",
-     "pointer": "message.reference[19]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 crossref 给出）"
-   ],
-   "library": "already_imported",
-   "missing": [
-    "abstract"
-   ]
-  },
-  {
-   "rank": 6,
-   "doi": "10.1161/circulationaha.119.040130",
-   "pmid": null,
-   "title": "10.1161/circulationaha.119.040130",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1161/circulationaha.119.040130",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[6]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": {
-    "merge_evidence": {
-     "doi": [
-      "10.1161/circulationaha.119.040130"
-     ]
-    }
-   },
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[6]",
-     "source_type": "crossref_reference"
-    },
-    {
-     "file": "crossref_work_10_1056_nejmoa2022190.json",
-     "pointer": "message.reference[1]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 7,
-   "doi": "10.1002/ejhf.2065",
-   "pmid": null,
-   "title": "10.1002/ejhf.2065",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1002/ejhf.2065",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[9]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[9]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 8,
-   "doi": "10.1161/circulationaha.119.040057",
-   "pmid": null,
-   "title": "10.1161/circulationaha.119.040057",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1161/circulationaha.119.040057",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[11]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[11]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 9,
-   "doi": "10.1016/j.ijcard.2017.03.032",
-   "pmid": null,
-   "title": "10.1016/j.ijcard.2017.03.032",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1016/j.ijcard.2017.03.032",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[15]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[15]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 10,
-   "doi": null,
-   "pmid": null,
-   "title": "Bexagliflozin: pharmacological profile and clinical applications of a sodium-glucose cotransporter 2 inhibitor.",
-   "authors": "Gars A; Khan A; Kim S et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Bexagliflozin: pharmacological profile and clinical applicat 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[12]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[12]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 11,
-   "doi": null,
-   "pmid": null,
-   "title": "Cardiometabolic benefits of glucagon-like peptide-1 receptor agonists and dual agonists: from obesity and diabetes to heart failure with preserved ejection fraction.",
-   "authors": "Chotalia R; Ghias O; Shah MU et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Cardiometabolic benefits of glucagon-like peptide-1 receptor 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[1]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[1]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 12,
-   "doi": null,
-   "pmid": null,
-   "title": "Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotransporter-2 Inhibitors in Patients with Heart Failure and Predominantly Reduced Ejection Fraction: A Real-World Echocardiographic Study.",
-   "authors": "Tricarico L; Granatiero M; Licordari R et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Changes in Left Ventricular Volumes and Function After Initi 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[5]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "observational",
-   "design_basis": "title: \"Real-World\"",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[5]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 13,
-   "doi": null,
-   "pmid": null,
-   "title": "Changes in left atrial reservoir function and their association with exercise capacity after outpatient cardiac rehabilitation in early-stage heart failure with preserved ejection fraction.",
-   "authors": "Yanagimoto K; Murayama M; Hioka T et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Changes in left atrial reservoir function and their associat 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[6]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[6]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 14,
-   "doi": null,
-   "pmid": null,
-   "title": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 Inhibitors in Patients With and Without Diabetes: A Real-World Analysis.",
-   "authors": "Chandler A; El Falah H; Leung TM et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2  引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[14]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "observational",
-   "design_basis": "title: \"Real-World\"",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[14]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 15,
-   "doi": null,
-   "pmid": null,
-   "title": "Comprehensive cardiac, vascular and pulmonary characterization of a cardiometabolic model of heart failure with preserved ejection fraction.",
-   "authors": "Aykac I; Baumgartner CA; Hamza O et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Comprehensive cardiac, vascular and pulmonary characterizati 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[13]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[13]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 16,
-   "doi": null,
-   "pmid": null,
-   "title": "Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors and GLP-1 receptor agonists.",
-   "authors": "Osmanlli A; Conforto R; Roy J et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Direct cardiac or systemic? Reexamining the cardiovascular m 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[10]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[10]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 17,
-   "doi": null,
-   "pmid": null,
-   "title": "EMAIL-HF: Can Digital Strategies Shorten the Path from Scientific Evidence to Clinical Practice in Heart Failure?",
-   "authors": "Albuquerque MTA; Guimaraes PO; Tavares CAM et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "EMAIL-HF: Can Digital Strategies Shorten the Path from Scien 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[4]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[4]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 18,
-   "doi": "10.1016/s0140-6736(03)14285-7",
-   "pmid": null,
-   "title": "Effects of candesartan in patients with chronic heart failure and preserved left-ventricular ejection fraction: the CHARM-Preserved Trial",
-   "authors": "Yusuf",
-   "year": 2003,
-   "venue": "Lancet",
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1016/s0140-6736(03)14285-7",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[12]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": {
-    "merge_evidence": {
-     "doi": [
-      "10.1016/s0140-6736(03)14285-7"
-     ]
-    }
-   },
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[12]",
-     "source_type": "crossref_reference"
-    },
-    {
-     "file": "crossref_work_10_1056_nejmoa1908655.json",
-     "pointer": "message.reference[4]",
-     "source_type": "crossref_reference"
-    },
-    {
-     "file": "crossref_work_10_1093_eurheartj_ehab798.json",
-     "pointer": "message.reference[4]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 crossref 给出）",
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "abstract"
-   ]
-  },
-  {
-   "rank": 19,
-   "doi": null,
-   "pmid": null,
-   "title": "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiographic features of diastolic dysfunction in the EMPEROR-Preserved trial.",
-   "authors": "Stewart Coats AJ; Butler J; Zimmet H et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Efficacy of empagliflozin in heart failure with preserved ej 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[9]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "trial secondary analysis",
-   "design_basis": "title: \"according to\"",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[9]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 20,
-   "doi": "10.1016/s0140-6736(20)30748-0",
-   "pmid": null,
-   "title": "10.1016/s0140-6736(20)30748-0",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1016/s0140-6736(20)30748-0",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[0]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[0]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
   }
  ],
  "screening": {
   "designs": {
    "randomized controlled trial": 3,
-   "meta-analysis?": 1,
-   "unclassified": 13,
-   "observational": 2,
-   "trial secondary analysis": 1
+   "meta-analysis?": 1
   },
   "included": 4,
   "uncertain": 0,
@@ -1505,22 +528,7 @@
    "10.1056/nejmoa2022190",
    "10.1056/nejmoa1911303",
    "10.1056/nejmoa1908655",
-   "10.1093/eurheartj/ehab798",
-   "10.1161/circulationaha.119.040130",
-   "10.1002/ejhf.2065",
-   "10.1161/circulationaha.119.040057",
-   "10.1016/j.ijcard.2017.03.032",
-   "Bexagliflozin: pharmacological profile and clinical applications of a sodium-glucose cotransporter 2 inhibitor.",
-   "Cardiometabolic benefits of glucagon-like peptide-1 receptor agonists and dual agonists: from obesity and diabetes to heart failure with preserved ejection fraction.",
-   "Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotransporter-2 Inhibitors in Patients with Heart Failure and Predominantly Reduced Ejection Fraction: A Real-World Echocardiographic Study.",
-   "Changes in left atrial reservoir function and their association with exercise capacity after outpatient cardiac rehabilitation in early-stage heart failure with preserved ejection fraction.",
-   "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 Inhibitors in Patients With and Without Diabetes: A Real-World Analysis.",
-   "Comprehensive cardiac, vascular and pulmonary characterization of a cardiometabolic model of heart failure with preserved ejection fraction.",
-   "Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors and GLP-1 receptor agonists.",
-   "EMAIL-HF: Can Digital Strategies Shorten the Path from Scientific Evidence to Clinical Practice in Heart Failure?",
-   "10.1016/s0140-6736(03)14285-7",
-   "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiographic features of diastolic dysfunction in the EMPEROR-Preserved trial.",
-   "10.1016/s0140-6736(20)30748-0"
+   "10.1093/eurheartj/ehab798"
   ],
   "imported_metadata_differs": [],
   "imported_needs_update": [
@@ -1624,10 +632,25 @@
   "missing_abstract": 91,
   "retraction_or_update_flags": []
  },
+ "by_relation": {
+  "种子引用的文献（出处/背景）": [
+   "Packer et al. Cardiovascular and Renal Outcomes with Empagliflozin in Heart Failure. New England Journal of Medicine 2020. doi:10.1056/nejmoa2022190",
+   "Solomon et al. Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction. New England Journal of Medicine 2019. doi:10.1056/nejmoa1908655"
+  ],
+  "间接相关（第 2 层）": [
+   "McMurray et al. Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction. New England Journal of Medicine 2019. doi:10.1056/nejmoa1911303"
+  ],
+  "引用种子的文献（后续工作）": [
+   "Butler et al. Effect of empagliflozin in patients with heart failure across the spectrum of left ventricular ejection fraction. European Heart Journal 2022. doi:10.1093/eurheartj/ehab798"
+  ]
+ },
  "expansion": {
   "seeds": [
    "10.1056/nejmoa2107038"
   ],
+  "seed_resolution": {
+   "W3": "10.1056/NEJMoa2107038 → DOI"
+  },
   "depth": 2,
   "direction": "both",
   "max_per_hop": 40,
@@ -1825,6 +848,91 @@
      }
     ]
    }
+  },
+  {
+   "doi": "10.1093/eurheartj/ehz550",
+   "title": "Routinely reported ejection fraction and mortality in clinical practice: where does the nadir of risk lie?",
+   "strength": 0.25,
+   "signals": {
+    "co_citation": [
+     {
+      "seed": "10.1056/nejmoa2107038",
+      "n": 1,
+      "strength": 0.25,
+      "via": [
+       "10.1093/eurheartj/ehab798"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "doi": "10.1161/circulationaha.119.044586",
+   "title": "Sacubitril/valsartan across the spectrum of ejection fraction in heart failure",
+   "strength": 0.25,
+   "signals": {
+    "co_citation": [
+     {
+      "seed": "10.1056/nejmoa2107038",
+      "n": 1,
+      "strength": 0.25,
+      "via": [
+       "10.1093/eurheartj/ehab798"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "doi": "10.1016/j.jchf.2019.01.003",
+   "title": "Sex differences in outcomes and responses to spironolactone in heart failure with preserved ejection fraction: a secondary analysis of TOPCAT trial",
+   "strength": 0.25,
+   "signals": {
+    "co_citation": [
+     {
+      "seed": "10.1056/nejmoa2107038",
+      "n": 1,
+      "strength": 0.25,
+      "via": [
+       "10.1093/eurheartj/ehab798"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "doi": "10.1056/nejmoa2030186",
+   "title": "Sotagliflozin in patients with diabetes and chronic kidney disease",
+   "strength": 0.25,
+   "signals": {
+    "co_citation": [
+     {
+      "seed": "10.1056/nejmoa2107038",
+      "n": 1,
+      "strength": 0.25,
+      "via": [
+       "10.1093/eurheartj/ehab798"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "doi": "10.1056/nejm199909023411001",
+   "title": "The effect of spironolactone on morbidity and mortality in patients with severe heart failure. Randomized Aldactone Evaluation Study Investigators",
+   "strength": 0.25,
+   "signals": {
+    "co_citation": [
+     {
+      "seed": "10.1056/nejmoa2107038",
+      "n": 1,
+      "strength": 0.25,
+      "via": [
+       "10.1093/eurheartj/ehab798"
+      ]
+     }
+    ]
+   }
   }
  ],
  "network": {
@@ -1879,11 +987,11 @@
     "betweenness": 0.1656
    },
    {
-    "doi": "10.1056/nejmoa1908655",
-    "title": "Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction",
+    "doi": "10.1056/nejmoa1911303",
+    "title": "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction",
     "year": 2019,
     "local_citations": 2,
-    "betweenness": 0.3877
+    "betweenness": 0.0271
    },
    {
     "doi": "10.1001/jama.2019.15600",
@@ -1893,18 +1001,18 @@
     "betweenness": 0.0
    },
    {
-    "doi": "10.1056/nejmoa1911303",
-    "title": "Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction",
-    "year": 2019,
-    "local_citations": 2,
-    "betweenness": 0.0271
-   },
-   {
     "doi": "10.1002/ejhf.1536",
     "title": "Evaluation of the effect of sodium–glucose co-transporter 2 inhibition with empagliflozin on morbidity and mortality of ",
     "year": 2019,
     "local_citations": 2,
     "betweenness": 0.0
+   },
+   {
+    "doi": "10.1056/nejmoa1908655",
+    "title": "Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction",
+    "year": 2019,
+    "local_citations": 2,
+    "betweenness": 0.3877
    },
    {
     "doi": "10.1002/ejhf.1596",
@@ -1981,6 +1089,20 @@
     "betweenness": 0.0
    },
    {
+    "doi": "Time to Storm the Next CASTLE: Can Atrial Fibrillation Ablat",
+    "title": "Time to Storm the Next CASTLE: Can Atrial Fibrillation Ablation Improve Outcomes in Patients With Heart Failure and Pres",
+    "year": 2026,
+    "local_citations": 0,
+    "betweenness": 0.0
+   },
+   {
+    "doi": "Serum sodium and chloride interplay and the effect of empagl",
+    "title": "Serum sodium and chloride interplay and the effect of empagliflozin in heart failure: an EMPEROR-Pooled analysis.",
+    "year": 2026,
+    "local_citations": 0,
+    "betweenness": 0.0
+   },
+   {
     "doi": "Relaxin-2 reverses diastolic dysfunction and suppresses sust",
     "title": "Relaxin-2 reverses diastolic dysfunction and suppresses sustained arrhythmias in a rat model of Heart Failure with prese",
     "year": 2026,
@@ -1995,8 +1117,8 @@
     "betweenness": 0.0
    },
    {
-    "doi": "Time to Storm the Next CASTLE: Can Atrial Fibrillation Ablat",
-    "title": "Time to Storm the Next CASTLE: Can Atrial Fibrillation Ablation Improve Outcomes in Patients With Heart Failure and Pres",
+    "doi": "Changes in Left Ventricular Volumes and Function After Initi",
+    "title": "Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotransporter-2 Inhibitors in Patien",
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
@@ -2016,15 +1138,15 @@
     "betweenness": 0.0
    },
    {
-    "doi": "Efficacy of empagliflozin in heart failure with preserved ej",
-    "title": "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiograph",
+    "doi": "Bexagliflozin: pharmacological profile and clinical applicat",
+    "title": "Bexagliflozin: pharmacological profile and clinical applications of a sodium-glucose cotransporter 2 inhibitor.",
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
    },
    {
-    "doi": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 ",
-    "title": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 Inhibitors in Patients With and Without Diabetes: A Real-Wor",
+    "doi": "Efficacy of empagliflozin in heart failure with preserved ej",
+    "title": "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiograph",
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
@@ -2042,20 +1164,6 @@
     "year": 2026,
     "local_citations": 0,
     "betweenness": 0.0
-   },
-   {
-    "doi": "Serum sodium and chloride interplay and the effect of empagl",
-    "title": "Serum sodium and chloride interplay and the effect of empagliflozin in heart failure: an EMPEROR-Pooled analysis.",
-    "year": 2026,
-    "local_citations": 0,
-    "betweenness": 0.0
-   },
-   {
-    "doi": "EMAIL-HF: Can Digital Strategies Shorten the Path from Scien",
-    "title": "EMAIL-HF: Can Digital Strategies Shorten the Path from Scientific Evidence to Clinical Practice in Heart Failure?",
-    "year": 2026,
-    "local_citations": 0,
-    "betweenness": 0.0
    }
   ],
   "size": {
@@ -2066,15 +1174,117 @@
    "svg": "examples/minimal/example_output/network.svg",
    "mermaid": "examples/minimal/example_output/network_mermaid.md",
    "png": null,
-   "nodes_drawn": 48,
-   "edges_drawn": 69
+   "nodes_drawn": 53,
+   "edges_drawn": 74
   }
  },
  "paths": [
   {
    "from": "10.1056/nejmoa2107038",
+   "to": "10.1056/nejmoa1409077",
+   "found": [
+    {
+     "length": 2,
+     "kind": "indirect",
+     "hops": [
+      {
+       "from": "10.1056/nejmoa2107038",
+       "to": "10.1056/nejmoa1908655",
+       "relation": "10.1056/nejmoa2107038 引用 10.1056/nejmoa1908655",
+       "direction": "backward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1056_NEJMoa2107038.json",
+         "pointer": "message.reference[3]"
+        }
+       ],
+       "attested_in": 1
+      },
+      {
+       "from": "10.1056/nejmoa1908655",
+       "to": "10.1056/nejmoa1409077",
+       "relation": "10.1056/nejmoa1908655 引用 10.1056/nejmoa1409077",
+       "direction": "backward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1056_nejmoa1908655.json",
+         "pointer": "message.reference[8]"
+        }
+       ],
+       "attested_in": 1
+      }
+     ]
+    },
+    {
+     "length": 2,
+     "kind": "indirect",
+     "hops": [
+      {
+       "from": "10.1056/nejmoa2107038",
+       "to": "10.1093/eurheartj/ehab798",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa2107038",
+       "direction": "forward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[19]"
+        }
+       ],
+       "attested_in": 1
+      },
+      {
+       "from": "10.1093/eurheartj/ehab798",
+       "to": "10.1056/nejmoa1409077",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa1409077",
+       "direction": "backward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[7]"
+        }
+       ],
+       "attested_in": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "from": "10.1056/nejmoa2107038",
    "to": "10.1056/nejmoa1911303",
    "found": [
+    {
+     "length": 2,
+     "kind": "indirect",
+     "hops": [
+      {
+       "from": "10.1056/nejmoa2107038",
+       "to": "10.1056/nejmoa2022190",
+       "relation": "10.1056/nejmoa2107038 引用 10.1056/nejmoa2022190",
+       "direction": "backward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1056_NEJMoa2107038.json",
+         "pointer": "message.reference[10]"
+        }
+       ],
+       "attested_in": 1
+      },
+      {
+       "from": "10.1056/nejmoa2022190",
+       "to": "10.1056/nejmoa1911303",
+       "relation": "10.1056/nejmoa2022190 引用 10.1056/nejmoa1911303",
+       "direction": "backward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1056_nejmoa2022190.json",
+         "pointer": "message.reference[3]"
+        }
+       ],
+       "attested_in": 1
+      }
+     ]
+    },
     {
      "length": 2,
      "kind": "indirect",
@@ -2138,33 +1348,115 @@
        "attested_in": 1
       }
      ]
-    },
+    }
+   ]
+  },
+  {
+   "from": "10.1056/nejmoa2107038",
+   "to": "10.1371/journal.pone.0232280",
+   "found": [
     {
      "length": 2,
      "kind": "indirect",
      "hops": [
       {
        "from": "10.1056/nejmoa2107038",
-       "to": "10.1056/nejmoa2022190",
-       "relation": "10.1056/nejmoa2107038 引用 10.1056/nejmoa2022190",
-       "direction": "backward",
+       "to": "10.1093/eurheartj/ehab798",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa2107038",
+       "direction": "forward",
        "evidence": [
         {
-         "file": "crossref_work_10_1056_NEJMoa2107038.json",
-         "pointer": "message.reference[10]"
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[19]"
         }
        ],
        "attested_in": 1
       },
       {
-       "from": "10.1056/nejmoa2022190",
-       "to": "10.1056/nejmoa1911303",
-       "relation": "10.1056/nejmoa2022190 引用 10.1056/nejmoa1911303",
+       "from": "10.1093/eurheartj/ehab798",
+       "to": "10.1371/journal.pone.0232280",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1371/journal.pone.0232280",
        "direction": "backward",
        "evidence": [
         {
-         "file": "crossref_work_10_1056_nejmoa2022190.json",
-         "pointer": "message.reference[3]"
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[1]"
+        }
+       ],
+       "attested_in": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "from": "10.1056/nejmoa2107038",
+   "to": "10.1161/jaha.116.003989",
+   "found": [
+    {
+     "length": 2,
+     "kind": "indirect",
+     "hops": [
+      {
+       "from": "10.1056/nejmoa2107038",
+       "to": "10.1093/eurheartj/ehab798",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa2107038",
+       "direction": "forward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[19]"
+        }
+       ],
+       "attested_in": 1
+      },
+      {
+       "from": "10.1093/eurheartj/ehab798",
+       "to": "10.1161/jaha.116.003989",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1161/jaha.116.003989",
+       "direction": "backward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[0]"
+        }
+       ],
+       "attested_in": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "from": "10.1056/nejmoa2107038",
+   "to": "10.1001/jamacardio.2020.4511",
+   "found": [
+    {
+     "length": 2,
+     "kind": "indirect",
+     "hops": [
+      {
+       "from": "10.1056/nejmoa2107038",
+       "to": "10.1093/eurheartj/ehab798",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1056/nejmoa2107038",
+       "direction": "forward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[19]"
+        }
+       ],
+       "attested_in": 1
+      },
+      {
+       "from": "10.1093/eurheartj/ehab798",
+       "to": "10.1001/jamacardio.2020.4511",
+       "relation": "10.1093/eurheartj/ehab798 引用 10.1001/jamacardio.2020.4511",
+       "direction": "backward",
+       "evidence": [
+        {
+         "file": "crossref_work_10_1093_eurheartj_ehab798.json",
+         "pointer": "message.reference[14]"
         }
        ],
        "attested_in": 1
@@ -2538,7 +1830,7 @@
  "network_access": "未联网：只用了提供的来源文件",
  "change_records": [
   {
-   "time": "2026-12-06T12:51:18",
+   "time": "2026-12-06T13:40:27",
    "action": "start",
    "records": 121,
    "works": 92,
@@ -2551,7 +1843,7 @@
    ]
   },
   {
-   "time": "2026-12-06T12:51:18",
+   "time": "2026-12-06T13:40:27",
    "action": "hop",
    "seeds": [
     "10.1056/nejmoa2107038"
@@ -2579,28 +1871,56 @@
    "stop": "到达层数上限 2"
   },
   {
-   "time": "2026-12-06T12:51:18",
+   "time": "2026-12-06T13:40:27",
    "action": "related",
-   "found": 10
+   "found": 15
   },
   {
-   "time": "2026-12-06T12:51:18",
+   "time": "2026-12-06T13:40:27",
    "action": "network",
    "nodes": {
     "nodes": 73,
     "edges": 95
    },
-   "drawn": 48
+   "drawn": 53
   },
   {
-   "time": "2026-12-06T12:51:18",
+   "time": "2026-12-06T13:40:27",
+   "action": "path",
+   "a": "10.1056/nejmoa2107038",
+   "b": "10.1001/jamacardio.2020.4511",
+   "found": 1
+  },
+  {
+   "time": "2026-12-06T13:40:27",
+   "action": "path",
+   "a": "10.1056/nejmoa2107038",
+   "b": "10.1161/jaha.116.003989",
+   "found": 1
+  },
+  {
+   "time": "2026-12-06T13:40:27",
+   "action": "path",
+   "a": "10.1056/nejmoa2107038",
+   "b": "10.1371/journal.pone.0232280",
+   "found": 1
+  },
+  {
+   "time": "2026-12-06T13:40:27",
    "action": "path",
    "a": "10.1056/nejmoa2107038",
    "b": "10.1056/nejmoa1911303",
    "found": 3
   },
   {
-   "time": "2026-12-06T12:51:18",
+   "time": "2026-12-06T13:40:27",
+   "action": "path",
+   "a": "10.1056/nejmoa2107038",
+   "b": "10.1056/nejmoa1409077",
+   "found": 2
+  },
+  {
+   "time": "2026-12-06T13:40:27",
    "action": "result",
    "judgments": 4,
    "decisions": {
@@ -2618,6 +1938,9 @@
   "seeds": [
    "10.1056/nejmoa2107038"
   ],
+  "seed_resolution": {
+   "W3": "10.1056/NEJMoa2107038 → DOI"
+  },
   "depth": 2,
   "direction": "both",
   "max_per_hop": 40,
@@ -2655,6 +1978,8 @@
    "year": 2020,
    "venue": "New England Journal of Medicine",
    "type": "journal-article",
+   "relation": "种子引用的文献（出处/背景）",
+   "citation": "Packer et al. Cardiovascular and Renal Outcomes with Empagliflozin in Heart Failure. New England Journal of Medicine 2020. doi:10.1056/nejmoa2022190",
    "trace": {
     "seed": false,
     "hop": 1,
@@ -2671,7 +1996,8 @@
       ]
      }
     ],
-    "linked_visited": 1
+    "linked_visited": 1,
+    "relation": "种子引用的文献（出处/背景）"
    },
    "metadata_from": "题录记录",
    "identity": {
@@ -2737,6 +2063,8 @@
    "year": 2019,
    "venue": "New England Journal of Medicine",
    "type": "journal-article",
+   "relation": "间接相关（第 2 层）",
+   "citation": "McMurray et al. Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction. New England Journal of Medicine 2019. doi:10.1056/nejmoa1911303",
    "trace": {
     "seed": false,
     "hop": 2,
@@ -2775,7 +2103,8 @@
       ]
      }
     ],
-    "linked_visited": 3
+    "linked_visited": 3,
+    "relation": "间接相关（第 2 层）"
    },
    "metadata_from": "题录记录",
    "identity": {
@@ -2836,6 +2165,8 @@
    "year": 2019,
    "venue": "New England Journal of Medicine",
    "type": "journal-article",
+   "relation": "种子引用的文献（出处/背景）",
+   "citation": "Solomon et al. Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction. New England Journal of Medicine 2019. doi:10.1056/nejmoa1908655",
    "trace": {
     "seed": false,
     "hop": 1,
@@ -2852,7 +2183,8 @@
       ]
      }
     ],
-    "linked_visited": 1
+    "linked_visited": 1,
+    "relation": "种子引用的文献（出处/背景）"
    },
    "metadata_from": "题录记录",
    "identity": {
@@ -2915,6 +2247,8 @@
    "year": 2022,
    "venue": "European Heart Journal",
    "type": "journal-article",
+   "relation": "引用种子的文献（后续工作）",
+   "citation": "Butler et al. Effect of empagliflozin in patients with heart failure across the spectrum of left ventricular ejection fraction. European Heart Journal 2022. doi:10.1093/eurheartj/ehab798",
    "trace": {
     "seed": false,
     "hop": 1,
@@ -2931,7 +2265,12 @@
       ]
      }
     ],
-    "linked_visited": 1
+    "linked_visited": 1,
+    "relation": "引用种子的文献（后续工作）",
+    "citing_cue": {
+     "cue": "综合（荟萃/综述）",
+     "basis": "启发式：摘要出现 “pooled analys”"
+    }
    },
    "metadata_from": "题录记录",
    "identity": null,
@@ -2963,996 +2302,6 @@
    "notes": [],
    "library": "new",
    "missing": []
-  },
-  {
-   "rank": 5,
-   "doi": "10.1056/nejmoa2107038",
-   "pmid": null,
-   "title": "Empagliflozin in Heart Failure with a Preserved Ejection Fraction",
-   "authors": "Anker, Stefan D.; Butler, Javed; Filippatos, Gerasimos et al.",
-   "year": 2021,
-   "venue": "New England Journal of Medicine",
-   "type": "journal-article",
-   "trace": {
-    "seed": true,
-    "hop": 0,
-    "reached_by": [],
-    "linked_visited": null
-   },
-   "metadata_from": "题录记录",
-   "identity": {
-    "merge_evidence": {
-     "doi": [
-      "10.1056/nejmoa2107038"
-     ],
-     "title+year": [
-      "empagliflozin in heart failure with a preserved ejection fraction"
-     ]
-    }
-   },
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message",
-     "source_type": "crossref"
-    },
-    {
-     "file": "library_ris.txt",
-     "pointer": "lines 1-8",
-     "source_type": "ris"
-    },
-    {
-     "file": "crossref_work_10_1093_eurheartj_ehab798.json",
-     "pointer": "message.reference[19]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 crossref 给出）"
-   ],
-   "library": "already_imported",
-   "missing": [
-    "abstract"
-   ]
-  },
-  {
-   "rank": 6,
-   "doi": "10.1161/circulationaha.119.040130",
-   "pmid": null,
-   "title": "10.1161/circulationaha.119.040130",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1161/circulationaha.119.040130",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[6]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": {
-    "merge_evidence": {
-     "doi": [
-      "10.1161/circulationaha.119.040130"
-     ]
-    }
-   },
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[6]",
-     "source_type": "crossref_reference"
-    },
-    {
-     "file": "crossref_work_10_1056_nejmoa2022190.json",
-     "pointer": "message.reference[1]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 7,
-   "doi": "10.1002/ejhf.2065",
-   "pmid": null,
-   "title": "10.1002/ejhf.2065",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1002/ejhf.2065",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[9]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[9]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 8,
-   "doi": "10.1161/circulationaha.119.040057",
-   "pmid": null,
-   "title": "10.1161/circulationaha.119.040057",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1161/circulationaha.119.040057",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[11]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[11]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 9,
-   "doi": "10.1016/j.ijcard.2017.03.032",
-   "pmid": null,
-   "title": "10.1016/j.ijcard.2017.03.032",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1016/j.ijcard.2017.03.032",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[15]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[15]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 10,
-   "doi": null,
-   "pmid": null,
-   "title": "Bexagliflozin: pharmacological profile and clinical applications of a sodium-glucose cotransporter 2 inhibitor.",
-   "authors": "Gars A; Khan A; Kim S et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Bexagliflozin: pharmacological profile and clinical applicat 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[12]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[12]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 11,
-   "doi": null,
-   "pmid": null,
-   "title": "Cardiometabolic benefits of glucagon-like peptide-1 receptor agonists and dual agonists: from obesity and diabetes to heart failure with preserved ejection fraction.",
-   "authors": "Chotalia R; Ghias O; Shah MU et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Cardiometabolic benefits of glucagon-like peptide-1 receptor 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[1]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[1]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 12,
-   "doi": null,
-   "pmid": null,
-   "title": "Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotransporter-2 Inhibitors in Patients with Heart Failure and Predominantly Reduced Ejection Fraction: A Real-World Echocardiographic Study.",
-   "authors": "Tricarico L; Granatiero M; Licordari R et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Changes in Left Ventricular Volumes and Function After Initi 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[5]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "observational",
-   "design_basis": "title: \"Real-World\"",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[5]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 13,
-   "doi": null,
-   "pmid": null,
-   "title": "Changes in left atrial reservoir function and their association with exercise capacity after outpatient cardiac rehabilitation in early-stage heart failure with preserved ejection fraction.",
-   "authors": "Yanagimoto K; Murayama M; Hioka T et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Changes in left atrial reservoir function and their associat 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[6]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[6]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 14,
-   "doi": null,
-   "pmid": null,
-   "title": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2 Inhibitors in Patients With and Without Diabetes: A Real-World Analysis.",
-   "authors": "Chandler A; El Falah H; Leung TM et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Comparison of Euglycemic Ketoacidosis Associated With SGLT2  引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[14]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "observational",
-   "design_basis": "title: \"Real-World\"",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[14]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 15,
-   "doi": null,
-   "pmid": null,
-   "title": "Comprehensive cardiac, vascular and pulmonary characterization of a cardiometabolic model of heart failure with preserved ejection fraction.",
-   "authors": "Aykac I; Baumgartner CA; Hamza O et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Comprehensive cardiac, vascular and pulmonary characterizati 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[13]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[13]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 16,
-   "doi": null,
-   "pmid": null,
-   "title": "Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors and GLP-1 receptor agonists.",
-   "authors": "Osmanlli A; Conforto R; Roy J et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Direct cardiac or systemic? Reexamining the cardiovascular m 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[10]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[10]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 17,
-   "doi": null,
-   "pmid": null,
-   "title": "EMAIL-HF: Can Digital Strategies Shorten the Path from Scientific Evidence to Clinical Practice in Heart Failure?",
-   "authors": "Albuquerque MTA; Guimaraes PO; Tavares CAM et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "EMAIL-HF: Can Digital Strategies Shorten the Path from Scien 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[4]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[4]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 18,
-   "doi": "10.1016/s0140-6736(03)14285-7",
-   "pmid": null,
-   "title": "Effects of candesartan in patients with chronic heart failure and preserved left-ventricular ejection fraction: the CHARM-Preserved Trial",
-   "authors": "Yusuf",
-   "year": 2003,
-   "venue": "Lancet",
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1016/s0140-6736(03)14285-7",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[12]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": {
-    "merge_evidence": {
-     "doi": [
-      "10.1016/s0140-6736(03)14285-7"
-     ]
-    }
-   },
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[12]",
-     "source_type": "crossref_reference"
-    },
-    {
-     "file": "crossref_work_10_1056_nejmoa1908655.json",
-     "pointer": "message.reference[4]",
-     "source_type": "crossref_reference"
-    },
-    {
-     "file": "crossref_work_10_1093_eurheartj_ehab798.json",
-     "pointer": "message.reference[4]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 crossref 给出）",
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "abstract"
-   ]
-  },
-  {
-   "rank": 19,
-   "doi": null,
-   "pmid": null,
-   "title": "Efficacy of empagliflozin in heart failure with preserved ejection fraction according to the presence of echocardiographic features of diastolic dysfunction in the EMPEROR-Preserved trial.",
-   "authors": "Stewart Coats AJ; Butler J; Zimmet H et al.",
-   "year": 2026,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "forward",
-      "relation": "Efficacy of empagliflozin in heart failure with preserved ej 引用 10.1056/nejmoa2107038",
-      "evidence": [
-       {
-        "file": "europepmc_citations_MED_34449189.json",
-        "pointer": "citationList.citation[9]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "题录记录",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "trial secondary analysis",
-   "design_basis": "title: \"according to\"",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": []
-   },
-   "sources": [
-    {
-     "file": "europepmc_citations_MED_34449189.json",
-     "pointer": "citationList.citation[9]",
-     "source_type": "europepmc"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [],
-   "library": "new",
-   "missing": [
-    "doi",
-    "venue",
-    "abstract"
-   ]
-  },
-  {
-   "rank": 20,
-   "doi": "10.1016/s0140-6736(20)30748-0",
-   "pmid": null,
-   "title": "10.1016/s0140-6736(20)30748-0",
-   "authors": "",
-   "year": null,
-   "venue": null,
-   "type": null,
-   "trace": {
-    "seed": false,
-    "hop": 1,
-    "reached_by": [
-     {
-      "from": "10.1056/nejmoa2107038",
-      "direction": "backward",
-      "relation": "10.1056/nejmoa2107038 引用 10.1016/s0140-6736(20)30748-0",
-      "evidence": [
-       {
-        "file": "crossref_work_10_1056_NEJMoa2107038.json",
-        "pointer": "message.reference[0]"
-       }
-      ]
-     }
-    ],
-    "linked_visited": 1
-   },
-   "metadata_from": "仅参考文献条目（未经登记机构核对）",
-   "identity": null,
-   "score": null,
-   "score_parts": null,
-   "decision": "unjudged",
-   "design": "unclassified",
-   "design_basis": "no publication type or design words",
-   "judgment_notes": null,
-   "relevance": {
-    "matched": {},
-    "where": [],
-    "reason": null,
-    "via_citation": [
-     "backward（种子引用的） 10.1056/nejmoa2107038"
-    ]
-   },
-   "sources": [
-    {
-     "file": "crossref_work_10_1056_NEJMoa2107038.json",
-     "pointer": "message.reference[0]",
-     "source_type": "crossref_reference"
-    }
-   ],
-   "conflicts": [],
-   "versions": null,
-   "notes": [
-    "参考文献条目（DOI 由 publisher 给出）"
-   ],
-   "library": "new",
-   "missing": [
-    "authors",
-    "year",
-    "venue",
-    "abstract"
-   ]
   }
  ],
  "identity_merges": {

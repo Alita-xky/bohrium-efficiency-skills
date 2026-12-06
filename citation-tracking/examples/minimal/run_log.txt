@@ -14,8 +14,9 @@
   注意：europepmc_citations_MED_34449189.json: EuropePMC 被引共 3915 条，文件里只有 15 条
   注意：europepmc_record_DELIVER.json: EuropePMC 共 1 条命中，文件里只有 1 条
 合同字段：['seed', 'expanded_set', 'edges', 'related_work', 'paths', 'identity_merges', 'status', 'uncertainty']
-标题高频词：heart(39), failure(39), ejection(32), fraction(32), preserved(21), empagliflozin(10), reduced(8), trial(8), outcomes(7), emperor(7), diabetes(6), left(5), inhibitors(5), mortality(5), inhibition(4), ventricular(4), analysis(4), sglt2(4), sodium(4), chronic(4), morbidity(4), spironolactone(4), dapagliflozin(3), cardiovascular(3), across(3), spectrum(3), clinical(3), cardiometabolic(3), cardiac(3), hf(3)
+标题高频词：heart(39), failure(39), fraction(32), ejection(32), preserved(21), empagliflozin(10), reduced(8), trial(8), outcomes(7), emperor(7), diabetes(6), left(5), inhibitors(5), mortality(5), inhibition(4), ventricular(4), sglt2(4), analysis(4), sodium(4), chronic(4), morbidity(4), spironolactone(4), dapagliflozin(3), cardiovascular(3), spectrum(3), across(3), clinical(3), cardiometabolic(3), cardiac(3), hf(3)
 已写出中间结果 examples/minimal/example_output/result.json（status=partial）。路径已记下：之后的命令只需同一个 --work。下一步：写 plan.json 后 search。
+══ 1/5 多层追踪
 种子 ['10.1056/nejmoa2107038']；方向 both，最多 2 层，每层保留 40
   第 1 层：连到 32 篇新文献，保留 32（向后 16、向前 16），剪掉 0
   第 2 层：连到 40 篇新文献，保留 40（向后 40、向前 1），剪掉 0
@@ -45,7 +46,9 @@
   [1] W79 Multi-omics analyses of HFpEF progression and regression reveals multi-organ-spe ← forward 自 W3（europepmc_citations_MED_34449189.json citationList.citation[2]）
   [1] W8 10.1016/s0140-6736(18)32590-x ← backward 自 W3（crossref_work_10_1056_NEJMoa2107038.json message.reference[4]）
   [1] W80 Redefining heart failure with a reduced ejection fraction ← backward 自 W3（crossref_work_10_1056_NEJMoa2107038.json message.reference[14]）
-不直接引用、也不被种子引用，但与种子有关联的文献 10 篇（共被引 = 被同一批文献一起引用；耦合 = 共享参考文献）：
+
+══ 2/5 关联文献
+不直接引用、也不被种子引用，但与种子有关联的文献 15 篇（共被引 = 被同一批文献一起引用；耦合 = 共享参考文献）：
   W52 Association of SGLT2 inhibitors with cardiovascular and kidney outcomes in patie | co_citation 1 篇（强度 0.25）
   W54 Biomarker profiles in heart failure patients with preserved and reduced ejection | co_citation 1 篇（强度 0.25）
   W58 Characterizing heart failure with preserved and reduced ejection fraction: an im | co_citation 1 篇（强度 0.25）
@@ -56,72 +59,70 @@
   W69 Empagliflozin and health-related quality of life outcomes in patients with heart | co_citation 1 篇（强度 0.25）
   W72 Heart failure and a preserved ejection fraction: a side-by-side examination of t | co_citation 1 篇（强度 0.25）
   W77 Interactions between left ventricular ejection fraction, sex and effect of neuro | co_citation 1 篇（强度 0.25）
+  W83 Routinely reported ejection fraction and mortality in clinical practice: where d | co_citation 1 篇（强度 0.25）
+  W84 Sacubitril/valsartan across the spectrum of ejection fraction in heart failure | co_citation 1 篇（强度 0.25）
+  W86 Sex differences in outcomes and responses to spironolactone in heart failure wit | co_citation 1 篇（强度 0.25）
+  W87 Sotagliflozin in patients with diabetes and chronic kidney disease | co_citation 1 篇（强度 0.25）
+  W91 The effect of spironolactone on morbidity and mortality in patients with severe  | co_citation 1 篇（强度 0.25）
+
+══ 3/5 网络角色
 奠基（本地网络里被引最多、早于种子）：W73 Heart failure with mid-range ejection fraction in （2018，网络内被引 3，中介 0.0）；W76 Influence of ejection fraction on outcomes and eff（2016，网络内被引 3，中介 0.0）；W89 Spironolactone for heart failure with preserved ej（2014，网络内被引 3，中介 0.0）；W51 Angiotensin-neprilysin inhibition versus enalapril（2014，网络内被引 3，中介 0.0024）；W65 Effects of candesartan in patients with chronic he（2003，网络内被引 3，中介 0.0）；W88 Sotagliflozin in patients with diabetes and recent（2021，网络内被引 2，中介 0.0）
 桥接（连接不同部分）：W6 Effect of empagliflozin in patients with heart fai（2022，网络内被引 0，中介 0.4475）；W5 Angiotensin–Neprilysin Inhibition in Heart Failure（2019，网络内被引 2，中介 0.3877）；W2 Cardiovascular and Renal Outcomes with Empaglifloz（2020，网络内被引 2，中介 0.1656）；W1 Dapagliflozin in Patients with Heart Failure and R（2019，网络内被引 2，中介 0.0271）；W8 10.1016/s0140-6736(18)32590-x（None，网络内被引 3，中介 0.0027）；W51 Angiotensin-neprilysin inhibition versus enalapril（2014，网络内被引 3，中介 0.0024）
-近期（最近两年、引用网络内文献）：W82 Restoring myocardial sodium-calcium homeostasis: A（2027，网络内被引 0，中介 0.0）；W81 Relaxin-2 reverses diastolic dysfunction and suppr（2026，网络内被引 0，中介 0.0）；W75 Impact of cardiometabolic and renal phenotypes on （2026，网络内被引 0，中介 0.0）；W92 Time to Storm the Next CASTLE: Can Atrial Fibrilla（2026，网络内被引 0，中介 0.0）；W61 Comprehensive cardiac, vascular and pulmonary char（2026，网络内被引 0，中介 0.0）；W57 Changes in left atrial reservoir function and thei（2026，网络内被引 0，中介 0.0）
+近期（最近两年、引用网络内文献）：W82 Restoring myocardial sodium-calcium homeostasis: A（2027，网络内被引 0，中介 0.0）；W92 Time to Storm the Next CASTLE: Can Atrial Fibrilla（2026，网络内被引 0，中介 0.0）；W85 Serum sodium and chloride interplay and the effect（2026，网络内被引 0，中介 0.0）；W81 Relaxin-2 reverses diastolic dysfunction and suppr（2026，网络内被引 0，中介 0.0）；W75 Impact of cardiometabolic and renal phenotypes on （2026，网络内被引 0，中介 0.0）；W56 Changes in Left Ventricular Volumes and Function A（2026，网络内被引 0，中介 0.0）
 网络 {'nodes': 73, 'edges': 95}；图：examples/minimal/example_output/network.svg（没有 SVG→PNG 转换工具，只出 SVG 和 Mermaid）
-indirect，2 跳：
+
+══ 4/5 证据路径（种子 → 最强关联 / 最远层的文献）
+Empagliflozin in Heart Failure with a Pr ⇢ Association of SGLT2 inhibitors with car：indirect，2 跳
    Empagliflozin in Heart Failure with a Preserved Ej → Effect of empagliflozin in patients with heart fai：后者 引用 前者（forward；crossref_work_10_1093_eurheartj_ehab798.json message.reference[19]；1 个文件印证）
-   Effect of empagliflozin in patients with heart fai → Dapagliflozin in Patients with Heart Failure and R：前者 引用 后者（backward；crossref_work_10_1093_eurheartj_ehab798.json message.reference[15]；1 个文件印证）
-indirect，2 跳：
-   Empagliflozin in Heart Failure with a Preserved Ej → 10.1016/s0140-6736(18)32590-x：前者 引用 后者（backward；crossref_work_10_1056_NEJMoa2107038.json message.reference[4]；1 个文件印证）
-   10.1016/s0140-6736(18)32590-x → Dapagliflozin in Patients with Heart Failure and R：后者 引用 前者（forward；crossref_work_10_1056_nejmoa1911303.json message.reference[10]；1 个文件印证）
-indirect，2 跳：
+   Effect of empagliflozin in patients with heart fai → Association of SGLT2 inhibitors with cardiovascula：前者 引用 后者（backward；crossref_work_10_1093_eurheartj_ehab798.json message.reference[14]；1 个文件印证）
+Empagliflozin in Heart Failure with a Pr ⇢ Biomarker profiles in heart failure pati：indirect，2 跳
+   Empagliflozin in Heart Failure with a Preserved Ej → Effect of empagliflozin in patients with heart fai：后者 引用 前者（forward；crossref_work_10_1093_eurheartj_ehab798.json message.reference[19]；1 个文件印证）
+   Effect of empagliflozin in patients with heart fai → Biomarker profiles in heart failure patients with ：前者 引用 后者（backward；crossref_work_10_1093_eurheartj_ehab798.json message.reference[0]；1 个文件印证）
+Empagliflozin in Heart Failure with a Pr ⇢ Characterizing heart failure with preser：indirect，2 跳
+   Empagliflozin in Heart Failure with a Preserved Ej → Effect of empagliflozin in patients with heart fai：后者 引用 前者（forward；crossref_work_10_1093_eurheartj_ehab798.json message.reference[19]；1 个文件印证）
+   Effect of empagliflozin in patients with heart fai → Characterizing heart failure with preserved and re：前者 引用 后者（backward；crossref_work_10_1093_eurheartj_ehab798.json message.reference[1]；1 个文件印证）
+Empagliflozin in Heart Failure with a Pr ⇢ Dapagliflozin in Patients with Heart Fai：indirect，2 跳（另有 2 条同长路径）
    Empagliflozin in Heart Failure with a Preserved Ej → Cardiovascular and Renal Outcomes with Empaglifloz：前者 引用 后者（backward；crossref_work_10_1056_NEJMoa2107038.json message.reference[10]；1 个文件印证）
    Cardiovascular and Renal Outcomes with Empaglifloz → Dapagliflozin in Patients with Heart Failure and R：前者 引用 后者（backward；crossref_work_10_1056_nejmoa2022190.json message.reference[3]；1 个文件印证）
-待判断候选 72 篇（显示 1–6）。判断写进 judgments.json：wid、decision(include|exclude|uncertain)、reason，可选 priority 0–3、design（覆盖自动标注）
+Empagliflozin in Heart Failure with a Pr ⇢ Angiotensin-neprilysin inhibition versus：indirect，2 跳（另有 1 条同长路径）
+   Empagliflozin in Heart Failure with a Preserved Ej → Angiotensin–Neprilysin Inhibition in Heart Failure：前者 引用 后者（backward；crossref_work_10_1056_NEJMoa2107038.json message.reference[3]；1 个文件印证）
+   Angiotensin–Neprilysin Inhibition in Heart Failure → Angiotensin-neprilysin inhibition versus enalapril：前者 引用 前者1（backward；crossref_work_10_1056_nejmoa1908655.json message.reference[8]；1 个文件印证）
 
-1. W2 | 2020 | New England Journal of Medicine | 设计:unclassified（no publication type or design words） | 被引 4845 | 分 - | doi:10.1056/nejmoa2022190 | 参考文献条目（DOI 由 crossref 给出）; 参考文献条目（DOI 由 publisher 给出）
-   Cardiovascular and Renal Outcomes with Empagliflozin in Heart Failure
-   追踪：第 1 层，backward（被引用于 10.1056/nejmoa2107038），crossref_work_10_1056_NEJMoa2107038.json message.reference[10]；连到已访问文献 1 篇
-   摘要：（来源里没有摘要）
-
-2. W5 | 2019 | New England Journal of Medicine | 设计:unclassified（no publication type or design words） | 被引 2289 | 分 - | doi:10.1056/nejmoa1908655 | 参考文献条目（DOI 由 crossref 给出）; 参考文献条目（DOI 由 publisher 给出）
-   Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction
-   追踪：第 1 层，backward（被引用于 10.1056/nejmoa2107038），crossref_work_10_1056_NEJMoa2107038.json message.reference[3]；连到已访问文献 1 篇
-   摘要：（来源里没有摘要）
-
-3. W6 | 2022 | European Heart Journal | 设计:meta-analysis?（abstract only: "pooled analys" (weak)） | 被引 246 | 分 - | doi:10.1093/eurheartj/ehab798
-   Effect of empagliflozin in patients with heart failure across the spectrum of left ventricular ejection fraction
-   追踪：第 1 层，forward（引用 10.1056/nejmoa2107038），crossref_work_10_1093_eurheartj_ehab798.json message.reference[19]；连到已访问文献 1 篇
-   摘要：Abstract Aims No therapy has shown to reduce the risk of hospitalization for heart failure across the entire range of ej
-
-4. W10 | None | - | 设计:unclassified（no publication type or design words） | 被引 0 | 分 - | doi:10.1161/circulationaha.119.040130 | 参考文献条目（DOI 由 publisher 给出）
-   10.1161/circulationaha.119.040130
-   追踪：第 1 层，backward（被引用于 10.1056/nejmoa2107038），crossref_work_10_1056_NEJMoa2107038.json message.reference[6]；连到已访问文献 1 篇
-   元数据：只来自参考文献条目（未经登记机构核对）
-   摘要：（来源里没有摘要）
-
-5. W11 | None | - | 设计:unclassified（no publication type or design words） | 被引 0 | 分 - | doi:10.1002/ejhf.2065 | 参考文献条目（DOI 由 publisher 给出）
-   10.1002/ejhf.2065
-   追踪：第 1 层，backward（被引用于 10.1056/nejmoa2107038），crossref_work_10_1056_NEJMoa2107038.json message.reference[9]；连到已访问文献 1 篇
-   元数据：只来自参考文献条目（未经登记机构核对）
-   摘要：（来源里没有摘要）
-
-6. W12 | None | - | 设计:unclassified（no publication type or design words） | 被引 0 | 分 - | doi:10.1161/circulationaha.119.040057 | 参考文献条目（DOI 由 publisher 给出）
-   10.1161/circulationaha.119.040057
-   追踪：第 1 层，backward（被引用于 10.1056/nejmoa2107038），crossref_work_10_1056_NEJMoa2107038.json message.reference[11]；连到已访问文献 1 篇
-   元数据：只来自参考文献条目（未经登记机构核对）
-   摘要：（来源里没有摘要）
-result.json：status=complete，结果 20 篇（纳入 4，存疑 0，排除 0，拒收 0）；合同字段 {'seed': '= expansion', 'expanded_set': '= results', 'edges': 'same name', 'related_work': 'same name', 'paths': 'same name', 'identity_merges': '= identity', 'status': 'same name', 'uncertainty': 'same name'}
+══ 5/5 候选清单（关系：出处 = 种子引用的；后续 = 引用种子的，附“使用/改进/综合/质疑”线索；平行 = 共被引/耦合；第 N 层 = 间接）
+待判断候选 72 篇（显示 1–30）。判断写进 judgments.json：wid、decision(include|exclude|uncertain)、reason，可选 priority 0–3、design（覆盖自动标注）
+  1. W2 | 出处 | 2020 | unclassified | 被引4845 | Cardiovascular and Renal Outcomes with Empagliflozin in Heart Failure
+  2. W5 | 出处 | 2019 | unclassified | 被引2289 | Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction
+  3. W6 | 后续:综合（荟萃/综述） | 2022 | meta-analysis? | 被引246 | Effect of empagliflozin in patients with heart failure across the spectrum of left ventric
+  4. W10 | 出处 | ? | unclassified | 被引0 | 10.1161/circulationaha.119.040130 | 仅参考文献条目
+  5. W11 | 出处 | ? | unclassified | 被引0 | 10.1002/ejhf.2065 | 仅参考文献条目
+  6. W12 | 出处 | ? | unclassified | 被引0 | 10.1161/circulationaha.119.040057 | 仅参考文献条目
+  7. W13 | 出处 | ? | unclassified | 被引0 | 10.1016/j.ijcard.2017.03.032 | 仅参考文献条目
+  8. W53 | 后续:使用/应用 | 2026 | unclassified | 被引0 | Bexagliflozin: pharmacological profile and clinical applications of a sodium-glucose cotra
+  9. W55 | 后续:一般引用/讨论 | 2026 | unclassified | 被引0 | Cardiometabolic benefits of glucagon-like peptide-1 receptor agonists and dual agonists: f
+ 10. W56 | 后续:使用/应用 | 2026 | observational | 被引0 | Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotran
+ 11. W57 | 后续:一般引用/讨论 | 2026 | unclassified | 被引0 | Changes in left atrial reservoir function and their association with exercise capacity aft
+ 12. W60 | 后续:使用/应用 | 2026 | observational | 被引0 | Comparison of Euglycemic Ketoacidosis Associated With SGLT2 Inhibitors in Patients With an
+ 13. W61 | 后续:一般引用/讨论 | 2026 | unclassified | 被引0 | Comprehensive cardiac, vascular and pulmonary characterization of a cardiometabolic model 
+ 14. W62 | 后续:一般引用/讨论 | 2026 | unclassified | 被引0 | Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors 
+ 15. W63 | 后续:使用/应用 | 2026 | unclassified | 被引0 | EMAIL-HF: Can Digital Strategies Shorten the Path from Scientific Evidence to Clinical Pra
+ 16. W65 | 出处 | 2003 | unclassified | 被引0 | Effects of candesartan in patients with chronic heart failure and preserved left-ventricul | 仅参考文献条目
+ 17. W68 | 后续:一般引用/讨论 | 2026 | trial secondary analysis | 被引0 | Efficacy of empagliflozin in heart failure with preserved ejection fraction according to t
+ 18. W7 | 出处 | ? | unclassified | 被引0 | 10.1016/s0140-6736(20)30748-0 | 仅参考文献条目
+ 19. W71 | 出处 | 2019 | unclassified | 被引0 | Evaluation of the effects of sodium–glucose co-transporter 2 inhibition with empagliflozin | 仅参考文献条目
+ 20. W73 | 出处 | 2018 | unclassified | 被引0 | Heart failure with mid-range ejection fraction in CHARM: characteristics, outcomes and eff | 仅参考文献条目
+ 21. W75 | 后续:使用/应用 | 2026 | observational | 被引0 | Impact of cardiometabolic and renal phenotypes on the prevalence of type 2 diabetes in the
+ 22. W76 | 出处 | 2016 | unclassified | 被引0 | Influence of ejection fraction on outcomes and efficacy of spironolactone in patients with | 仅参考文献条目
+ 23. W79 | 后续:一般引用/讨论 | 2026 | unclassified | 被引0 | Multi-omics analyses of HFpEF progression and regression reveals multi-organ-specific meta
+ 24. W8 | 出处 | ? | unclassified | 被引0 | 10.1016/s0140-6736(18)32590-x | 仅参考文献条目
+ 25. W80 | 出处 | 2019 | unclassified | 被引0 | Redefining heart failure with a reduced ejection fraction | 仅参考文献条目
+ 26. W81 | 后续:一般引用/讨论 | 2026 | preclinical | 被引0 | Relaxin-2 reverses diastolic dysfunction and suppresses sustained arrhythmias in a rat mod
+ 27. W82 | 后续:一般引用/讨论 | 2027 | unclassified | 被引0 | Restoring myocardial sodium-calcium homeostasis: A central mechanism of empagliflozin in h
+ 28. W85 | 后续:综合（荟萃/综述） | 2026 | meta-analysis | 被引0 | Serum sodium and chloride interplay and the effect of empagliflozin in heart failure: an E
+ 29. W88 | 出处 | 2021 | unclassified | 被引0 | Sotagliflozin in patients with diabetes and recent worsening heart failure | 仅参考文献条目
+ 30. W89 | 出处 | 2014 | unclassified | 被引0 | Spironolactone for heart failure with preserved ejection fraction | 仅参考文献条目
+result.json：status=complete，结果 4 篇（纳入 4，存疑 0，排除 0，拒收 0）；合同字段 {'seed': '= expansion', 'expanded_set': '= results', 'edges': 'same name', 'related_work': 'same name', 'paths': 'same name', 'identity_merges': '= identity', 'status': 'same name', 'uncertainty': 'same name'}
    1. [include|randomized controlled trial|new] Cardiovascular and Renal Outcomes with Empagliflozin in Heart Failure (2020) doi:10.1056/nejmoa2022190
    2. [include|randomized controlled trial|new] Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction (2019) doi:10.1056/nejmoa1911303
    3. [include|randomized controlled trial|new] Angiotensin–Neprilysin Inhibition in Heart Failure with Preserved Ejection Fraction (2019) doi:10.1056/nejmoa1908655
    4. [include|meta-analysis?|new] Effect of empagliflozin in patients with heart failure across the spectrum of left ventric (2022) doi:10.1093/eurheartj/ehab798
-   5. [unjudged|unclassified|already_imported] Empagliflozin in Heart Failure with a Preserved Ejection Fraction (2021) doi:10.1056/nejmoa2107038
-   6. [unjudged|unclassified|new] 10.1161/circulationaha.119.040130 (None) doi:10.1161/circulationaha.119.040130
-   7. [unjudged|unclassified|new] 10.1002/ejhf.2065 (None) doi:10.1002/ejhf.2065
-   8. [unjudged|unclassified|new] 10.1161/circulationaha.119.040057 (None) doi:10.1161/circulationaha.119.040057
-   9. [unjudged|unclassified|new] 10.1016/j.ijcard.2017.03.032 (None) doi:10.1016/j.ijcard.2017.03.032
-  10. [unjudged|unclassified|new] Bexagliflozin: pharmacological profile and clinical applications of a sodium-glucose cotra (2026) doi:None
-  11. [unjudged|unclassified|new] Cardiometabolic benefits of glucagon-like peptide-1 receptor agonists and dual agonists: f (2026) doi:None
-  12. [unjudged|observational|new] Changes in Left Ventricular Volumes and Function After Initiation of Sodium-Glucose Cotran (2026) doi:None
-  13. [unjudged|unclassified|new] Changes in left atrial reservoir function and their association with exercise capacity aft (2026) doi:None
-  14. [unjudged|observational|new] Comparison of Euglycemic Ketoacidosis Associated With SGLT2 Inhibitors in Patients With an (2026) doi:None
-  15. [unjudged|unclassified|new] Comprehensive cardiac, vascular and pulmonary characterization of a cardiometabolic model  (2026) doi:None
-  16. [unjudged|unclassified|new] Direct cardiac or systemic? Reexamining the cardiovascular mechanisms of SGLT2 inhibitors  (2026) doi:None
-  17. [unjudged|unclassified|new] EMAIL-HF: Can Digital Strategies Shorten the Path from Scientific Evidence to Clinical Pra (2026) doi:None
-  18. [unjudged|unclassified|new] Effects of candesartan in patients with chronic heart failure and preserved left-ventricul (2003) doi:10.1016/s0140-6736(03)14285-7
-  19. [unjudged|trial secondary analysis|new] Efficacy of empagliflozin in heart failure with preserved ejection fraction according to t (2026) doi:None
-  20. [unjudged|unclassified|new] 10.1016/s0140-6736(20)30748-0 (None) doi:10.1016/s0140-6736(20)30748-0
 自查：通过

@@ -10,32 +10,42 @@ API replies saved on 2026-12-05: Crossref `/works/{doi}` with reference lists fo
 the seeds cite (1,886 reference entries in all), EuropePMC citation lists of both seeds (60 of 3,915 and 60 of
 2,340), searches, a DELIVER EuropePMC record, a 3-entry RIS library.
 
-| | without Skill | with Skill |
-|---|---|---|
-| wall time / turns | 238 s / 20 | 183 s / 30 |
-| cost (Haiku) | $0.18 | $0.21 |
-| key papers present (EMPEROR-Reduced, DELIVER, DAPA-HF, PARAGON-HF, 2022 guideline) | 5 / 5 | 5 / 5 |
-| papers in the delivered set | 16 | 45 (131 judged: 39 included, 6 uncertain) |
-| set entries with hop and a file + position for the edge | 16 / 16 | 45 / 45 |
-| expansion recorded per level (reached / kept / pruned, stop reason) | no | level 1: 79 / 79 / 0; level 2: 1,420 / 40 / 1,380; stop: depth limit |
-| edge table | 169 edges inside the JSON | `edges.csv`, 2,006 attestations (1,824 between papers in the sources) |
-| related work | DAPA-HF, argued from a 2-hop path and co-citation in prose | ranked by Salton strength with the shared citing papers listed (DAPA-HF 0.83) |
-| network roles + drawing | no | foundational / bridge / recent with metrics; `network.svg`, Mermaid |
-| identity merges | seed record ↔ library entry (upper-case DOI) | 60 merged papers with the keys that merged them |
-| contract fields / `case_id` | 8 / 8, yes | 8 / 8, yes |
+| | without Skill | with Skill v1.0 | with Skill v1.1 |
+|---|---|---|---|
+| wall time / turns | 236 s / 20 | 180 s / 30 | **99 s / 19** |
+| cost (Haiku) | $0.18 | $0.21 | **$0.03** |
+| key papers present (EMPEROR-Reduced, DELIVER, DAPA-HF, PARAGON-HF, 2022 guideline) | 5 / 5 | 5 / 5 | 5 / 5 |
+| papers in the delivered set | 16 | 45 (39 included, 6 uncertain; unjudged ones could pad the list) | 22 (20 included, 2 uncertain; only judged papers) |
+| set grouped by relation to the seed | no | no | sources 8 · follow-ups 6 · parallel 6 · search-only 2 |
+| entries with the edge (or related signal) and its file + position | 16 / 16 | 45 / 45 | 20 / 22 (2 search-only, labelled) |
+| expansion recorded per level, stop reason | no | yes | yes |
+| edge table | 169 edges inside the JSON | `edges.csv`, 2,006 attestations | `edges.csv` |
+| related work | DAPA-HF argued in prose | Salton strength + shared papers | same |
+| how follow-ups treat the seed (use / extend / synthesise / question) | no | no | yes, with the cue and its basis |
+| network roles in `result.json` | no | lost (key collision, fixed) | foundational / bridge / recent |
+| evidence paths | 1 in prose | 1 | 4 (automatic, seed → strongest related / farthest) |
 
-Reading: the base agent did a careful small job — every one of its 16 papers has an edge with a position. The
+Reading (v1.0): the base agent did a careful small job — every one of its 16 papers has an edge with a position. The
 Skill run covered three times as many papers with the same per-paper evidence, recorded how the expansion
 was pruned and why it stopped, delivered a reusable edge table and a network drawing, and quantified the
 related-work signal instead of arguing it, in less wall time (more, cheaper tool turns).
 
-**Found by the side-by-side run and fixed**: the result had two keys named `network` (citation-network roles
+**v1.0 → v1.1** (after the platform score 70.7): one `trace` call replaces hop / related / network / path / review
+(turns 30 → 19, time 180 → 99 s, cost $0.21 → $0.03); the final list keeps only judged papers and is grouped by
+relation to the seed with a ready reference line each; follow-ups carry a use / extend / synthesise / question cue;
+seeds may be given by PMID, PMCID, arXiv id, OpenAlex id or title; more source shapes give edges (node-link graphs,
+any citing/cited column names, publisher `citation_reference`, OpenAlex `referenced_works`, Semantic Scholar
+reference/citation lists with intents and contexts); retitled versions and supplements are linked. Tests caught
+and fixed: CSV tables crashed `start` (also in the companion literature-search Skill); a Semantic Scholar id got a
+double prefix; "B. Kim" gave the wrong family name.
+
+**Found by the v1.0 side-by-side run and fixed**: the result had two keys named `network` (citation-network roles
 and "was the internet used"); the second overwrote the first, so the roles the agent computed did not reach
 `result.json`. The internet field is now `network_access`; `test_cite.py` checks that the roles survive.
 
 ## Deterministic tests (`python3 -m unittest scripts/test_cite.py`)
 
-11 tests: the example end to end (level 1 keeps all 16 references of the seed, DAPA-HF reached at level 2 with
+16 tests (v1.1 added: node-link graph with a reversed `cited_by` edge, `src,dst` table, publisher `citation_reference`, OpenAlex and Semantic Scholar edges with intents, seed found by title and by PMID, judged-only grouped final list with a follow-up cue, a retitled preprint linked to its journal version). The v1.0 set: the example end to end (level 1 keeps all 16 references of the seed, DAPA-HF reached at level 2 with
 the edge position, a 2-hop indirect path with direction and evidence per hop, `edges.csv` rows all carry file
 and position, every contract field present and `expanded_set` mapped to the results, a made-up DOI rejected,
 network roles present in the result, `network.svg` and `network_mermaid.md` written); identity (preprint and journal version
