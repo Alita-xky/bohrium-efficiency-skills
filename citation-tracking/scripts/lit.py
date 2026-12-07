@@ -717,7 +717,9 @@ def dedup(recs, library_files=()):
                     kind = 'preprint' if o.get('is_preprint') else 'conference' if re.search(r'proceed|conference', ' '.join(o.get('types_all') or []), re.I) else 'journal/other'
                     w.setdefault('versions', []).append(o['doi'] or o['wid'] if o.get('wid') else o['doi'])
                     w.setdefault('version_evidence', []).append({'other': o['doi'], 'kind_of_other': kind, 'same_core_title': t[:80], 'first_author': fo or '?', 'years': [w['year'], o['year']]})
-                else:
+                elif norm_title(strip_tags(w['title'] or '')) == norm_title(strip_tags(o['title'] or '')):
+                    # only the whole title counts here: a shared main title ("Heart failure with preserved ejection
+                    # fraction: ...") with different subtitles is just a common topic, not a name clash
                     w.setdefault('same_title_different_work', []).append({'other': o['doi'], 'first_authors': [fa, fo], 'years': [w['year'], o['year']]})
     # same work under a changed title (preprint retitled on publication): same first author, years within 2,
     # titles sharing most of their words, different DOIs; and supplements / extended versions of a paper
@@ -1184,6 +1186,118 @@ def edges_in_set(st, W, results, cap=300):
     return out[:cap]
 
 
+REF_KINDS = ('crossref_reference', 'html_reference', 'pdf_doi')
+# written result.json: case_id, status, the case's own contract fields (case order), contract_map, summary, then these
+FILE_ORDER = ('status_notes', 'uncertainty', 'question', 'expansion', 'citation_tracking', 'by_relation', 'related_work', 'paths', 'network',
+              'edges', 'identity', 'screening', 'library_diff', 'data_quality', 'plan', 'search_log', 'term_hits', 'sources_used',
+              'network_access', 'change_records', 'generated')
+
+
+def real_merge(w):
+    """an identity merge worth showing: records from two databases (Crossref / EuropePMC / library ...), a DOI-less
+    record attached to a work that has a DOI, or conflicting fields. The same paper repeated in several lists of one
+    kind (one DOI in many reference lists, one title in two EuropePMC citing lists) is only counted."""
+    ev = w.get('merge_evidence') or {}
+    dbs = [k for k in (w.get('kinds') or {}) if k not in REF_KINDS]
+    return bool(ev) and bool(w.get('conflicts') or len(dbs) >= 2 or (w.get('doi') and 'doi' not in ev))
+
+
+def slim_paper(r):
+    """one delivered paper as written to result.json: how it is tied to the seed and where that was read, without the
+    scoring internals; the full list of source positions stays in evidence.csv"""
+    rel = r.get('relevance') or {}
+    x = {k: r[k] for k in ('rank', 'relation', 'citation', 'doi', 'pmid', 'title', 'authors', 'year', 'venue', 'type', 'decision') if r.get(k) not in (None, '', [])}
+    if rel.get('reason'):
+        x['reason'] = rel['reason']
+    t = {k: v for k, v in (r.get('trace') or {}).items() if k != 'relation'}
+    if t.get('reached_by'):
+        t['reached_by'] = [{**v, 'evidence': (v.get('evidence') or [])[:2]} for v in t['reached_by'][:3]]
+    x['trace'] = t
+    terms = sorted({h for hs in (rel.get('matched') or {}).values() for h in hs})
+    if terms:
+        x['matched_terms'] = terms[:10]
+    srcs = r.get('sources') or []
+    x['sources'] = [{'file': z['file'], 'pointer': z['pointer']} for z in srcs[:3]]
+    if len(srcs) > 3:
+        x['sources_total'] = f'{len(srcs)}（全部位置见 evidence.csv）'
+    idn = {k: v for k, v in (r.get('identity') or {}).items() if k != 'merge_evidence' or 'doi' not in v or 'pmid' in v or 'pmcid' in v}
+    if idn:
+        x['identity'] = idn
+    for k in ('conflicts', 'versions', 'notes', 'judgment_notes', 'missing'):
+        if r.get(k):
+            x[k] = r[k]
+    if r.get('design') and r['design'] != 'unclassified':
+        x['design'] = r['design']
+    if str(r.get('metadata_from') or '').startswith('仅'):
+        x['metadata_from'] = r['metadata_from']
+    x['library'] = r.get('library')
+    if r.get('score') is not None:
+        x['score'] = r['score']
+    return x
+
+
+def result_summary(res):
+    rs = res.get('results') or []
+    ex = res.get('expansion') or {}
+    ed = res.get('edges') if isinstance(res.get('edges'), dict) else {}
+    idn = res.get('identity') if isinstance(res.get('identity'), dict) else {}
+    return {'delivered': len(rs), 'by_relation': dict(Counter(r['relation'] for r in rs)),
+            'seeds': ex.get('seeds') or (res.get('citation_tracking') or {}).get('seeds'), 'depth': ex.get('depth'), 'direction': ex.get('direction'),
+            'stop_reason': ex.get('stop_reason'), 'judged': (res.get('screening') or {}).get('judged'),
+            'edges_between_delivered_papers': len(ed.get('in_delivered_set') or []), 'edges_read_in_sources': ed.get('total'),
+            'identity_merges_shown': len(idn.get('merged') or []), 'versions_linked': len(idn.get('versions') or []),
+            'other_files': ['result.md（按与种子的关系分组的可读清单）', 'evidence.csv（每篇文献的全部来源位置）', 'edges.csv（来源里读到的全部引用边）', 'network.svg / network_mermaid.md（引用网络）']}
+
+
+def file_layout(res, contract, filled):
+    """what result.json holds: the case's contract fields first with their content, each section written once
+    (a section a contract field already carries becomes a short pointer), papers in the slim form"""
+    out = {'case_id': res.get('case_id'), 'status': res.get('status')}
+    moved = {}
+    slim = lambda k, v: [slim_paper(r) for r in v] if k == 'results' and isinstance(v, list) else v
+    for key in contract:
+        if key in out:
+            continue
+        how = filled.get(key, '')
+        src = how[2:] if how.startswith('= ') else None
+        if src and src in moved:
+            out[key] = f'同 {moved[src]}（同一份内容只写一次）'
+            continue
+        if src:
+            moved[src] = key
+        out[key] = slim(src or key, res.get(key))
+    out['contract_map'] = filled
+    out['summary'] = result_summary(res)
+    for k in FILE_ORDER + tuple(k for k in res if k not in FILE_ORDER):
+        if k in out or k not in res:
+            continue
+        if k == 'results' and k in moved and isinstance(res[k], list):
+            # a short index under the usual name, so `for r in result['results']` still works; full records in the contract field
+            out[k] = [{'rank': r.get('rank'), 'relation': r.get('relation'), 'doi': r.get('doi'), 'title': (r.get('title') or '')[:120],
+                       'decision': r.get('decision'), 'full_record': f'{moved[k]}[{i}]'} for i, r in enumerate(res[k])]
+            continue
+        out[k] = f'见 {moved[k]}（同一份内容只写一次）' if k in moved else slim(k, res[k])
+    return out
+
+
+def unpack(res):
+    """a written result.json with every section back under its own name (pointers like '见 expanded_set' resolved)"""
+    out = dict(res)
+    for k, v in res.items():
+        if isinstance(v, str) and v.startswith('见 ') and '（同一份内容只写一次）' in v:
+            out[k] = res.get(v[2:].split('（')[0])
+    full = next((k for k, how in (res.get('contract_map') or {}).items() if how == '= results' and isinstance(res.get(k), list)), None)
+    if full:   # 'results' holds only the short index then
+        out['results'] = res[full]
+    return out
+
+
+def file_results(res):
+    """the delivered papers in a result.json as written (they may sit under the case's own field name)"""
+    rs = unpack(res).get('results')
+    return rs if isinstance(rs, list) else []
+
+
 def _build_result(st, case, out_dir, judgments=None, final=False):
     works = st.get('works', [])
     W = {w['wid']: w for w in works}
@@ -1348,7 +1462,11 @@ def _build_result(st, case, out_dir, judgments=None, final=False):
                      for role in ('foundational', 'bridge', 'recent')}, 'size': st.get('network')['size'], 'files': st.get('network_files')} if st.get('network') else None,
         'paths': [{'from': dlab(p['a']), 'to': dlab(p['b']), 'found': [{'length': q['length'], 'kind': q['kind'], 'hops': [{'from': dlab(h['from']), 'to': dlab(h['to']), 'relation': f'{dlab(h["relation"].split(" 引用 ")[0])} 引用 {dlab(h["relation"].split(" 引用 ")[1])}',
                     'direction': h['direction'], 'evidence': h['evidence'], 'attested_in': h['attested_in']} for h in q['hops']]} for q in p['found']] or '4 跳内没有引用路径'} for p in (st.get('cite_paths') or [])] or None,
-        'identity': {'merged': [{'doi': w['doi'], 'title': (w['title'] or w['label'])[:120], 'records': len(w['records']), 'evidence': w['merge_evidence'], 'sources': [f'{x["file"]} {x["pointer"]}' for x in w['sources']][:8]} for w in works if w.get('merge_evidence')][:60],
+        'identity': {'merged': [{'doi': w['doi'], 'title': (w['title'] or w['label'])[:120], 'records': len(w['records']), 'databases': {k2: v for k2, v in (w.get('kinds') or {}).items() if k2 not in REF_KINDS},
+                                 'evidence': w['merge_evidence'], 'conflicts': w['conflicts'] or None, 'sources': [f'{x["file"]} {x["pointer"]}' for x in w['sources']][:4]} for w in works if real_merge(w)][:40],
+                     'plain_repeats': {'works': sum(1 for w in works if w.get('merge_evidence') and not real_merge(w)),
+                                       'records': sum(len(w['records']) for w in works if w.get('merge_evidence') and not real_merge(w)),
+                                       'note': '同一篇在同一类列表里重复出现（同一 DOI 出现在几篇文献的参考文献表里，或同一题名同一年份出现在两个 EuropePMC 被引列表里）：直接合并，只计数，例子见 data_quality.duplicate_groups_example'},
                      'versions': [{'doi': w['doi'], 'title': (w['title'] or '')[:120], 'versions': w['version_evidence']} for w in works if w.get('version_evidence')][:30],
                      'same_title_different_work': [{'doi': w['doi'], 'title': (w['title'] or '')[:120], 'others': w['same_title_different_work']} for w in works if w.get('same_title_different_work')][:20],
                      'notices': [{'doi': w['doi'], 'title': w['title'][:120], 'kind': w['is_notice']} for w in works if w.get('is_notice')][:20],
@@ -1405,7 +1523,7 @@ def _build_result(st, case, out_dir, judgments=None, final=False):
     res['contract_map'] = filled
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / 'result.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
+    (out / 'result.json').write_text(json.dumps(file_layout(res, contract, filled), ensure_ascii=False, indent=1), encoding='utf-8')
     with open(out / 'evidence.csv', 'w', newline='', encoding='utf-8') as fh:
         wr = csv.writer(fh)
         wr.writerow(['rank', 'doi', 'title', 'year', 'decision', 'matched_terms', 'reason', 'source_file', 'source_pointer', 'library'])
@@ -1473,7 +1591,7 @@ def check(st, case, out_dir, materials):
     works = st.get('works', [])
     known = {w['doi'] for w in works if w['doi']} | {w['title'] for w in works}
     problems = []
-    for r in res.get('results', []):
+    for r in file_results(res):
         if (r.get('doi') and r['doi'] not in known) or (not r.get('doi') and r.get('title') not in known):
             problems.append(f'第 {r["rank"]} 条不在任何来源记录里：{r.get("doi") or r.get("title")}')
         if not r.get('sources'):
@@ -1487,7 +1605,7 @@ def check(st, case, out_dir, materials):
             problems.append(f'合同字段缺失：{key}')
     if res.get('case_id') != case.get('case_id'):
         problems.append('case_id 不一致')
-    dois = [r.get('doi') for r in res.get('results', []) if r.get('doi')]
+    dois = [r.get('doi') for r in file_results(res) if r.get('doi')]
     if len(dois) != len(set(dois)):
         problems.append('结果里有重复 DOI')
     return problems
@@ -1694,7 +1812,7 @@ def main(argv=None):
         except Exception as e:  # noqa: BLE001
             probs = [f'自查本身出错（{type(e).__name__}: {str(e)[:120]}），result.json 已写出']
         sc = res.get('screening') or {}
-        print(f'result.json：status={res.get("status")}，结果 {len(res.get("results") or [])} 篇（纳入 {sc.get("included")}，存疑 {sc.get("uncertain")}，排除 {len(sc.get("excluded") or [])}，拒收 {len(sc.get("rejected_not_in_sources") or [])}）；合同字段 {res.get("contract_map")}')
+        print(f'result.json：status={res.get("status")}，结果 {len(file_results(res))} 篇（纳入 {sc.get("included")}，存疑 {sc.get("uncertain")}，排除 {len(sc.get("excluded") or [])}，拒收 {len(sc.get("rejected_not_in_sources") or [])}）；合同字段 {res.get("contract_map")}')
         for r in res.get('results') or []:
             print(f'  {r.get("rank", 0):2d}. [{r.get("decision")}|{r.get("design")}|{r.get("library")}] {(r.get("title") or "")[:90]} ({r.get("year")}) doi:{r.get("doi")}')
         print('自查：' + ('通过' if not probs else '；'.join(probs)))

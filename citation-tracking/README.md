@@ -2,7 +2,7 @@
 
 **一句话**：从种子论文出发，在案例提供的书目数据里（Crossref 题录及其参考文献表、EuropePMC 被引/参考文献列表、检索返回、OpenAlex/S2、JATS XML、RIS/BibTeX、PDF 里的 DOI）向后、向前多层追踪，用共被引和文献耦合找出不直接相连的平行工作，给出网络里的奠基/桥接/近期节点和逐跳可回指的引用路径，合并同一工作的不同版本。**交付的每篇文献都说得清它怎样连到种子：第几层、哪个方向、哪条引用边、这条边在哪个文件的哪个位置。**
 
-版本 1.5（2026-12-07）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.6（2026-12-07）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 ## 目录
 
@@ -11,22 +11,10 @@
 | `SKILL.md` | Agent 读的流程：8 步，每步命令、判断要点、诚实状态说明 |
 | `scripts/lit.py` | 解析来源、身份合并、引用图、检索与打分、`hop`/`related`/`network`/`path`/`review`/`result`/`check` |
 | `scripts/citegraph.py` | 多层扩展（剪枝与停止判据）、共被引与文献耦合、网络角色（Brandes 中介中心度）、证据路径、SVG/Mermaid 画图 |
-| `scripts/test_cite.py` | 21 项测试（示例全流程、身份合并、关联信号、剪枝与停止、多种输入形态、接口错误返回、写结果出错时的保底、中文合同字段） |
+| `scripts/test_cite.py` | 22 项测试（示例全流程、身份合并、关联信号、剪枝与停止、多种输入形态、接口错误返回、写结果出错时的保底、中文合同字段、result.json 的字段顺序） |
 | `references/method.md` | 方法与规则：边的来源、去重键、版本合并、剪枝、关联强度、角色定义、路径排序、边表字段 |
 | `references/measured_gain.md` | 同一案例加载与不加载 Skill 的对照 |
 | `examples/minimal/` | 最小示例（真实接口返回裁剪而成，**示例，不是正式案例**）：`input/`、`judgments.example.json`、`run_log.txt`、`example_output/`（含 `network.svg`、`edges.csv`） |
-
-## 一个案例里常有几件事
-
-这类案例往往同时要求：从种子追踪引用、按检索式检索并排序、多轮迭代、与已导入的文献库比对、说明重复与元数据冲突。`SKILL.md` 第 2 步先判断任务要哪几件，再分别做：
-
-| 任务说 | 做什么 | 结果在 |
-|---|---|---|
-| 种子 / 引用 / 追踪 / 关联 / 路径 / 网络 | `trace` | `expansion`、`edges`、`related_work`、`paths`、`network`、`citation_tracking` |
-| 检索 / 检索式 / 排序 / top-k | `plan.json` → `search` → 判断 | `results`、`search_log`、`screening` |
-| 多轮 / 迭代 | `expand` 后加一轮，没有新增就停 | `search_log` |
-| 去重 / 版本 / 元数据冲突 | 读 `identity`、`data_quality`，不悄悄取舍 | `identity`、`data_quality` |
-| 增量 / 已导入 | 自动比对 | `library_diff` |
 
 ## 调用
 
@@ -49,7 +37,7 @@ $L check
 
 ## 输出
 
-`/app/output/result.json`（交付清单、`edges.in_delivered_set` = 交付集内每条引用边带来源文件与位置、扩展层级与停止原因、关联、网络、路径、身份合并、状态与不确定性；合同字段齐全——中英文字段名都能对上，映射写在 `contract_map`）、`result.md`、`evidence.csv`（文献 × 来源）、**`edges.csv`**、`network.svg`、`network_mermaid.md`（有转换工具时另出 `network.png`）。示例输出里不带 SVG：平台只接受 .py/.md/.json/.csv/.txt 作为 Skill 资源，SVG 在正式运行时生成。
+`/app/output/result.json`（交付清单、`edges.in_delivered_set` = 交付集内每条引用边带来源文件与位置、扩展层级与停止原因、关联、网络、路径、身份合并、状态与不确定性；合同字段齐全——中英文字段名都能对上，映射写在 `contract_map`。文件里先写 `case_id`、`status` 和案例要求的字段（按案例的顺序），再写 `summary` 和其余部分；同一份内容只写一次，另一个名字下留一句“见 …”（`results` 则留一份简短清单：序号、关系、DOI、题名、判断和完整记录的位置）。每篇文献最多列 3 个来源位置，全部位置在 `evidence.csv`）、`result.md`、`evidence.csv`（文献 × 来源）、**`edges.csv`**、`network.svg`、`network_mermaid.md`（有转换工具时另出 `network.png`）。示例输出里不带 SVG：平台只接受 .py/.md/.json/.csv/.txt 作为 Skill 资源，SVG 在正式运行时生成。
 
 **边表 `edges.csv` 字段**：`citing_doi, citing_id, cited_doi, cited_id, citing_in_sources, cited_in_sources, source_file, source_pointer, cited_text` —— 一行一条“A 引用 B”，同一条边在几个文件里出现就有几行（多源印证）。
 

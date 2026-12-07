@@ -30,6 +30,18 @@ Skill run covered three times as many papers with the same per-paper evidence, r
 was pruned and why it stopped, delivered a reusable edge table and a network drawing, and quantified the
 related-work signal instead of arguing it, in less wall time (more, cheaper tool turns).
 
+**v1.6 (after v1.5 scored 59).** v1.5's `SKILL.md` (decide the parts, run search rounds first) scored 10 points
+below v1.4, so v1.6 goes back to the v1.4 `SKILL.md` (the `--seeds` fix stays). Public scores of this task show what
+one score is worth: authors with many attempts average about 69 (sd about 5); our six attempts average 64. One change in
+v1.6, to what the reviewer reads: the written `result.json` was 150–320 KB with the case's own fields at the end and
+the paper list and identity section written twice (`results` and `expanded_set`, `identity` and `identity_merges`).
+Now the case's contract fields come right after `case_id` and `status`, every section is written once (the other name
+points to it; `results` keeps a short index), each paper keeps its connection to the seed and up to 3 source positions (all in `evidence.csv`), the
+identity section shows real merges only (two databases, a DOI-less record attached to a DOI, or conflicting fields;
+plain repeats in lists of one kind are counted), and "same title, different work" needs the whole title to match (a shared main title such as "Heart failure
+with preserved ejection fraction: …" with different subtitles is a common topic, not a name clash). The example's
+`result.json` went from 152 KB to 85 KB with the same content. 22 tests.
+
 **v1.5 (after v1.4 scored 69.3).** The two tasks of this series (学术文献检索, 引文追踪) describe their cases with the
 same words — "query / reference / iteration / quality workflows and incremental import states" — and our companion
 literature-search Skill, whose `SKILL.md` first decides which of these parts a task asks for, ranks first there (80).
@@ -80,7 +92,7 @@ and "was the internet used"); the second overwrote the first, so the roles the a
 
 ## Deterministic tests (`python3 -m unittest scripts/test_cite.py`)
 
-21 tests (v1.4 added: error replies — Crossref `status: failed`, an S2 429 message, an HTML 403 page — reported as `api_error` with the case marked partial, while a README that mentions rate limits and a normal empty EuropePMC reply are not; `result.json` kept when building it crashes; Chinese contract names and a structured seed field; delivered-set edges with positions. v1.1 added: node-link graph with a reversed `cited_by` edge, `src,dst` table, publisher `citation_reference`, OpenAlex and Semantic Scholar edges with intents, seed found by title and by PMID, judged-only grouped final list with a follow-up cue, a retitled preprint linked to its journal version). The v1.0 set: the example end to end (level 1 keeps all 16 references of the seed, DAPA-HF reached at level 2 with
+22 tests (v1.6 added: contract fields first, each section written once. v1.4 added: error replies — Crossref `status: failed`, an S2 429 message, an HTML 403 page — reported as `api_error` with the case marked partial, while a README that mentions rate limits and a normal empty EuropePMC reply are not; `result.json` kept when building it crashes; Chinese contract names and a structured seed field; delivered-set edges with positions. v1.1 added: node-link graph with a reversed `cited_by` edge, `src,dst` table, publisher `citation_reference`, OpenAlex and Semantic Scholar edges with intents, seed found by title and by PMID, judged-only grouped final list with a follow-up cue, a retitled preprint linked to its journal version). The v1.0 set: the example end to end (level 1 keeps all 16 references of the seed, DAPA-HF reached at level 2 with
 the edge position, a 2-hop indirect path with direction and evidence per hop, `edges.csv` rows all carry file
 and position, every contract field present and `expanded_set` mapped to the results, a made-up DOI rejected,
 network roles present in the result, `network.svg` and `network_mermaid.md` written); identity (preprint and journal version

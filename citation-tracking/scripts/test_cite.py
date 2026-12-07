@@ -24,7 +24,7 @@ class Example(unittest.TestCase):
              {'doi': '10.9999/made.up', 'decision': 'include', 'reason': 'not in any source'}]
         (cls.d / 'j.json').write_text(json.dumps(J))
         cls.rc = lit.main(L + ['result', '--judgments', str(cls.d / 'j.json'), '--final'])
-        cls.r = json.loads((cls.d / 'o' / 'result.json').read_text())
+        cls.r = lit.unpack(json.loads((cls.d / 'o' / 'result.json').read_text()))
         cls.L = L
 
     @classmethod
@@ -58,6 +58,14 @@ class Example(unittest.TestCase):
             self.assertIn(k, self.r)
         self.assertEqual(self.r['contract_map']['expanded_set'], '= results')
         self.assertEqual(self.rc, 0)
+
+    def test_written_file_puts_contract_first_once(self):
+        raw = json.loads((self.d / 'o' / 'result.json').read_text())
+        contract = [k for k in json.loads((EX / 'input' / 'case.json').read_text())['output_contract'] if k != 'status']
+        self.assertEqual(list(raw)[:2 + len(contract)], ['case_id', 'status'] + contract)   # the case's fields first, in its order
+        self.assertEqual(raw['results'][0]['full_record'], 'expanded_set[0]')                  # short index; full record written once
+        self.assertNotIn('score_parts', raw['expanded_set'][0])                                 # no scoring internals per paper
+        self.assertLessEqual(len(raw['expanded_set'][0]['sources']), 3)
 
     def test_made_up_paper_is_rejected(self):
         self.assertEqual([x['given'] for x in self.r['screening']['rejected_not_in_sources']], ['10.9999/made.up'])
@@ -189,12 +197,13 @@ class Inputs(unittest.TestCase):
         follow = self.works['10.1000/follow.3']['wid']
         (self.d / 'j.json').write_text(json.dumps([{'wid': follow, 'decision': 'include', 'reason': 'extends the seed'}]))
         lit.main(self.L + ['result', '--judgments', str(self.d / 'j.json'), '--final'])
-        r = json.loads((self.d / 'o' / 'result.json').read_text())
+        r = lit.unpack(json.loads((self.d / 'o' / 'result.json').read_text()))
+        r['results'] = lit.file_results(r)
         self.assertEqual(r['results'][0]['doi'], '10.1000/follow.3')                 # judged first
         self.assertTrue(all(x['decision'] == 'unjudged' for x in r['results'][1:]))  # then labelled fill
         self.assertTrue(all(x['title'] and not x['title'].startswith('10.') for x in r['results']))   # never a bare DOI
         lit.main(self.L + ['result', '--judgments', str(self.d / 'j.json'), '--final', '--judged-only'])
-        self.assertEqual([x['doi'] for x in json.loads((self.d / 'o' / 'result.json').read_text())['results']], ['10.1000/follow.3'])
+        self.assertEqual([x['doi'] for x in lit.file_results(json.loads((self.d / 'o' / 'result.json').read_text()))], ['10.1000/follow.3'])
         x = r['results'][0]
         self.assertEqual(x['relation'], '引用种子的文献（后续工作）')
         self.assertEqual(x['trace']['citing_cue']['cue'], '改进/扩展')
@@ -252,7 +261,7 @@ class Errors(unittest.TestCase):
             lit.main(L + ['start']); lit.main(L + ['trace', '--depth', '2'])
             (d / 'j.json').write_text(json.dumps([{'doi': '10.1000/old.2', 'decision': 'include', 'reason': 'method source'}]))
             lit.main(L + ['result', '--judgments', str(d / 'j.json'), '--final'])
-            r = json.loads((d / 'o' / 'result.json').read_text())
+            r = lit.unpack(json.loads((d / 'o' / 'result.json').read_text()))
             self.assertEqual(r['status'], 'partial')
             kinds = {i['file']: i['kind'] for i in r['sources_used']}
             self.assertEqual(kinds['europepmc_citations_seed.json'], 'api_error')
@@ -270,7 +279,7 @@ class Errors(unittest.TestCase):
                 raise KeyError('rank')
             lit._build_result = boom
             res = lit.build_result({'changes': []} if False else type('S', (), {'get': lambda self, k, d=None: d})(), {'case_id': 'c1', 'output_contract': {'citation_edges': 'x', 'status': 'y'}}, d)
-            r = json.loads((d / 'result.json').read_text())
+            r = lit.unpack(json.loads((d / 'result.json').read_text()))
             self.assertEqual((r['case_id'], r['status']), ('c1', 'partial'))
             self.assertIn('citation_edges', r)
             self.assertIn('KeyError', r['status_notes'][0])
@@ -295,7 +304,7 @@ class CaseShapes(unittest.TestCase):
             L = ['--case', str(m / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
             lit.main(L + ['start']); lit.main(L + ['trace', '--depth', '2', '--alias', f'MED:34449189={SEED}'])
             lit.main(L + ['result'])
-            r = json.loads((d / 'o' / 'result.json').read_text())
+            r = lit.unpack(json.loads((d / 'o' / 'result.json').read_text()))
             self.assertEqual(r['expansion']['seeds'][0], SEED)
             cm = r['contract_map']
             self.assertNotIn('not produced', cm.values(), cm)
