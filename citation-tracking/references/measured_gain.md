@@ -30,6 +30,17 @@ Skill run covered three times as many papers with the same per-paper evidence, r
 was pruned and why it stopped, delivered a reusable edge table and a network drawing, and quantified the
 related-work signal instead of arguing it, in less wall time (more, cheaper tool turns).
 
+**v1.5 (after v1.4 scored 69.3).** The two tasks of this series (学术文献检索, 引文追踪) describe their cases with the
+same words — "query / reference / iteration / quality workflows and incremental import states" — and our companion
+literature-search Skill, whose `SKILL.md` first decides which of these parts a task asks for, ranks first there (80).
+This Skill only taught tracking, so the search rounds, library comparison and quality parts of a case were left to
+the agent. v1.5 changes `SKILL.md` only: step 2 decides the parts (table of task words → command → output field),
+step 3 runs plan → search → expand → search when retrieval, ranking or rounds are asked, step 4 is `trace`, then
+review / judge / result as before. Code: `--seeds` takes several values separated by spaces (a Haiku run passed
+`--seeds A B` and lost two turns). Local Haiku runs: the tracking-only case 72 s / 17 turns; a mixed case (search for
+15 candidates + two seeds + library comparison + quality, real Crossref/EuropePMC replies) 92 s / 26 turns, two search
+rounds (R2 added nothing, recorded), tracking, 15 judged papers, every contract field.
+
 **v1.4 (after v1.3 scored 55.7).** v1.3 moved content out of `result.json` into a new `details.json` and renamed contract
 sections; the platform score fell (70.7 / 63.3 / 67 → 55.7; repeated submissions of other entries vary by ±7, so part of this
 is noise). v1.4 restores the v1.2 `result.json` layout and only adds: `edges.in_delivered_set` (every citation edge between

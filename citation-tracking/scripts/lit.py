@@ -1511,7 +1511,7 @@ def main(argv=None):
     sub.add_parser('start').add_argument('--library', help='comma-separated files that hold the already-imported library (auto: .ris/.bib or names with library/import/zotero/existing)')
     p = sub.add_parser('search', help='multi-round search with a plan (see SKILL.md step 3)'); p.add_argument('--plan', required=True, help='plan.json: concepts[{name, required, terms[], weight}], prefer[], exclude[], year_range, types[], rounds[{id, concepts[], note}], k'); p.add_argument('--show', type=int, default=30)
     p = sub.add_parser('expand'); p.add_argument('--top', type=int, default=20)
-    p = sub.add_parser('chase'); p.add_argument('--seeds'); p.add_argument('--depth', type=int, default=1); p.add_argument('--alias', action='append', default=[], help='ID=DOI, e.g. MED:34449189=10.1056/nejmoa2107038 when a citation list names its article only by PMID; say why in the result')
+    p = sub.add_parser('chase'); p.add_argument('--seeds', nargs='+'); p.add_argument('--depth', type=int, default=1); p.add_argument('--alias', action='append', default=[], help='ID=DOI, e.g. MED:34449189=10.1056/nejmoa2107038 when a citation list names its article only by PMID; say why in the result')
     p = sub.add_parser('live'); p.add_argument('--crossref'); p.add_argument('--europepmc'); p.add_argument('--rows', type=int, default=40)
     p = sub.add_parser('result', help='write result.json/result.md/evidence.csv and self-check')
     p.add_argument('--judgments', help='JSON list: {"wid" or "doi", "decision": include|exclude|uncertain, "reason", optional "priority" 0-3, optional "design" (overrides the automatic label), any other key kept in judgment_notes}. Ids not in the sources are rejected.')
@@ -1520,7 +1520,7 @@ def main(argv=None):
     p.add_argument('--judged-only', action='store_true', help='leave unjudged candidates out (by default they fill the remaining places after the judged ones, labelled unjudged)')
     p = sub.add_parser('review'); p.add_argument('--top', type=int, default=40); p.add_argument('--start', type=int, default=0); p.add_argument('--chars', type=int, default=260); p.add_argument('--linked', action='store_true', help='also papers reached only by citation tracking'); p.add_argument('--compact', action='store_true', help='one line per candidate')
     p = sub.add_parser('hop', help='multi-hop citation expansion from the seeds with pruning and a stop rule')
-    p.add_argument('--seeds', help='seeds as DOI, PMID:123, PMC123, arXiv:2101.00001, OpenAlex W123 or a title; separate with | (or , when no title); default: seeds named in the task'); p.add_argument('--depth', type=int, default=2)
+    p.add_argument('--plan', help='not needed: the plan of the last search is used'); p.add_argument('--seeds', nargs='+', help='seeds as DOI, PMID:123, PMC123, arXiv:2101.00001, OpenAlex W123 or a title; separate with | (or , when no title); default: seeds named in the task'); p.add_argument('--depth', type=int, default=2)
     p.add_argument('--direction', choices=['both', 'backward', 'forward'], default='both'); p.add_argument('--max-per-hop', type=int, default=40)
     p.add_argument('--min-relevance', type=float, help='with a search plan: drop new papers scoring below this')
     p.add_argument('--alias', action='append', default=[], help='ID=DOI when a citation list names its article only by PMID (state the reason)')
@@ -1529,11 +1529,13 @@ def main(argv=None):
     p = sub.add_parser('path', help='shortest evidence paths between two papers'); p.add_argument('a', help='wid or DOI'); p.add_argument('b', help='wid or DOI'); p.add_argument('--k', type=int, default=3, help='how many paths to print')
     p = sub.add_parser('trace', help='one call: hop + related + network + evidence paths to the strongest related and farthest papers + a compact candidate list')
     p.add_argument('--depth', type=int, default=2); p.add_argument('--direction', choices=['both', 'backward', 'forward'], default='both')
-    p.add_argument('--seeds'); p.add_argument('--alias', action='append', default=[]); p.add_argument('--max-per-hop', type=int, default=40)
+    p.add_argument('--plan', help='not needed: the plan of the last search is used'); p.add_argument('--seeds', nargs='+'); p.add_argument('--alias', action='append', default=[]); p.add_argument('--max-per-hop', type=int, default=40)
     p.add_argument('--min-relevance', type=float); p.add_argument('--top', type=int, default=60, help='candidates listed at the end')
     sub.add_parser('check')
     sub.add_parser('show').add_argument('wid')
     a = ap.parse_args(argv)
+    if isinstance(getattr(a, 'seeds', None), list):   # --seeds A B, --seeds A,B and --seeds 'A|title' all work
+        a.seeds = '|'.join(a.seeds) if any(' ' in t or '|' in t for t in a.seeds) else ','.join(a.seeds)
     st = State(a.work)
     paths = st.get('paths') or {}
     if a.cmd != 'start' and paths:
