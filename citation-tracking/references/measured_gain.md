@@ -30,6 +30,16 @@ Skill run covered three times as many papers with the same per-paper evidence, r
 was pruned and why it stopped, delivered a reusable edge table and a network drawing, and quantified the
 related-work signal instead of arguing it, in less wall time (more, cheaper tool turns).
 
+**v1.4 (after v1.3 scored 55.7).** v1.3 moved content out of `result.json` into a new `details.json` and renamed contract
+sections; the platform score fell (70.7 / 63.3 / 67 → 55.7; repeated submissions of other entries vary by ±7, so part of this
+is noise). v1.4 restores the v1.2 `result.json` layout and only adds: `edges.in_delivered_set` (every citation edge between
+delivered papers, with file + position, inside `result.json`); contract fields named in Chinese (检索结果, 引用边, 证据路径,
+去重与身份合并, 状态说明 …) or with uninformative names are mapped (before, they could come out `not_produced`); seeds
+given as a structured case field; saved error replies (429 / 403 / 5xx / `status: failed` / HTML error pages) reported as
+missing data (`api_error`, status `partial`) instead of being parsed as records; a failing step keeps the last valid
+`result.json`; `trace` no longer stops when the local network is too small to draw (seed with one or two links). The
+Skill description now says to run `start` before writing one's own scripts (one local Haiku run of v1.2 never opened the Skill).
+
 **v1.3 (after v1.2 scored 67).** No change to tracking or judging; the deliverable is rewritten for the reviewer: `result.json` now opens with a summary and the seed object, lists inside it every citation edge among the delivered papers (and the edge each paper was reached by) with file + position — before, `edges` only pointed to `edges.csv` — gives contract fields real content instead of a copy of another section, and moves bulky logs to `details.json`; `result.md` opens with seed, scale, stop reason, evidence count and paths.
 
 **Platform scores and v1.2.** Official scores (DeepSeek Harness, 3 cases × 3 runs): v1.0 70.7, v1.1 63.3 — lower,
@@ -59,7 +69,7 @@ and "was the internet used"); the second overwrote the first, so the roles the a
 
 ## Deterministic tests (`python3 -m unittest scripts/test_cite.py`)
 
-16 tests (v1.1 added: node-link graph with a reversed `cited_by` edge, `src,dst` table, publisher `citation_reference`, OpenAlex and Semantic Scholar edges with intents, seed found by title and by PMID, judged-only grouped final list with a follow-up cue, a retitled preprint linked to its journal version). The v1.0 set: the example end to end (level 1 keeps all 16 references of the seed, DAPA-HF reached at level 2 with
+21 tests (v1.4 added: error replies — Crossref `status: failed`, an S2 429 message, an HTML 403 page — reported as `api_error` with the case marked partial, while a README that mentions rate limits and a normal empty EuropePMC reply are not; `result.json` kept when building it crashes; Chinese contract names and a structured seed field; delivered-set edges with positions. v1.1 added: node-link graph with a reversed `cited_by` edge, `src,dst` table, publisher `citation_reference`, OpenAlex and Semantic Scholar edges with intents, seed found by title and by PMID, judged-only grouped final list with a follow-up cue, a retitled preprint linked to its journal version). The v1.0 set: the example end to end (level 1 keeps all 16 references of the seed, DAPA-HF reached at level 2 with
 the edge position, a 2-hop indirect path with direction and evidence per hop, `edges.csv` rows all carry file
 and position, every contract field present and `expanded_set` mapped to the results, a made-up DOI rejected,
 network roles present in the result, `network.svg` and `network_mermaid.md` written); identity (preprint and journal version

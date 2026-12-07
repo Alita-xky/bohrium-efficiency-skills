@@ -224,5 +224,89 @@ class Seeds(unittest.TestCase):
         self.assertIn('同文不同名', json.dumps(pre['version_evidence'], ensure_ascii=False))
 
 
+class Errors(unittest.TestCase):
+    """error replies (rate limit, no permission) are reported as missing data, and result.json survives a crash"""
+    def test_error_replies_are_not_data(self):
+        self.assertTrue(lit.api_error({'status': 'failed', 'message-type': 'validation-failure', 'message': [{'message': 'bad filter'}]}))
+        self.assertTrue(lit.api_error({'message': 'Too Many Requests. Please wait and try again', 'code': '429'}))
+        self.assertTrue(lit.api_error({'error': 'Forbidden', 'status': 403}))
+        self.assertIsNone(lit.api_error({'status': 'ok', 'message-type': 'work', 'message': {'DOI': '10.1/x', 'title': ['T']}}))
+        self.assertIsNone(lit.api_error({'version': '6.9', 'hitCount': 0, 'resultList': {'result': []}}))
+        self.assertTrue(lit.text_error('<html><head><title>429 Too Many Requests</title></head><body>rate limited</body></html>'))
+        self.assertTrue(lit.text_error('<html><head><title>Access Denied</title></head><body>You do not have permission</body></html>'))
+        self.assertIsNone(lit.text_error('# Notes\n' + 'The EuropePMC endpoint has a rate limit; we saved every reply. ' * 80))
+        self.assertIsNone(lit.text_error('<html><head><meta name="citation_title" content="A paper"></head></html>'))
+
+    def test_case_with_error_replies_is_partial_and_says_why(self):
+        d = Path(tempfile.mkdtemp(prefix='cite-err-'))
+        try:
+            m = d / 'm'; m.mkdir()
+            (m / 'crossref_work_seed.json').write_text(json.dumps({'status': 'ok', 'message': {'DOI': '10.1000/seed.1', 'title': ['A seed paper about graph tracing'], 'issued': {'date-parts': [[2020]]},
+                                                                                         'author': [{'family': 'Lee', 'given': 'A'}], 'reference': [{'key': 'r1', 'DOI': '10.1000/old.2', 'article-title': 'An older method', 'year': '2015'}]}}))
+            (m / 'europepmc_citations_seed.json').write_text(json.dumps({'errCode': 429, 'errMsg': 'Too many requests'}))
+            (m / 'publisher_page.html').write_text('<html><head><title>403 Forbidden</title></head><body>Access denied</body></html>')
+            case = {'case_id': 'err-1', 'task': '以 10.1000/seed.1 为种子追踪引用。', 'materials': sorted(p.name for p in m.iterdir()),
+                    'output_contract': {'expanded_set': 'papers', 'status_notes': 'errors', 'status': 'status'}}
+            (m / 'case.json').write_text(json.dumps(case, ensure_ascii=False))
+            L = ['--case', str(m / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
+            lit.main(L + ['start']); lit.main(L + ['trace', '--depth', '2'])
+            (d / 'j.json').write_text(json.dumps([{'doi': '10.1000/old.2', 'decision': 'include', 'reason': 'method source'}]))
+            lit.main(L + ['result', '--judgments', str(d / 'j.json'), '--final'])
+            r = json.loads((d / 'o' / 'result.json').read_text())
+            self.assertEqual(r['status'], 'partial')
+            kinds = {i['file']: i['kind'] for i in r['sources_used']}
+            self.assertEqual(kinds['europepmc_citations_seed.json'], 'api_error')
+            self.assertEqual(kinds['publisher_page.html'], 'api_error')
+            self.assertTrue(any('europepmc_citations_seed.json' in u for u in r['uncertainty']))
+            self.assertTrue(any('10.1000/old.2' == x['doi'] for x in r['results']))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_result_survives_a_crash(self):
+        d = Path(tempfile.mkdtemp(prefix='cite-crash-'))
+        real = lit._build_result
+        try:
+            def boom(*a, **k):
+                raise KeyError('rank')
+            lit._build_result = boom
+            res = lit.build_result({'changes': []} if False else type('S', (), {'get': lambda self, k, d=None: d})(), {'case_id': 'c1', 'output_contract': {'citation_edges': 'x', 'status': 'y'}}, d)
+            r = json.loads((d / 'result.json').read_text())
+            self.assertEqual((r['case_id'], r['status']), ('c1', 'partial'))
+            self.assertIn('citation_edges', r)
+            self.assertIn('KeyError', r['status_notes'][0])
+            self.assertEqual(res['status'], 'partial')
+        finally:
+            lit._build_result = real
+            shutil.rmtree(d, ignore_errors=True)
+
+
+class CaseShapes(unittest.TestCase):
+    """contract fields named in Chinese, a seed given as its own case field, the edges listed inside result.json"""
+    def test_chinese_contract_and_seed_field(self):
+        d = Path(tempfile.mkdtemp(prefix='cite-zh-'))
+        try:
+            m = d / 'm'; shutil.copytree(EX / 'input', m)
+            case = json.loads((m / 'case.json').read_text())
+            case['task'] = '从种子论文出发做前后向追踪，找出关联文献。'
+            case['seed'] = {'title': 'Empagliflozin in Heart Failure with a Preserved Ejection Fraction', 'doi': SEED}
+            case['output_contract'] = {'检索结果': '候选文献及来源定位', '证据记录': '追踪依据', '引用边': '每条边的来源', '关联文献': '共被引/耦合',
+                                       '证据路径': '逐跳', '去重与身份合并': '合并证据', '状态说明': '空结果、冲突、权限', '遗漏说明': '未覆盖', 'part_x': 'the expansion levels and stop rule'}
+            (m / 'case.json').write_text(json.dumps(case, ensure_ascii=False))
+            L = ['--case', str(m / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
+            lit.main(L + ['start']); lit.main(L + ['trace', '--depth', '2', '--alias', f'MED:34449189={SEED}'])
+            lit.main(L + ['result'])
+            r = json.loads((d / 'o' / 'result.json').read_text())
+            self.assertEqual(r['expansion']['seeds'][0], SEED)
+            cm = r['contract_map']
+            self.assertNotIn('not produced', cm.values(), cm)
+            self.assertEqual((cm['检索结果'], cm['引用边'], cm['证据路径'], cm['去重与身份合并'], cm['状态说明'], cm['遗漏说明'], cm['part_x']),
+                             ('= results', '= edges', '= paths', '= identity', '= status_notes', '= uncertainty', '= expansion'))
+            E = r['edges']['in_delivered_set']
+            self.assertTrue(E and all(e['source_file'] and e['source_pointer'] for e in E))
+            self.assertTrue(any(e['citing'] == SEED for e in E))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
+
 if __name__ == '__main__':
     unittest.main()

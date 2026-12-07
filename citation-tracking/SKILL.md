@@ -1,6 +1,6 @@
 ---
 name: citation-tracking-evidence-paths
-description: "引文追踪与关联文献发现 (citation tracking and related-work discovery). Start from the seed paper(s) named in the task and follow their references (backward) and citing papers (forward) through the bibliographic data the case provides — saved Crossref / EuropePMC / OpenAlex / Semantic Scholar replies, reference lists, citation lists, citation graphs, RIS/BibTeX — then find parallel work by co-citation and bibliographic coupling, explain evidence paths hop by hop, merge preprint/journal versions, and deliver a result.json in which every paper states how it connects to the seed and where each citation edge was read. Use whenever a task names 种子论文 / seed papers or asks for 参考文献、施引文献、方法或数据出处、后续改进、平行工作、共被引、文献耦合、引用路径、引用网络、去重与身份合并 — always before writing your own scripts for such a task."
+description: "引文追踪与关联文献发现 (citation tracking and related-work discovery) — use this first for any case (/input/case.json + task.md) that names a 种子论文 / seed paper or asks for 参考文献、施引文献、方法或数据出处、后续改进、平行工作、共被引、文献耦合、引用路径、引用网络、去重与身份合并; run its scripts/lit.py (start → trace → review → result) before writing any script of your own. It reads the saved Crossref / EuropePMC / OpenAlex / Semantic Scholar replies, reference and citation lists, citation graphs, publisher pages and RIS/BibTeX libraries the case provides, follows references (backward) and citing papers (forward) level by level with pruning and a stop rule, finds parallel work by co-citation and bibliographic coupling, explains evidence paths hop by hop, merges preprint/journal versions with evidence, reports error replies (rate limit, no permission) as missing data, and writes /app/output/result.json with case_id and every output_contract field (Chinese or English names) in which every paper states how it connects to the seed and where each citation edge was read."
 ---
 
 # Citation tracking with evidence paths（引文追踪与关联文献发现）
@@ -18,6 +18,7 @@ The tool is `scripts/lit.py` (with `scripts/citegraph.py`) next to this file
 ```
 L="python3 /skills/weekly-skill/scripts/lit.py --case /input/case.json --task /input/task.md --work /app/work --out /app/output"
 ```
+Run `start` **before** opening the material files yourself — it reads them all and tells you what each one is.
 Use **absolute paths**; `start` records them and every later command reuses them (keep the same `--work`).
 `lit.py <command> --help` explains every option — do not read the code or the JSON files in `/app/work`,
 and **never edit `result.json` by hand**: change your judgments and run `result` again.
@@ -28,9 +29,11 @@ and **never edit `result.json` by hand**: change your judgments and run `result`
    tags become records of the cited papers, each with its own position; node-link graphs, edge tables with any
    citing/cited column names, OpenAlex `referenced_works`, Semantic Scholar reference/citation lists with their
    intents and contexts are all read), merges records of the same paper, builds the citation graph, and finds
-   the seeds named in the task — by **DOI, PMID, PMCID, arXiv id, OpenAlex id or a quoted title**. Read the
-   per-file lines: which files are citation lists and for which article, provided vs. reported totals, and any
-   warning that a list's article matches no record.
+   the seeds named in the task or in a seed field of case.json — by **DOI, PMID, PMCID, arXiv id, OpenAlex id or
+   title**. Read the per-file lines: which files are citation lists and for which article, provided vs. reported
+   totals, any warning that a list's article matches no record, and files marked `api_error` (a saved rate-limit /
+   permission / server-error reply: that source is missing, not empty). Open with `head` only the files `start`
+   reports as `text` / `json` with 0 records — a note there may name the seed or state a PMID↔DOI match.
 
 2. **`$L trace --depth 2`** — one call does the whole tracking and prints it:
    level-by-level expansion (level 1 keeps **every** reference and citing paper of the seeds; from level 2 on at
@@ -69,10 +72,19 @@ and **never edit `result.json` by hand**: change your judgments and run `result`
    candidates fill the places left after the judged ones (strongest evidence first: level 1, then related, then
    level 2; labelled `unjudged`; never a bare DOI); `--judged-only` leaves them out. Every `output_contract` field is filled (by name or mapped: seed/hop/expansion → `expansion`; edge →
    `edges`; related/co-citation/coupling → `related_work`; path/chain → `paths`; identity/merge/version →
-   `identity`; network/structure → `network`; results/set → `results`); text-only fields go in
+   `identity`; network/structure → `network`; results/set → `results`; Chinese names too: 种子/扩展 → `expansion`,
+   引用边 → `edges`, 关联 → `related_work`, 证据路径 → `paths`, 去重/身份合并 → `identity`, 检索结果/候选 → `results`,
+   状态说明 → `status_notes`, 遗漏/不确定 → `uncertainty`; a field whose name says nothing is mapped from its
+   description; check `contract_map` in the output); text-only fields go in
    `/app/work/fill.json` with `--fill`. It self-checks; stop when it passes.
 
 ## Honest status
+
+- **Every command leaves a valid `result.json`** (from `start` on). If a command fails, it says so and keeps the
+  last good result marked `partial`; rerun without the option you just added rather than writing result.json by hand.
+- **Error replies** (HTTP 429 / 403 / 5xx, `status: failed`, an HTML error page): listed in `sources_used` as
+  `api_error`, named in `status_notes` and `uncertainty`; the status stays `partial`; tracking that needed that
+  source is reported as not done — never as "no citing papers".
 
 - **Seed without citing papers in the sources** (new paper, or no citation list provided): `hop` says so;
   forward tracking for it is empty, which is not "nobody cites it".
@@ -88,17 +100,15 @@ and **never edit `result.json` by hand**: change your judgments and run `result`
 - **Coverage**: each citation list's "provided / reported" is in `citation_tracking.per_seed`; never claim
   completeness. Levels beyond the data (a level-2 paper without its own reference list) simply stop there.
 
-## Output (`/app/output/`)
+## Output (`/app/output/result.json`)
 
-`result.json` is written for a reviewer, most important first: `summary` (seeds, delivered count by relation,
-levels reached / kept, stop reason, how many edges are listed), `seed` (DOI, title, how it was matched in the task,
-its records, references and citing papers in the sources, citing-list coverage), `results` (each paper with
-`relation` to the seed, a ready `citation` line, decision and reason, `trace`: hop and `reached_by` with the edge
-"A cites B" and its file + position, `citing_cue`, related signals, `metadata_from`, `identity`), `by_relation`,
-`paths`, `related_work`, `edges.in_delivered_set` (every citation edge among the delivered papers and every edge a
-paper was reached by: citing, cited, source file, position), `identity` (merges and versions in the delivered set),
-`expansion`, `network`, screening, library diff, data-quality counts, status notes, uncertainty, change records,
-every `output_contract` field (a section takes the contract's name; a field naming the delivered set gets a readable
-list) and `contract_map`. `details.json` keeps everything else (full logs, all links, data quality, sources);
-`result.md` starts with seed / scale / stop reason / evidence / paths and lists the papers grouped by relation;
-`edges.csv` has every edge; `evidence.csv` paper × source; `network.svg`.
+`results` (rank, DOI, title or reference-entry label, `relation` to the seed, `citation` (ready reference line),
+year, venue, design, decision, reason, `trace`: hop, `reached_by` [from, direction, relation "A cites B",
+evidence], `citing_cue` (uses / extends / synthesises / questions, with its basis), related signals,
+`metadata_from`, `identity`, sources), `by_relation` (reference lines grouped: sources / follow-ups / parallel /
+indirect), `edges.in_delivered_set` (every citation edge between delivered papers and seeds: citing, cited,
+source file, position; all edges in `edges.csv`), `expansion` (seeds, depth, direction, per level reached / kept / pruned, stop reason,
+seeds without forward citations), `related_work`, `network` (+ files), `paths`, `identity` (merged with
+evidence, versions, same title different work, notices), `edges`, `citation_tracking`, `library_diff`,
+`data_quality`, `screening`, `status_notes`, `uncertainty`, `change_records`, every contract field,
+`contract_map`.

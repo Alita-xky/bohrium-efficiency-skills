@@ -2,7 +2,7 @@
 
 **一句话**：从种子论文出发，在案例提供的书目数据里（Crossref 题录及其参考文献表、EuropePMC 被引/参考文献列表、检索返回、OpenAlex/S2、JATS XML、RIS/BibTeX、PDF 里的 DOI）向后、向前多层追踪，用共被引和文献耦合找出不直接相连的平行工作，给出网络里的奠基/桥接/近期节点和逐跳可回指的引用路径，合并同一工作的不同版本。**交付的每篇文献都说得清它怎样连到种子：第几层、哪个方向、哪条引用边、这条边在哪个文件的哪个位置。**
 
-版本 1.3（2026-12-07）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.4（2026-12-07）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 ## 目录
 
@@ -11,7 +11,7 @@
 | `SKILL.md` | Agent 读的流程：8 步，每步命令、判断要点、诚实状态说明 |
 | `scripts/lit.py` | 解析来源、身份合并、引用图、检索与打分、`hop`/`related`/`network`/`path`/`review`/`result`/`check` |
 | `scripts/citegraph.py` | 多层扩展（剪枝与停止判据）、共被引与文献耦合、网络角色（Brandes 中介中心度）、证据路径、SVG/Mermaid 画图 |
-| `scripts/test_cite.py` | 10 项测试（示例全流程、身份合并、关联信号、剪枝与停止） |
+| `scripts/test_cite.py` | 21 项测试（示例全流程、身份合并、关联信号、剪枝与停止、多种输入形态、接口错误返回、写结果出错时的保底、中文合同字段） |
 | `references/method.md` | 方法与规则：边的来源、去重键、版本合并、剪枝、关联强度、角色定义、路径排序、边表字段 |
 | `references/measured_gain.md` | 同一案例加载与不加载 Skill 的对照 |
 | `examples/minimal/` | 最小示例（真实接口返回裁剪而成，**示例，不是正式案例**）：`input/`、`judgments.example.json`、`run_log.txt`、`example_output/`（含 `network.svg`、`edges.csv`） |
@@ -37,7 +37,7 @@ $L check
 
 ## 输出
 
-`/app/output/result.json`（给评审先读：摘要、种子、交付清单、交付集内的引用边逐条带来源位置、路径、关联、身份合并；合同字段齐全，映射写在 `contract_map`）、`details.json`（完整日志与明细）、`result.md`、`evidence.csv`（文献 × 来源）、**`edges.csv`**、`network.svg`、`network_mermaid.md`（有转换工具时另出 `network.png`）。示例输出里不带 SVG：平台只接受 .py/.md/.json/.csv/.txt 作为 Skill 资源，SVG 在正式运行时生成。
+`/app/output/result.json`（交付清单、`edges.in_delivered_set` = 交付集内每条引用边带来源文件与位置、扩展层级与停止原因、关联、网络、路径、身份合并、状态与不确定性；合同字段齐全——中英文字段名都能对上，映射写在 `contract_map`）、`result.md`、`evidence.csv`（文献 × 来源）、**`edges.csv`**、`network.svg`、`network_mermaid.md`（有转换工具时另出 `network.png`）。示例输出里不带 SVG：平台只接受 .py/.md/.json/.csv/.txt 作为 Skill 资源，SVG 在正式运行时生成。
 
 **边表 `edges.csv` 字段**：`citing_doi, citing_id, cited_doi, cited_id, citing_in_sources, cited_in_sources, source_file, source_pointer, cited_text` —— 一行一条“A 引用 B”，同一条边在几个文件里出现就有几行（多源印证）。
 
@@ -62,7 +62,9 @@ $L check
 | 只出现在参考文献表里的文献 | 作为候选保留，`metadata_from` 标“仅参考文献条目” |
 | 同名不同文 / 同文不同名 | 分别标出，不误合并、不漏关联 |
 | 4 跳内无路径 | 写明“来源数据不足以连通”，不推断无关 |
+| 接口错误返回（429 限流、403 无权限、5xx、`status: failed`、HTML 错误页） | 在 `sources_used` 里标为 `api_error`，写进 `status_notes` 和 `uncertainty`；状态保持 `partial`；依赖它的追踪写明“未完成”，不当作“无结果” |
 | 文件损坏或缺失、无网络 | 写进 `status_notes`，其余照常 |
+| 某一步程序出错 | 每条命令都留下合法的 `result.json`：出错时保留上一步结果并标 `partial`、写明错误；网络太小画不了图等情况只跳过这一步，追踪照常 |
 
 ## 适用范围与限制
 
