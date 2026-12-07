@@ -2,6 +2,14 @@
 
 问题：示例：以 EMPEROR-Preserved（10.1056/NEJMoa2107038）为种子，只用 input 中的来源，向后、向前追踪两层，找出方法/对照来源、后续与平行试验；说明每篇怎样连到种子；合并同一工作的不同版本；说明遗漏。
 
+- **种子**：Empagliflozin in Heart Failure with a Preserved Ejection Fraction（2021）doi:10.1056/nejmoa2107038 — 识别方式：10.1056/NEJMoa2107038 → DOI；来源里它的参考文献 16 条、施引文献 16 条
+- **交付**：20 篇，按关系 {'种子引用的文献（出处/背景）': 7, '间接相关（第 2 层）': 1, '引用种子的文献（后续工作）': 12}；判断 {'include': 4, 'unjudged': 16}
+- **扩展**：第 1 层到达 32、保留 32；第 2 层到达 40、保留 40；停止原因：到达层数上限 2
+- **证据**：交付集内引用边 53 条（result.json → edges，逐条带文件与位置；全部 112 条见 edges.csv）
+- **路径** 10.1056/nejmoa2107038 ⇢ 10.1056/nejmoa1409077（indirect，2 跳）：10.1056/nejmoa2107038 引用 10.1056/nejmoa1908655 [crossref_work_10_1056_NEJMoa2107038.json message.reference[3]] ；10.1056/nejmoa1908655 引用 10.1056/nejmoa1409077 [crossref_work_10_1056_nejmoa1908655.json message.reference[8]]
+- **路径** 10.1056/nejmoa2107038 ⇢ 10.1056/nejmoa1911303（indirect，2 跳）：10.1056/nejmoa2107038 引用 10.1056/nejmoa2022190 [crossref_work_10_1056_NEJMoa2107038.json message.reference[10]] ；10.1056/nejmoa2022190 引用 10.1056/nejmoa1911303 [crossref_work_10_1056_nejmoa2022190.json message.reference[3]]
+- **路径** 10.1056/nejmoa2107038 ⇢ 10.1371/journal.pone.0232280（indirect，2 跳）：10.1093/eurheartj/ehab798 引用 10.1056/nejmoa2107038 [crossref_work_10_1093_eurheartj_ehab798.json message.reference[19]] ；10.1093/eurheartj/ehab798 引用 10.1371/journal.pone.0232280 [crossref_work_10_1093_eurheartj_ehab798.json message.reference[1]]
+
 ## 检索轮次
 
 ## 文献清单（20 篇，按与种子的关系分组）

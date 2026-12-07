@@ -30,6 +30,8 @@ Skill run covered three times as many papers with the same per-paper evidence, r
 was pruned and why it stopped, delivered a reusable edge table and a network drawing, and quantified the
 related-work signal instead of arguing it, in less wall time (more, cheaper tool turns).
 
+**v1.3 (after v1.2 scored 67).** No change to tracking or judging; the deliverable is rewritten for the reviewer: `result.json` now opens with a summary and the seed object, lists inside it every citation edge among the delivered papers (and the edge each paper was reached by) with file + position — before, `edges` only pointed to `edges.csv` — gives contract fields real content instead of a copy of another section, and moves bulky logs to `details.json`; `result.md` opens with seed, scale, stop reason, evidence count and paths.
+
 **Platform scores and v1.2.** Official scores (DeepSeek Harness, 3 cases × 3 runs): v1.0 70.7, v1.1 63.3 — lower,
 although our local Haiku run of v1.1 was faster and as complete. The scoring logs are not visible to us, so v1.2
 reverts the two v1.1 changes most likely to cost completeness and correctness and fixes one regression:

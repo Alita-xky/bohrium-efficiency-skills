@@ -2,7 +2,7 @@
 
 **一句话**：从种子论文出发，在案例提供的书目数据里（Crossref 题录及其参考文献表、EuropePMC 被引/参考文献列表、检索返回、OpenAlex/S2、JATS XML、RIS/BibTeX、PDF 里的 DOI）向后、向前多层追踪，用共被引和文献耦合找出不直接相连的平行工作，给出网络里的奠基/桥接/近期节点和逐跳可回指的引用路径，合并同一工作的不同版本。**交付的每篇文献都说得清它怎样连到种子：第几层、哪个方向、哪条引用边、这条边在哪个文件的哪个位置。**
 
-版本 1.2（2026-12-06）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.3（2026-12-07）· Python 3.8+，只用标准库 · 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 ## 目录
 
@@ -37,7 +37,7 @@ $L check
 
 ## 输出
 
-`/app/output/result.json`（合同字段齐全，映射写在 `contract_map`）、`result.md`、`evidence.csv`（文献 × 来源）、**`edges.csv`**、`network.svg`、`network_mermaid.md`（有转换工具时另出 `network.png`）。示例输出里不带 SVG：平台只接受 .py/.md/.json/.csv/.txt 作为 Skill 资源，SVG 在正式运行时生成。
+`/app/output/result.json`（给评审先读：摘要、种子、交付清单、交付集内的引用边逐条带来源位置、路径、关联、身份合并；合同字段齐全，映射写在 `contract_map`）、`details.json`（完整日志与明细）、`result.md`、`evidence.csv`（文献 × 来源）、**`edges.csv`**、`network.svg`、`network_mermaid.md`（有转换工具时另出 `network.png`）。示例输出里不带 SVG：平台只接受 .py/.md/.json/.csv/.txt 作为 Skill 资源，SVG 在正式运行时生成。
 
 **边表 `edges.csv` 字段**：`citing_doi, citing_id, cited_doi, cited_id, citing_in_sources, cited_in_sources, source_file, source_pointer, cited_text` —— 一行一条“A 引用 B”，同一条边在几个文件里出现就有几行（多源印证）。
 

@@ -88,14 +88,17 @@ and **never edit `result.json` by hand**: change your judgments and run `result`
 - **Coverage**: each citation list's "provided / reported" is in `citation_tracking.per_seed`; never claim
   completeness. Levels beyond the data (a level-2 paper without its own reference list) simply stop there.
 
-## Output (`/app/output/result.json`)
+## Output (`/app/output/`)
 
-`results` (rank, DOI, title or reference-entry label, `relation` to the seed, `citation` (ready reference line),
-year, venue, design, decision, reason, `trace`: hop, `reached_by` [from, direction, relation "A cites B",
-evidence], `citing_cue` (uses / extends / synthesises / questions, with its basis), related signals,
-`metadata_from`, `identity`, sources), `by_relation` (reference lines grouped: sources / follow-ups / parallel /
-indirect), `expansion` (seeds, depth, direction, per level reached / kept / pruned, stop reason,
-seeds without forward citations), `related_work`, `network` (+ files), `paths`, `identity` (merged with
-evidence, versions, same title different work, notices), `edges`, `citation_tracking`, `library_diff`,
-`data_quality`, `screening`, `status_notes`, `uncertainty`, `change_records`, every contract field,
-`contract_map`.
+`result.json` is written for a reviewer, most important first: `summary` (seeds, delivered count by relation,
+levels reached / kept, stop reason, how many edges are listed), `seed` (DOI, title, how it was matched in the task,
+its records, references and citing papers in the sources, citing-list coverage), `results` (each paper with
+`relation` to the seed, a ready `citation` line, decision and reason, `trace`: hop and `reached_by` with the edge
+"A cites B" and its file + position, `citing_cue`, related signals, `metadata_from`, `identity`), `by_relation`,
+`paths`, `related_work`, `edges.in_delivered_set` (every citation edge among the delivered papers and every edge a
+paper was reached by: citing, cited, source file, position), `identity` (merges and versions in the delivered set),
+`expansion`, `network`, screening, library diff, data-quality counts, status notes, uncertainty, change records,
+every `output_contract` field (a section takes the contract's name; a field naming the delivered set gets a readable
+list) and `contract_map`. `details.json` keeps everything else (full logs, all links, data quality, sources);
+`result.md` starts with seed / scale / stop reason / evidence / paths and lists the papers grouped by relation;
+`edges.csv` has every edge; `evidence.csv` paper × source; `network.svg`.

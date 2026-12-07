@@ -1081,6 +1081,85 @@ def cite_str(w):
     return f'{who} {w.get("year") or ""} {w.get("venue") or ""}'.strip() + (f' doi:{w["doi"]}' if w.get('doi') else '') + '（仅参考文献条目，题名未提供）'
 
 
+def compact_result(res, st, W, case, filled):
+    seeds = st.get('seeds') or []
+    how = st.get('seed_how') or {}
+    graph = st.get('graph') or []
+    dl = lambda n: (W[n]['doi'] or W[n].get('label', '')[:80]) if n in W else n
+    delivered = set(seeds) | {w['wid'] for w in W.values() if w['doi'] and w['doi'] in {r['doi'] for r in res['results'] if r.get('doi')}} \
+        | {w['wid'] for w in W.values() if (w['title'] or w.get('label')) in {r['title'] for r in res['results']}}
+    lists = (st.get('meta') or {}).get('lists', [])
+    per_seed = {x['seed']: x for x in (res.get('citation_tracking') or {}).get('per_seed', [])}
+    seed_obj = [{'doi': W[x]['doi'], 'title': W[x]['title'] or W[x].get('label'), 'year': W[x]['year'], 'authors': short(W[x]), 'venue': W[x]['venue'],
+                 'resolved_from_task': how.get(x, 'given with --seeds'), 'records': [f'{z["file"]} {z["pointer"]}' for z in W[x]['sources'][:4]],
+                 'references_in_sources': sum(1 for e in graph if e['from'] == x), 'citing_papers_in_sources': sum(1 for e in graph if e['to'] == x),
+                 'coverage': per_seed.get(W[x]['doi'], {}).get('citing_lists')} for x in seeds if x in W] or {'status': 'no seed resolved', 'reason': '任务里没有可识别的种子；见 status_notes'}
+    # edges inside the delivered set, plus the edges each paper was reached by
+    E, seen_e = [], set()
+    def add_edge(a, b, f, ptr):
+        k = (a, b, f, ptr)
+        if k in seen_e:
+            return
+        seen_e.add(k)
+        E.append({'citing': dl(a), 'cited': dl(b), 'relation': f'{dl(a)} 引用 {dl(b)}', 'source_file': f, 'source_pointer': ptr})
+    for e in graph:
+        if e['from'] in delivered and e['to'] in delivered:
+            add_edge(e['from'], e['to'], e['file'], e['pointer'])
+    for r in res['results']:
+        for h in (r.get('trace') or {}).get('reached_by', []):
+            for ev in h.get('evidence', [])[:1]:
+                a, _, b = h['relation'].partition(' 引用 ')
+                k = (a, b, ev['file'], ev['pointer'])
+                if k not in seen_e:
+                    seen_e.add(k)
+                    E.append({'citing': a, 'cited': b, 'relation': h['relation'], 'source_file': ev['file'], 'source_pointer': ev['pointer']})
+    for r in res['results']:
+        r['sources'] = r.get('sources', [])[:3]
+        if not r.get('score_parts'):
+            r.pop('score_parts', None)
+    ident = res.get('identity') or {}
+    dd = {r['doi'] for r in res['results'] if r.get('doi')} | {W[x]['doi'] for x in seeds if x in W}
+    identity = {'merged_in_delivered_set': [m for m in ident.get('merged', []) if m['doi'] in dd],
+                'versions_in_delivered_set': [v for v in ident.get('versions', []) if v['doi'] in dd],
+                'same_title_different_work': ident.get('same_title_different_work', []), 'notices': ident.get('notices', []),
+                'totals': {'papers_merged_from_several_records': len(ident.get('merged', [])), 'version_links': len(ident.get('versions', [])), 'reference_only_papers': ident.get('reference_only_papers')}}
+    rel_counts = dict(Counter(r['relation'] for r in res['results']))
+    exp = res.get('expansion') or {}
+    summary = {'seeds': [x['doi'] if isinstance(x, dict) else x for x in (seed_obj if isinstance(seed_obj, list) else [])],
+               'delivered': len(res['results']), 'by_relation': rel_counts, 'decisions': dict(Counter(r['decision'] for r in res['results'])),
+               'expansion_levels': exp.get('hops'), 'stop_reason': exp.get('stop_reason'), 'edges_listed_here': len(E), 'all_edges_in_sources': len(graph),
+               'related_papers_found': len(res.get('related_work') or []), 'paths_explained': len(res.get('paths') or [])}
+    dq = res.get('data_quality') or {}
+    compact = {'case_id': res['case_id'], 'status': res['status'], 'generated': res['generated'], 'question': res.get('question'), 'summary': summary, 'seed': seed_obj,
+               'results': res['results'], 'by_relation': res.get('by_relation'), 'paths': res.get('paths'), 'related_work': res.get('related_work'),
+               'edges': {'in_delivered_set': E[:400], 'note': '每条边的完整清单（含不在交付集里的文献）见 edges.csv；方向一律为“citing 引用 cited”', 'all_edges_file': 'edges.csv', 'total_in_sources': len(graph)},
+               'identity': identity, 'expansion': exp, 'network': res.get('network'),
+               'screening': {**{k2: v for k2, v in (res.get('screening') or {}).items() if k2 != 'excluded'}, 'excluded': (res.get('screening') or {}).get('excluded', [])[:25]},
+               'library_diff': {k2: v for k2, v in (res.get('library_diff') or {}).items() if k2 in ('imported_found_in_sources', 'imported_not_in_sources', 'imported_needs_update', 'import_states')},
+               'data_quality': {k2: dq.get(k2) for k2 in ('records_parsed', 'distinct_works', 'merged_duplicates', 'missing_doi', 'missing_abstract', 'retraction_or_update_flags')},
+               'status_notes': res.get('status_notes'), 'uncertainty': res.get('uncertainty'), 'network_access': res.get('network_access'),
+               'search_log': res.get('search_log'), 'change_records': res.get('change_records'), 'details_file': 'details.json（完整的检索日志、引用链接、数据质量与来源清单）'}
+    for key, how_ in filled.items():
+        if key in compact:
+            continue
+        tgt = how_[2:] if how_.startswith('= ') else None
+        if tgt == 'results':
+            # a contract field naming the delivered set gets a readable list; the full entries are in results
+            compact[key] = [{'rank': r['rank'], 'doi': r['doi'], 'title': r['title'], 'year': r['year'], 'relation': r['relation'], 'decision': r['decision'],
+                             'citation': r['citation'], 'reason': (r.get('relevance') or {}).get('reason'),
+                             'reached_by': ((r.get('trace') or {}).get('reached_by') or [{}])[0].get('relation'),
+                             'edge_source': (((r.get('trace') or {}).get('reached_by') or [{}])[0].get('evidence') or [{}])[0]} for r in compact['results']]
+        elif tgt and tgt in compact and tgt not in ('status', 'uncertainty', 'results', 'question'):
+            compact[key] = compact.pop(tgt)          # the section takes the contract's name instead of being copied
+            filled[key] = f'{tgt} (renamed)'
+        else:
+            compact[key] = compact.get(tgt, res.get(key)) if tgt else res.get(key)
+    if 'seed' in filled and filled['seed'] != 'written by the agent':
+        filled['seed'] = 'seed object'
+    compact['contract_map'] = filled
+    return compact
+
+
 def build_result(st, case, out_dir, judgments=None, final=False):
     works = st.get('works', [])
     W = {w['wid']: w for w in works}
@@ -1288,6 +1367,11 @@ def build_result(st, case, out_dir, judgments=None, final=False):
     res['contract_map'] = filled
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    # everything, for whoever wants every detail
+    (out / 'details.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
+    # what a reviewer reads first: the seed, the delivered set with how each paper is connected, the edges
+    # between them with file + position, paths, related evidence, identity merges — bulky lists stay in details.json
+    res = compact_result(res, st, W, case, filled)
     (out / 'result.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
     with open(out / 'evidence.csv', 'w', newline='', encoding='utf-8') as fh:
         wr = csv.writer(fh)
@@ -1302,7 +1386,19 @@ def build_result(st, case, out_dir, judgments=None, final=False):
             fa, ta = e.get('from'), e.get('to')
             wr.writerow([W[fa]['doi'] if fa in W else (fa if str(fa).startswith('10.') else ''), fa, W[ta]['doi'] if ta in W else (ta if str(ta).startswith('10.') else ''), ta,
                          bool(e.get('from_known')), bool(e.get('to_known')), e['file'], e['pointer'], (e.get('to_text') or '')[:200]])
-    md = [f'# 检索结果 {res["case_id"]}（{status}）', '', f'问题：{res["question"]}', '', '## 检索轮次']
+    md = [f'# 检索结果 {res["case_id"]}（{status}）', '', f'问题：{res["question"]}', '']
+    sm = res.get('summary') or {}
+    for sd in (res.get('seed') if isinstance(res.get('seed'), list) else []):
+        md.append(f'- **种子**：{sd["title"]}（{sd["year"]}）doi:{sd["doi"]} — 识别方式：{sd["resolved_from_task"]}；来源里它的参考文献 {sd["references_in_sources"]} 条、施引文献 {sd["citing_papers_in_sources"]} 条')
+    if sm:
+        md.append(f'- **交付**：{sm.get("delivered")} 篇，按关系 {sm.get("by_relation")}；判断 {sm.get("decisions")}')
+        md.append(f'- **扩展**：' + '；'.join(f'第 {h["hop"]} 层到达 {h["reached"]}、保留 {h["kept"]}' for h in (sm.get('expansion_levels') or [])) + f'；停止原因：{sm.get("stop_reason")}')
+        md.append(f'- **证据**：交付集内引用边 {sm.get("edges_listed_here")} 条（result.json → edges，逐条带文件与位置；全部 {sm.get("all_edges_in_sources")} 条见 edges.csv）')
+    for p_ in (res.get('paths') or [])[:3]:
+        if isinstance(p_.get('found'), list) and p_['found']:
+            q = p_['found'][0]
+            md.append(f'- **路径** {p_["from"]} ⇢ {p_["to"]}（{q["kind"]}，{q["length"]} 跳）：' + ' ；'.join(f'{h["relation"]} [{h["evidence"][0]["file"]} {h["evidence"][0]["pointer"]}]' for h in q['hops']))
+    md += ['', '## 检索轮次']
     md += [f'- {x["id"]}：{x["query"][:200]} → 命中 {x["matched"]}，新增 {x["new"]}' + (f'，过滤 {x["filtered_out"]}' if x['filtered_out'] else '') for x in res['search_log']]
     md += ['', f'## 文献清单（{len(results)} 篇，按与种子的关系分组）']
     for k2 in dict.fromkeys(r['relation'] for r in results):
