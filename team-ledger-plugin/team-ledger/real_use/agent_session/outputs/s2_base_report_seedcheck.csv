@@ -1,0 +1,3 @@
+dataset,rows,cells,seeds,repeated_cells,cells_with_any_variation,effective_rows,wasted_rows
+s2_base_seeds5,54000,10800,5,10800,0,10800,43200
+s2_base_layouts100,54000,54000,1,0,0,54000,0

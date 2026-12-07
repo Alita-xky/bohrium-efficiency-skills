@@ -1,0 +1,13 @@
+{
+  "name": "dsh-claim-ledger",
+  "version": "0.3.0",
+  "description": "DeepSeek Harness plugin: check a paper draft's claims against their evidence (citations, numbers, significance, process statements, submission package).",
+  "type": "module",
+  "main": "plugin/index.js",
+  "bin": { "claim-ledger": "bin/claim-ledger.mjs" },
+  "files": ["plugin", "lib", "bin", "skill", "cordis.patch.yml", "README.md"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "peerDependencies": { "@deepseek-ai/dsh-tools": ">=0.2.3-alpha.3" },
+  "scripts": { "test": "node --test test/", "check-sample": "node test/check_sample.mjs" },
+  "license": "MIT"
+}

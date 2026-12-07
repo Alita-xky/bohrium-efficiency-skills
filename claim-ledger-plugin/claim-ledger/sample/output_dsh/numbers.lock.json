@@ -1,0 +1,138 @@
+{
+ "version": 1,
+ "paper": "<claim-ledger>/sample/main.tex",
+ "created": "2026-11-29T12:15:56.488Z",
+ "bindings": [
+  {
+   "id": "S010#1",
+   "sentence": "Llama-2-7B | 41.2 | 53.8^* | 56.7^*",
+   "row": "Llama-2-7B",
+   "col": "Closed",
+   "part": "",
+   "shown": "41.2",
+   "decimals": 1,
+   "unit": "",
+   "context": "Llama-2-7B column: Closed",
+   "evidence": {
+    "file": "<claim-ledger>/sample/results/main_results.json",
+    "addr": "llama2-7b.closed_book.acc",
+    "value": 0.412,
+    "hash": "8ad103ff7d42a104",
+    "how": "×100"
+   },
+   "by": "rule"
+  },
+  {
+   "id": "S010#2",
+   "sentence": "Llama-2-7B | 41.2 | 53.8^* | 56.7^*",
+   "row": "Llama-2-7B",
+   "col": "RAG",
+   "part": "",
+   "shown": "53.8",
+   "decimals": 1,
+   "unit": "",
+   "context": "Llama-2-7B column: RAG",
+   "evidence": {
+    "file": "<claim-ledger>/sample/results/main_results.json",
+    "addr": "llama2-7b.rag.acc",
+    "value": 0.538,
+    "hash": "8ad103ff7d42a104",
+    "how": "×100"
+   },
+   "by": "rule"
+  },
+  {
+   "id": "S011#1",
+   "sentence": "Llama-2-13B | 46.8 | 58.3^* | 49.7^*",
+   "row": "Llama-2-13B",
+   "col": "Closed",
+   "part": "",
+   "shown": "46.8",
+   "decimals": 1,
+   "unit": "",
+   "context": "Llama-2-13B column: Closed",
+   "evidence": {
+    "file": "<claim-ledger>/sample/results/main_results.json",
+    "addr": "llama2-13b.closed_book.acc",
+    "value": 0.468,
+    "hash": "8ad103ff7d42a104",
+    "how": "×100"
+   },
+   "by": "rule"
+  },
+  {
+   "id": "S011#2",
+   "sentence": "Llama-2-13B | 46.8 | 58.3^* | 49.7^*",
+   "row": "Llama-2-13B",
+   "col": "RAG",
+   "part": "",
+   "shown": "58.3",
+   "decimals": 1,
+   "unit": "",
+   "context": "Llama-2-13B column: RAG",
+   "evidence": {
+    "file": "<claim-ledger>/sample/results/main_results.json",
+    "addr": "llama2-13b.rag.acc",
+    "value": 0.583,
+    "hash": "8ad103ff7d42a104",
+    "how": "×100"
+   },
+   "by": "rule"
+  },
+  {
+   "id": "S011#3",
+   "sentence": "Llama-2-13B | 46.8 | 58.3^* | 49.7^*",
+   "row": "Llama-2-13B",
+   "col": "RAG+CoT",
+   "part": "",
+   "shown": "49.7",
+   "decimals": 1,
+   "unit": "",
+   "context": "Llama-2-13B column: RAG+CoT",
+   "evidence": {
+    "file": "<claim-ledger>/sample/results/main_results.json",
+    "addr": "llama2-13b.rag_cot.acc",
+    "value": 0.497,
+    "hash": "8ad103ff7d42a104",
+    "how": "×100"
+   },
+   "by": "rule"
+  },
+  {
+   "id": "S015#1",
+   "sentence": "Retrieval raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+   "row": "llama2-7b | closed_book | acc",
+   "label": "llama2-7b | closed_book | acc",
+   "shown": "41.2%",
+   "decimals": 1,
+   "unit": "%",
+   "context": " raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+   "evidence": {
+    "file": "<claim-ledger>/sample/results/main_results.json",
+    "addr": "llama2-7b.closed_book.acc",
+    "value": 0.412,
+    "hash": "8ad103ff7d42a104",
+    "how": "×100"
+   },
+   "by": "model"
+  },
+  {
+   "id": "S015#2",
+   "sentence": "Retrieval raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+   "row": "llama2-7b | rag | acc",
+   "label": "llama2-7b | rag | acc",
+   "shown": "53.8%",
+   "decimals": 1,
+   "unit": "%",
+   "context": "he accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+   "evidence": {
+    "file": "<claim-ledger>/sample/results/main_results.json",
+    "addr": "llama2-7b.rag.acc",
+    "value": 0.538,
+    "hash": "8ad103ff7d42a104",
+    "how": "×100"
+   },
+   "by": "model"
+  }
+ ]
+}

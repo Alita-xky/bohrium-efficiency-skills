@@ -1,0 +1,234 @@
+{
+ "repo": "A-mac",
+ "time": "2026-12-01T06:59:56.734Z",
+ "members": [
+  {
+   "who": "成员A@机器1",
+   "member": "成员A",
+   "host": "机器1",
+   "virtual": false,
+   "time": "2026-12-01T06:59:55.101Z",
+   "branch": "s3-corridor",
+   "head": "0a4a33b",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-12-01T06:59:54.482Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "模拟队友B@机器2",
+   "member": "模拟队友B",
+   "host": "机器2",
+   "virtual": false,
+   "time": "2026-12-01T06:59:54.723Z",
+   "branch": "s3-corridor",
+   "head": "0a4a33b",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-12-01T06:59:54.638Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 3,
+   "claims": [
+    "整理 S2 附录表格"
+   ]
+  },
+  {
+   "who": "模拟队友C@机器3",
+   "member": "模拟队友C",
+   "host": "机器3",
+   "virtual": false,
+   "time": "2026-12-01T06:59:47.317Z",
+   "branch": "s3-gpt",
+   "head": "488abba",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-12-01T06:59:43.540Z",
+   "dirty": 1,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 1,
+   "claims": [
+    "补跑 S3+ 的 GPT 条件"
+   ]
+  },
+  {
+   "who": "模拟队友D@机器4",
+   "member": "模拟队友D",
+   "host": "机器4",
+   "virtual": false,
+   "time": "2026-12-01T06:59:54.973Z",
+   "branch": "s3-corridor",
+   "head": "0a4a33b",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-12-01T06:59:54.781Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 1,
+   "claims": [
+    "写 S2 结果段落"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "outdated_copy:3",
+   "type": "outdated_copy",
+   "severity": "high",
+   "who": [
+    "模拟队友D@机器4",
+    "模拟队友B@机器2"
+   ],
+   "title": "模拟队友D@机器4 手里的 results/s2_B.csv 是 模拟队友B 12-01 06:59 那次的结果；模拟队友B 12-01 06:59 在同一路径重跑过，内容已经不同（--seeds 1 → 3，代码 2d29159 → 0a4a33b）",
+   "evidence": {
+    "copy": {
+     "run": "20261201065939-模拟队友B-4ba3",
+     "cmd": "~/Desktop/MindGrid/.venv/bin/python scripts/s2_experiment.py --variant base --seeds 1 --layouts fixed --configs-per-layout 4 --csv results/s2_B.csv",
+     "code": "2d29159",
+     "started": "2026-12-01T06:59:39.399Z"
+    },
+    "latest": {
+     "run": "20261201065951-模拟队友B-7bd7",
+     "cmd": "~/Desktop/MindGrid/.venv/bin/python scripts/s2_experiment.py --variant base --layouts fixed --configs-per-layout 4 --seeds 3 --csv results/s2_B.csv",
+     "code": "0a4a33b",
+     "started": "2026-12-01T06:59:51.848Z"
+    },
+    "changed_args": [
+     "--seeds 1 → 3",
+     "代码 2d29159 → 0a4a33b"
+    ]
+   },
+   "action": "模拟队友D 重新拷贝（连同 .provenance.json），用到这份结果的数字和图一起更新；模拟队友B 以后覆盖结果前说一声，或换一个输出路径"
+  },
+  {
+   "id": "unshared:1",
+   "type": "unshared",
+   "severity": "medium",
+   "who": [
+    "模拟队友C@机器3"
+   ],
+   "title": "模拟队友C@机器3 手上有别人看不到的工作：1 个文件未提交，0 次提交未推送，0 个新文件未入库",
+   "evidence": {
+    "dirty": [
+     "mindgrid/tasks/s2_delivery.py :: __init__"
+    ],
+    "unpushed": [],
+    "untracked": []
+   },
+   "action": "确认后提交并推送；别人基于旧版本工作的风险在这里。未提交的改动随实验 20261201065945-模拟队友C-00ee 的出生证明保存过，这台机器没了也能用 collab reproduce --keep 取回"
+  },
+  {
+   "id": "behind:2",
+   "type": "behind",
+   "severity": "medium",
+   "who": [
+    "模拟队友C@机器3",
+    "成员A@机器1",
+    "模拟队友B@机器2",
+    "模拟队友D@机器4"
+   ],
+   "title": "模拟队友C@机器3 没有 s3-corridor 上（成员A（演示））的 2 次提交",
+   "evidence": {
+    "commits": [
+     {
+      "sha": "0a4a33b",
+      "author": "成员A（演示）",
+      "subject": "use the new names from s3-gpt (code_snapshot, tab:robustness)",
+      "files": []
+     },
+     {
+      "sha": "87a6617",
+      "author": "成员A（演示）",
+      "subject": "Merge remote-tracking branch 'origin/s3-gpt' into s3-corridor",
+      "files": [
+       "paper/main_en.tex",
+       "scripts/s2_quick_check.py",
+       "paper/main_en.tex",
+       "scripts/s2_quick_check.py"
+      ]
+     }
+    ],
+    "overlapsYourEdits": []
+   },
+   "action": "合并 s3-corridor 的这些提交"
+  },
+  {
+   "id": "near_duplicate_run:4",
+   "type": "near_duplicate_run",
+   "severity": "medium",
+   "who": [
+    "模拟队友B@机器2",
+    "模拟队友C@机器3"
+   ],
+   "title": "模拟队友B 和 模拟队友C 跑了几乎相同的实验，只差 --seeds：3 → 2；模拟队友C 还用了未提交的改动（mindgrid/tasks/s2_delivery.py）",
+   "evidence": {
+    "a": "~/Desktop/MindGrid/.venv/bin/python scripts/s2_experiment.py --variant base --layouts fixed --configs-per-layout 4 --seeds 3 --csv results/s2_B.csv",
+    "b": "~/Desktop/MindGrid/.venv/bin/python scripts/s2_experiment.py --variant base --layouts fixed --configs-per-layout 4 --seeds 2 --csv results/s2_C_cost.csv",
+    "differs": [
+     "--seeds：3 → 2"
+    ]
+   },
+   "action": "确认是有意的对照还是重复；如果是对照，把变量写进实验记录，两份结果放在一起比较"
+  },
+  {
+   "id": "stale_claim:5",
+   "type": "stale_claim",
+   "severity": "medium",
+   "who": [
+    "模拟队友B@机器2"
+   ],
+   "title": "模拟队友B 认领「整理 S2 附录表格」已经 10 天，还看不到相关改动",
+   "evidence": {
+    "claim": "4cceb4",
+    "since": "2026-11-21",
+    "files": [
+     "paper/tables/robust_*.tex"
+    ]
+   },
+   "action": "模拟队友B 还在做就说一声进度；不做了就 collab claim --done 4cceb4，让别人接手"
+  },
+  {
+   "id": "language_drift:6",
+   "type": "language_drift",
+   "severity": "medium",
+   "who": [
+    "成员A（演示）",
+    "模拟队友C"
+   ],
+   "title": "paper/main_en.tex 与 paper/main_zh.tex 两个语言版本的数字对不上：只在 main_en.tex 里 95",
+   "evidence": {
+    "places": [
+     "paper/main_en.tex：95 — …show all 120 answers per game with pair-bootstrap 95\\% intervals; triangles show each vers…"
+    ],
+    "version": "0a4a33b"
+   },
+   "action": "对照两版补齐或改正；以后改一版时同步另一版"
+  },
+  {
+   "id": "irreproducible:7",
+   "type": "irreproducible",
+   "severity": "info",
+   "who": [
+    "模拟队友C@机器3"
+   ],
+   "title": "实验 20261201065945-模拟队友C-00ee 用的是未提交的代码，但 成员A@机器1 已经按出生证明里的补丁复现一致",
+   "evidence": {
+    "cmd": "~/Desktop/MindGrid/.venv/bin/python scripts/s2_experiment.py --variant base --layouts fixed --configs-per-layout 4 --seeds 2 --csv results/s2_C_cost.csv",
+    "head": "488abba",
+    "dirty_files": [
+     "mindgrid/tasks/s2_delivery.py"
+    ],
+    "patch": "随出生证明保存",
+    "reproduced": "成员A@机器1 2026-12-01T06:59"
+   },
+   "action": "结果可信；这份代码改动最好还是提交推送"
+  }
+ ]
+}

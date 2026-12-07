@@ -1,0 +1,6 @@
+- insert:
+    - id: claim-ledger
+      name: '/ABSOLUTE/PATH/TO/claim-ledger/plugin/index.js'
+      config:
+        provider: deepseek-official
+        model: deepseek-flash

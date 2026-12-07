@@ -1,0 +1,24 @@
+{
+  "paper": "main.tex",
+  "bib": "refs.bib",
+  "results": [
+    "results"
+  ],
+  "package": "package",
+  "out": ".claim-ledger",
+  "identity": [
+    "Alice Example",
+    "alice-example"
+  ],
+  "aliases": {
+    "Closed": "closed_book",
+    "RAG": "rag",
+    "RAG+CoT": "rag_cot",
+    "Llama-2-7B": "llama2-7b",
+    "Llama-2-13B": "llama2-13b"
+  },
+  "significance": {
+    "alpha": 0.05,
+    "testAddr": "tests.{0}.{1}_vs_closed_book"
+  }
+}

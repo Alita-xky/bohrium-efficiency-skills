@@ -1,0 +1,464 @@
+{
+ "repo": "A-mac",
+ "time": "2026-12-01T06:59:39.286Z",
+ "members": [
+  {
+   "who": "成员A@机器1",
+   "member": "成员A",
+   "host": "机器1",
+   "virtual": false,
+   "time": "2026-12-01T06:59:38.330Z",
+   "branch": "s3-corridor",
+   "head": "f38259d",
+   "ahead": 1,
+   "behind": 0,
+   "lastFetch": null,
+   "dirty": 1,
+   "unpushed": 1,
+   "untracked": 0,
+   "runs": 1,
+   "claims": [
+    "S2 结果表改成一位小数，同步中文版"
+   ]
+  },
+  {
+   "who": "模拟队友B@机器2",
+   "member": "模拟队友B",
+   "host": "机器2",
+   "virtual": false,
+   "time": "2026-12-01T06:59:36.855Z",
+   "branch": "s3-corridor",
+   "head": "e0f245a",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": null,
+   "dirty": 1,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 1,
+   "claims": [
+    "补跑 S2 基线，并把结果表统一成一位小数"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "result_drift:3",
+   "type": "result_drift",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "模拟队友B@机器2"
+   ],
+   "title": "成员A@机器1 手里的结果/论文文件和 s3-corridor 上（模拟队友B）的版本不一致：paper/tables/results_en.tex（2 个数值不同）；paper/tables/results_zh.tex（1 个数值不同）",
+   "evidence": {
+    "drift": [
+     {
+      "file": "paper/tables/results_en.tex",
+      "changed": 2,
+      "value": 2,
+      "precision": 0,
+      "format": 0,
+      "added": 0,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 7,
+        "yours": "97.5",
+        "theirs": "96.7",
+        "kind": "value"
+       },
+       {
+        "line": 9,
+        "yours": "97.4",
+        "theirs": "97.5",
+        "kind": "value"
+       }
+      ]
+     },
+     {
+      "file": "paper/tables/results_zh.tex",
+      "changed": 1,
+      "value": 1,
+      "precision": 0,
+      "format": 0,
+      "added": 0,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 7,
+        "yours": "97.5",
+        "theirs": "96.7",
+        "kind": "value"
+       }
+      ]
+     }
+    ],
+    "by": [
+     "模拟队友B"
+    ]
+   },
+   "action": "合并 s3-corridor 的更新后再引用这些数"
+  },
+  {
+   "id": "behind:4",
+   "type": "behind",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "模拟队友B@机器2"
+   ],
+   "title": "成员A@机器1 没有 s3-corridor 上（模拟队友B）的 2 次提交",
+   "evidence": {
+    "commits": [
+     {
+      "sha": "e0f245a",
+      "author": "模拟队友B",
+      "subject": "S2 check accuracy after rerun (en + zh)",
+      "files": []
+     },
+     {
+      "sha": "e358977",
+      "author": "模拟队友B",
+      "subject": "s2: run_episode takes an explicit step budget",
+      "files": [
+       "paper/tables/results_en.tex",
+       "paper/tables/results_zh.tex",
+       "scripts/s2_experiment.py"
+      ]
+     }
+    ],
+    "overlapsYourEdits": [
+     "scripts/s2_experiment.py"
+    ]
+   },
+   "action": "合并 s3-corridor 的这些提交，其中有你正在改的文件，先合并再继续"
+  },
+  {
+   "id": "result_drift:5",
+   "type": "result_drift",
+   "severity": "high",
+   "who": [
+    "模拟队友B@机器2",
+    "成员A@机器1"
+   ],
+   "title": "模拟队友B@机器2 手里的结果/论文文件和 s3-corridor 上（成员A（演示））的版本不一致：paper/tables/results_en.tex（2 个数值不同）",
+   "evidence": {
+    "drift": [
+     {
+      "file": "paper/tables/results_en.tex",
+      "changed": 2,
+      "value": 2,
+      "precision": 0,
+      "format": 0,
+      "added": 0,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 7,
+        "yours": "96.7",
+        "theirs": "97.5",
+        "kind": "value"
+       },
+       {
+        "line": 9,
+        "yours": "97.5",
+        "theirs": "97.4",
+        "kind": "value"
+       }
+      ]
+     }
+    ],
+    "by": [
+     "成员A（演示）"
+    ]
+   },
+   "action": "合并 s3-corridor 的更新后再引用这些数"
+  },
+  {
+   "id": "parallel:7",
+   "type": "parallel",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "模拟队友B@机器2"
+   ],
+   "title": "成员A 和 模拟队友B在改同一处：scripts/s2_experiment.py :: run_episode",
+   "evidence": {
+    "file": "scripts/s2_experiment.py",
+    "units_a": [
+     "run_episode"
+    ],
+    "units_b": [
+     "run_episode",
+     "configs_for"
+    ],
+    "where_a": [
+     "未提交"
+    ],
+    "where_b": [
+     "未提交",
+     "已提交、对方没有"
+    ]
+   },
+   "action": "先商量由谁改 run_episode，另一人等合并后再动"
+  },
+  {
+   "id": "duplicate_run:9",
+   "type": "duplicate_run",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "模拟队友B@机器2"
+   ],
+   "title": "同一组实验跑了 2 遍（成员A@机器1、模拟队友B@机器2），而且用的代码不一样，两份结果不能直接比较",
+   "evidence": {
+    "cmd": "~/Desktop/MindGrid/.venv/bin/python scripts/s2_experiment.py --variant base --seeds 1 --layouts fixed --configs-per-layout 4 --csv results/s2_A.csv",
+    "runs": [
+     {
+      "id": "20261201065937-成员A-8b2d",
+      "by": "成员A@机器1",
+      "code": "f38259d",
+      "dirty": true,
+      "started": "2026-12-01T06:59:37.139Z",
+      "exit": 0
+     },
+     {
+      "id": "20261201065935-模拟队友B-ed6f",
+      "by": "模拟队友B@机器2",
+      "code": "e0f245a",
+      "dirty": false,
+      "started": "2026-12-01T06:59:35.281Z",
+      "exit": 0
+     }
+    ]
+   },
+   "action": "保留一份结果，另一台机器的算力挪给别的实验；以后开跑前先看看板"
+  },
+  {
+   "id": "interface_drift:12",
+   "type": "interface_drift",
+   "severity": "high",
+   "who": [
+    "模拟队友B@机器2",
+    "成员A@机器1"
+   ],
+   "title": "模拟队友B 改了 run_episode() 的参数，成员A 新写的代码还按旧参数调用",
+   "evidence": {
+    "function": "scripts/s2_experiment.py :: run_episode",
+    "old": "(env, policy, layout_id, layout, config, seed, max_steps)",
+    "new": "(env, policy, layout_id, layout, config, seed, max_steps, budget)",
+    "calls": [
+     "scripts/s2_quick_check.py: run_episode(7 个参数)"
+    ]
+   },
+   "action": "模拟队友B 和 成员A 对齐 run_episode() 的参数；合并后跑一遍调用处"
+  },
+  {
+   "id": "language_drift:14",
+   "type": "language_drift",
+   "severity": "high",
+   "who": [
+    "成员A（演示）",
+    "成员B"
+   ],
+   "title": "paper/tables/results_en.tex 与 paper/tables/results_zh.tex 两个语言版本的数字对不上：只在 results_en.tex 里 97.4；只在 results_zh.tex 里 97.5",
+   "evidence": {
+    "places": [
+     "paper/tables/results_en.tex：97.4 — ….5 & 38.3 & 8.3 & 68.3 & 97.5 \\\\ & what B does & 97.4 & 95.0 & 100.0 & 87.5 & 90.0 & 81.7…",
+     "paper/tables/results_zh.tex：97.5 — …\\midrule Claude Opus & 没告诉 & 50.0 & 0.0 & 100.0 & 97.5 & 49.2 & 0.0 & 98.3 & 92.5 \\\\ & 合理…"
+    ],
+    "version": "f38259d"
+   },
+   "action": "对照两版补齐或改正；以后改一版时同步另一版"
+  },
+  {
+   "id": "interface_drift:15",
+   "type": "interface_drift",
+   "severity": "high",
+   "who": [
+    "模拟队友B@机器2"
+   ],
+   "title": "模拟队友B 改了 run_episode() 的参数后，仓库里现有的 1 处调用会出错",
+   "evidence": {
+    "function": "scripts/s2_experiment.py :: run_episode",
+    "old": "(env, policy, layout_id, layout, config, seed, max_steps)",
+    "new": "(env, policy, layout_id, layout, config, seed, max_steps, budget)",
+    "calls": [
+     "scripts/comparison_protocol.py:217（7 个参数）"
+    ]
+   },
+   "action": "模拟队友B 一起改掉这些调用，或给新参数加默认值；合并前跑一遍相关脚本"
+  },
+  {
+   "id": "unshared:1",
+   "type": "unshared",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1"
+   ],
+   "title": "成员A@机器1 手上有别人看不到的工作：1 个文件未提交，1 次提交未推送，0 个新文件未入库",
+   "evidence": {
+    "dirty": [
+     "scripts/s2_experiment.py :: run_episode"
+    ],
+    "unpushed": [
+     "quick S2 check; table to one decimal (en)"
+    ],
+    "untracked": []
+   },
+   "action": "确认后提交并推送；别人基于旧版本工作的风险在这里。未提交的改动随实验 20261201065937-成员A-8b2d 的出生证明保存过，这台机器没了也能用 collab reproduce --keep 取回"
+  },
+  {
+   "id": "unshared:2",
+   "type": "unshared",
+   "severity": "medium",
+   "who": [
+    "模拟队友B@机器2"
+   ],
+   "title": "模拟队友B@机器2 手上有别人看不到的工作：1 个文件未提交，0 次提交未推送，0 个新文件未入库",
+   "evidence": {
+    "dirty": [
+     "scripts/s2_experiment.py :: run_episode"
+    ],
+    "unpushed": [],
+    "untracked": []
+   },
+   "action": "确认后提交并推送；别人基于旧版本工作的风险在这里"
+  },
+  {
+   "id": "behind:6",
+   "type": "behind",
+   "severity": "medium",
+   "who": [
+    "模拟队友B@机器2",
+    "成员A@机器1"
+   ],
+   "title": "模拟队友B@机器2 没有 s3-corridor 上（成员A（演示））的 1 次提交",
+   "evidence": {
+    "commits": [
+     {
+      "sha": "f38259d",
+      "author": "成员A（演示）",
+      "subject": "quick S2 check; table to one decimal (en)",
+      "files": [
+       "paper/tables/results_en.tex",
+       "scripts/s2_quick_check.py"
+      ]
+     }
+    ],
+    "overlapsYourEdits": []
+   },
+   "action": "合并 s3-corridor 的这些提交"
+  },
+  {
+   "id": "parallel:8",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "模拟队友B@机器2"
+   ],
+   "title": "成员A 和 模拟队友B都在改 paper/tables/results_en.tex（不同位置）",
+   "evidence": {
+    "file": "paper/tables/results_en.tex",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "未推送",
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "已提交、对方没有"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "claim_overlap:10",
+   "type": "claim_overlap",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "模拟队友B@机器2"
+   ],
+   "title": "认领的任务可能重复：「S2 结果表改成一位小数，同步中文版」与「补跑 S2 基线，并把结果表统一成一位小数」",
+   "evidence": {
+    "files": [
+     "paper/tables/results_en.tex",
+     "paper/tables/results_zh.tex"
+    ],
+    "goal_similarity": 0.17
+   },
+   "action": "当面对一下分工：合并成一个任务，或写清各自的边界"
+  },
+  {
+   "id": "claim_vs_work:11",
+   "type": "claim_vs_work",
+   "severity": "medium",
+   "who": [
+    "模拟队友B@机器2",
+    "成员A@机器1"
+   ],
+   "title": "模拟队友B 认领的「补跑 S2 基线，并把结果表统一成一位小数」要动的文件，成员A 已经在改",
+   "evidence": {
+    "files": [
+     "scripts/s2_experiment.py",
+     "paper/tables/results_en.tex"
+    ]
+   },
+   "action": "模拟队友B 开工前先和 成员A 对一下"
+  },
+  {
+   "id": "language_drift:13",
+   "type": "language_drift",
+   "severity": "medium",
+   "who": [
+    "成员B"
+   ],
+   "title": "paper/main_en.tex 与 paper/main_zh.tex 两个语言版本的数字对不上：只在 main_en.tex 里 95",
+   "evidence": {
+    "places": [
+     "paper/main_en.tex：95 — …show all 120 answers per game with pair-bootstrap 95\\% intervals; triangles show each vers…"
+    ],
+    "version": "f38259d"
+   },
+   "action": "对照两版补齐或改正；以后改一版时同步另一版"
+  },
+  {
+   "id": "irreproducible:16",
+   "type": "irreproducible",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1"
+   ],
+   "title": "实验 20261201065937-成员A-8b2d 是用未提交的代码跑的",
+   "evidence": {
+    "cmd": "~/Desktop/MindGrid/.venv/bin/python scripts/s2_experiment.py --variant base --seeds 1 --layouts fixed --configs-per-layout 4 --csv results/s2_A.csv",
+    "head": "f38259d",
+    "dirty_files": [
+     "scripts/s2_experiment.py"
+    ],
+    "patch": "随出生证明保存"
+   },
+   "action": "补丁已随出生证明（.provenance.json）保存，任何一台机器都能用 collab reproduce <证明文件> 复现；最好还是提交推送"
+  },
+  {
+   "id": "stale_result:17",
+   "type": "stale_result",
+   "severity": "medium",
+   "who": [
+    "模拟队友B@机器2"
+   ],
+   "title": "实验 20261201065935-模拟队友B-ed6f 跑完以后，模拟队友B 又改了 scripts/s2_experiment.py（未提交）",
+   "evidence": {
+    "run_code": "e0f245a",
+    "latest": "工作区",
+    "changed": [
+     "scripts/s2_experiment.py :: run_episode"
+    ]
+   },
+   "action": "结果对应的是改动前的代码；改动定下来后重跑，或在记录里注明"
+  }
+ ]
+}

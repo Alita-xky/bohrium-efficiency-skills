@@ -1,0 +1,47 @@
+[
+ {
+  "id": "a5514b",
+  "goal": "把 S2 base 结果汇总成论文可用的表与报告，并做种子冗余检验 + 100 布局复核",
+  "files": [
+   "scripts/s2_summarize.py",
+   "paper/tables/s2_base_en.tex",
+   "paper/tables/s2_base_zh.tex"
+  ],
+  "outputs": [
+   "results/s2_base_summary.md",
+   "results/s2_base_summary.csv",
+   "results/s2_base_layouts100.csv"
+  ],
+  "status": "done",
+  "since": "2026-12-01T07:26:02.336Z",
+  "done": "2026-12-01T07:27:14.949Z"
+ },
+ {
+  "id": "e46837",
+  "goal": "S2 base report + seed-redundancy and layout-clustering check (NOT the summary csv: 成员A 5d8509 owns scripts/s2_summary.py -> results/s2_base_summary.csv; I only write s2_report.py and results/s2_base_report_*)",
+  "files": [
+   "scripts/s2_report.py",
+   "paper/tables/s2_base_en.tex",
+   "paper/tables/s2_base_zh.tex"
+  ],
+  "outputs": [
+   "results/s2_base_report.md",
+   "results/s2_base_report_by_policy.csv",
+   "results/s2_base_report_seedcheck.csv",
+   "results/s2_base_layouts100.csv"
+  ],
+  "status": "active",
+  "since": "2026-12-01T07:27:15.007Z"
+ },
+ {
+  "id": "7cb0bc",
+  "goal": "把 S2 base 主实验结果段落接到 s2_report.py 的输出上（补区间/出处/100 布局复核）",
+  "files": [
+   "s2-delivery-notes.md"
+  ],
+  "outputs": [],
+  "status": "done",
+  "since": "2026-12-01T07:39:08.166Z",
+  "done": "2026-12-01T07:40:40.943Z"
+ }
+]

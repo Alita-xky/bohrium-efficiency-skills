@@ -17,6 +17,13 @@ Each folder is a self-contained Skill (`SKILL.md` + scripts + templates + docs +
 | [`literature-search/`](literature-search/) | 学术文献检索 | Source-bound literature search over the case's saved Crossref/EuropePMC/OpenAlex/S2 replies, reference and citation lists and RIS/BibTeX libraries: multi-round queries with per-round gain, expansion from abbreviations/names defined in the hits, cross-source dedup with conflicts kept, citation tracking with per-seed coverage, library diff, every paper traced to file + position |
 | [`citation-tracking/`](citation-tracking/) | 引文追踪与关联文献发现 | From seed papers through the case's reference lists and citation lists: direction-aware multi-hop expansion with pruning and a stop rule, related work by co-citation and coupling with the shared papers as evidence, foundational / bridge / recent roles with an SVG network, shortest evidence paths with direction and source per hop, version merging with evidence, `edges.csv` |
 
+## DeepSeek Harness research plugins (PKU 科学空间 efficiency-4)
+
+| Folder | Challenge | Attempt ID | What the plugin does |
+|---|---|---|---|
+| [`claim-ledger-plugin/`](claim-ledger-plugin/) | 个人科研插件 | 126815 | 论断台账 Claim Ledger: checks every evidence-backed statement of a paper draft against its evidence (references, citation support with verbatim quotes, numbers → result-file fields, significance wording, process statements, submission-package leaks) |
+| [`team-ledger-plugin/`](team-ledger-plugin/) | 科研协作插件 | 132536 | 协作台账 Team Ledger: per-machine work snapshots merged into one board (duplicate work, parallel edits, out-of-sync versions and numbers, pieces that do not fit), experiment provenance with cross-machine reproduction |
+
 License: MIT (see LICENSE).
 
 ## Side-by-side cases

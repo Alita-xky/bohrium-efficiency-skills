@@ -1,0 +1,1115 @@
+{
+ "schema": "team-ledger/snapshot@1",
+ "member": "会话B",
+ "host": "服务器B",
+ "gitName": "会话B",
+ "time": "2026-12-01T07:51:50.593Z",
+ "repo": {
+  "remote": "~/ledger_trial/mindgrid.bundle",
+  "branch": "s3-corridor",
+  "head": "6363434a0b26eeb6fa96aa04c6c267feadc27235",
+  "upstream": "origin/s3-corridor",
+  "ahead": 1,
+  "behind": 0,
+  "lastFetch": null
+ },
+ "dirty": [],
+ "untracked": [],
+ "unpushed": [
+  {
+   "sha": "6363434a0b26eeb6fa96aa04c6c267feadc27235",
+   "subject": "S2 base: a reader for the episode CSVs, with honest intervals"
+  }
+ ],
+ "unpushedUnits": [
+  {
+   "file": "paper/tables/s2_base_en.tex",
+   "units": [],
+   "newUnits": [],
+   "lines": 13,
+   "binary": false,
+   "newFile": true
+  },
+  {
+   "file": "paper/tables/s2_base_numbers.tex",
+   "units": [],
+   "newUnits": [],
+   "lines": 37,
+   "binary": false,
+   "newFile": true
+  },
+  {
+   "file": "paper/tables/s2_base_zh.tex",
+   "units": [],
+   "newUnits": [],
+   "lines": 13,
+   "binary": false,
+   "newFile": true
+  },
+  {
+   "file": "s2-delivery-notes.md",
+   "units": [
+    "主实验结果（100 张随机地图 × 108 配置，每个策略 10,800 局，全部成功）",
+    "运行"
+   ],
+   "newUnits": [],
+   "lines": 39,
+   "binary": false,
+   "newFile": false
+  },
+  {
+   "file": "scripts/s2_report.py",
+   "units": [
+    "_bool",
+    "seed_check",
+    "tidy",
+    "cluster_ci",
+    "policy_table",
+    "costly_sends",
+    "paired_table",
+    "strata_table",
+    "fmt",
+    "markdown",
+    "latex_table",
+    "write_csv",
+    "main"
+   ],
+   "newUnits": [
+    "_bool",
+    "read_csv",
+    "seed_check",
+    "collapse_seeds",
+    "tidy",
+    "cluster_ci",
+    "naive_ci",
+    "policy_table",
+    "costly_sends",
+    "paired_table",
+    "strata_table",
+    "layout_spread",
+    "layout_means",
+    "fmt",
+    "pct",
+    "markdown",
+    "latex_table",
+    "latex_numbers",
+    "write_csv",
+    "main"
+   ],
+   "lines": 627,
+   "binary": false,
+   "newFile": true
+  }
+ ],
+ "interface": {
+  "signatureChanges": [],
+  "calls": [
+   {
+    "file": "scripts/s2_report.py",
+    "name": "seed",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "of",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "Path",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "in",
+    "args": 3,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "defaultdict",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "defaultdict",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "per",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "_bool",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "_bool",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "_bool",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "some",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "sqrt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "cluster_ci",
+    "args": 5,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "cluster_ci",
+    "args": 5,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "cluster_ci",
+    "args": 5,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "naive_ci",
+    "args": 3,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "not",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "identical",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "cluster_ci",
+    "args": 5,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "cluster_ci",
+    "args": 5,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "in",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "cluster_ci",
+    "args": 5,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "cluster_ci",
+    "args": 5,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "per",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "all",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "in",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "any",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "in",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "pct",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "fmt",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "all",
+    "args": 1,
+    "kw": [
+     "c"
+    ]
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "sum",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "abs",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "w",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "Path",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "read_csv",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "seed_check",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "collapse_seeds",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "tidy",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "policy_table",
+    "args": 3,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "paired_table",
+    "args": 3,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "strata_table",
+    "args": 2,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "layout_spread",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "costly_sends",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "layout_means",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "Path",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "markdown",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "in",
+    "args": 5,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "Path",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "Path",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "Path",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "latex_table",
+    "args": 2,
+    "kw": [
+     "zh"
+    ]
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "Path",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "latex_table",
+    "args": 2,
+    "kw": [
+     "zh"
+    ]
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "Path",
+    "args": 1,
+    "kw": []
+   },
+   {
+    "file": "scripts/s2_report.py",
+    "name": "main",
+    "args": 0,
+    "kw": []
+   }
+  ]
+ },
+ "claims": [
+  {
+   "id": "a5514b",
+   "goal": "把 S2 base 结果汇总成论文可用的表与报告，并做种子冗余检验 + 100 布局复核",
+   "files": [
+    "scripts/s2_summarize.py",
+    "paper/tables/s2_base_en.tex",
+    "paper/tables/s2_base_zh.tex"
+   ],
+   "outputs": [
+    "results/s2_base_summary.md",
+    "results/s2_base_summary.csv",
+    "results/s2_base_layouts100.csv"
+   ],
+   "status": "done",
+   "since": "2026-12-01T07:26:02.336Z",
+   "done": "2026-12-01T07:27:14.949Z"
+  },
+  {
+   "id": "e46837",
+   "goal": "S2 base report + seed-redundancy and layout-clustering check (NOT the summary csv: 成员A 5d8509 owns scripts/s2_summary.py -> results/s2_base_summary.csv; I only write s2_report.py and results/s2_base_report_*)",
+   "files": [
+    "scripts/s2_report.py",
+    "paper/tables/s2_base_en.tex",
+    "paper/tables/s2_base_zh.tex"
+   ],
+   "outputs": [
+    "results/s2_base_report.md",
+    "results/s2_base_report_by_policy.csv",
+    "results/s2_base_report_seedcheck.csv",
+    "results/s2_base_layouts100.csv"
+   ],
+   "status": "active",
+   "since": "2026-12-01T07:27:15.007Z"
+  },
+  {
+   "id": "7cb0bc",
+   "goal": "把 S2 base 主实验结果段落接到 s2_report.py 的输出上（补区间/出处/100 布局复核）",
+   "files": [
+    "s2-delivery-notes.md"
+   ],
+   "outputs": [],
+   "status": "done",
+   "since": "2026-12-01T07:39:08.166Z",
+   "done": "2026-12-01T07:40:40.943Z"
+  }
+ ],
+ "runs": [
+  {
+   "schema": "team-ledger/run@1",
+   "id": "20261201073220-会话B-4cde",
+   "member": "会话B",
+   "host": "服务器B",
+   "cmd": [
+    "~/ledger_trial/MindGrid/.venv/bin/python",
+    "scripts/s2_experiment.py",
+    "--variant",
+    "base",
+    "--layouts",
+    "100",
+    "--seeds",
+    "1",
+    "--csv",
+    "results/s2_base_layouts100.csv"
+   ],
+   "cwd": ".",
+   "code": {
+    "head": "7e7976059af99856ae8f4f4d6cdd8d8eaeeaf524",
+    "branch": "s3-corridor",
+    "dirty": false,
+    "patch_hash": null,
+    "patch_file": null,
+    "dirty_files": [],
+    "untracked_scripts": [
+     "scripts/s2_report.py"
+    ],
+    "patch_embedded": false
+   },
+   "env": {
+    "PYTHONPATH": "."
+   },
+   "inputs": [
+    {
+     "path": "scripts/s2_experiment.py",
+     "bytes": 10841,
+     "hash": "8ba43ddcbf495f2e"
+    }
+   ],
+   "key": "91dec8377facecd5",
+   "out_dir": "results/s2_base_layouts100.csv",
+   "started": "2026-12-01T07:32:20.750Z",
+   "ended": "2026-12-01T07:36:48.756Z",
+   "seconds": 268,
+   "exit": 0,
+   "outputs": [
+    {
+     "path": "results/s2_base_layouts100.csv",
+     "bytes": 10725282,
+     "hash": "3fc94c31a1cc4765"
+    }
+   ],
+   "cert": "~/ledger_trial/MindGrid_B/results/s2_base_layouts100.csv.provenance.json",
+   "outputs_present": true
+  },
+  {
+   "schema": "team-ledger/run@1",
+   "id": "20261201071142-成员A-1327",
+   "member": "成员A",
+   "host": "云服务器",
+   "cmd": [
+    ".venv/bin/python",
+    "scripts/s2_experiment.py",
+    "--variant",
+    "base",
+    "--seeds",
+    "5",
+    "--layouts",
+    "20",
+    "--configs-per-layout",
+    "4",
+    "--csv",
+    "results/s2_base_seeds5.csv"
+   ],
+   "cwd": ".",
+   "code": {
+    "head": "7e7976059af99856ae8f4f4d6cdd8d8eaeeaf524",
+    "branch": "s3-corridor",
+    "dirty": false,
+    "patch_hash": null,
+    "patch_file": null,
+    "dirty_files": [],
+    "untracked_scripts": [],
+    "patch_embedded": false
+   },
+   "env": {
+    "PYTHONPATH": "."
+   },
+   "inputs": [
+    {
+     "path": "scripts/s2_experiment.py",
+     "bytes": 10841,
+     "hash": "8ba43ddcbf495f2e"
+    }
+   ],
+   "key": "cb3d0db9c0256ce6",
+   "out_dir": "results/s2_base_seeds5.csv",
+   "started": "2026-12-01T07:11:42.495Z",
+   "ended": "2026-12-01T07:16:25.603Z",
+   "seconds": 283.1,
+   "exit": 0,
+   "outputs": [
+    {
+     "path": "results/s2_base_seeds5.csv",
+     "bytes": 10731174,
+     "hash": "398d1b99cd1632e6"
+    }
+   ],
+   "outputs_present": true
+  }
+ ],
+ "repros": [
+  {
+   "run": "20261201071142-成员A-1327",
+   "of": "成员A@云服务器",
+   "by": "会话B",
+   "host": "服务器B",
+   "time": "2026-12-01T07:39:04.436Z",
+   "with_patch": true,
+   "status": "reproduced",
+   "outputs": [
+    {
+     "path": "results/s2_base_seeds5.csv",
+     "same": true
+    }
+   ]
+  }
+ ],
+ "data": {},
+ "env": {
+  "python": "Python 3.10.12",
+  "node": "v20.18.0",
+  "packages": {
+   "gymnasium": null,
+   "minigrid": null,
+   "pettingzoo": null,
+   "multigrid": null,
+   "imageio": null,
+   "pygame": null
+  }
+ }
+}

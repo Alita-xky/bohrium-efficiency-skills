@@ -1,0 +1,979 @@
+{
+ "repo": "MindGrid",
+ "time": "2026-11-30T07:57:50.637Z",
+ "members": [
+  {
+   "who": "成员A@机器1",
+   "member": "成员A",
+   "host": "机器1",
+   "virtual": false,
+   "time": "2026-11-30T07:57:29.350Z",
+   "branch": "s3-corridor",
+   "head": "a8345da",
+   "ahead": 0,
+   "behind": 2,
+   "lastFetch": "2026-11-30T06:54:58.661Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员B+成员C@origin/decrypto-reproduction",
+   "member": "成员B+成员C",
+   "host": "origin/decrypto-reproduction",
+   "virtual": true,
+   "time": "2026-10-28T20:30:39+08:00",
+   "branch": "origin/decrypto-reproduction",
+   "head": "3255f62",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员A@origin/s2-delivery",
+   "member": "成员A",
+   "host": "origin/s2-delivery",
+   "virtual": true,
+   "time": "2026-10-21T18:29:40+08:00",
+   "branch": "origin/s2-delivery",
+   "head": "dc0577f",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员A+成员B@origin/s3-corridor",
+   "member": "成员A+成员B",
+   "host": "origin/s3-corridor",
+   "virtual": true,
+   "time": "2026-11-05T16:51:42+08:00",
+   "branch": "origin/s3-corridor",
+   "head": "7e79760",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员D@origin/vibe-code-without-confirmation",
+   "member": "成员D",
+   "host": "origin/vibe-code-without-confirmation",
+   "virtual": true,
+   "time": "2026-10-14T18:40:14+08:00",
+   "branch": "origin/vibe-code-without-confirmation",
+   "head": "cbc1f71",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员E+成员D@origin/分支C",
+   "member": "成员E+成员D",
+   "host": "origin/分支C",
+   "virtual": true,
+   "time": "2026-10-21T18:11:34+08:00",
+   "branch": "origin/分支C",
+   "head": "803de0e",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "result_drift:1",
+   "type": "result_drift",
+   "severity": "high",
+   "who": [
+    "成员A@机器1"
+   ],
+   "title": "成员A@机器1 手里的结果/论文文件和团队最新版不一致：paper/tables/results_en.tex（8 个数值不同，新增 49 个，40 个只是小数位或写法不同）；paper/tables/numbers.tex（新增 108 个，60 个只是小数位或写法不同）；paper/tables/results_zh.tex（新增 49 个，48 个只是小数位或写法不同）；paper/main_en.tex（1 个数值不同，新增 29 个） 等 9 个文件",
+   "evidence": {
+    "drift": [
+     {
+      "file": "paper/main_en.tex",
+      "changed": 30,
+      "value": 1,
+      "precision": 0,
+      "format": 0,
+      "added": 29,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 46,
+        "yours": "50",
+        "theirs": "120",
+        "kind": "value"
+       },
+       {
+        "line": 46,
+        "yours": "（无）",
+        "theirs": "50",
+        "kind": "added"
+       },
+       {
+        "line": 66,
+        "yours": "（无）",
+        "theirs": "6.1",
+        "kind": "added"
+       },
+       {
+        "line": 66,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 66,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 66,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 66,
+        "yours": "（无）",
+        "theirs": "0",
+        "kind": "added"
+       },
+       {
+        "line": 66,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       }
+      ]
+     },
+     {
+      "file": "paper/main_zh.tex",
+      "changed": 26,
+      "value": 1,
+      "precision": 0,
+      "format": 0,
+      "added": 25,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 37,
+        "yours": "95",
+        "theirs": "120",
+        "kind": "value"
+       },
+       {
+        "line": 57,
+        "yours": "（无）",
+        "theirs": "6.1",
+        "kind": "added"
+       },
+       {
+        "line": 57,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 57,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 57,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 57,
+        "yours": "（无）",
+        "theirs": "0",
+        "kind": "added"
+       },
+       {
+        "line": 57,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 88,
+        "yours": "（无）",
+        "theirs": "1280",
+        "kind": "added"
+       }
+      ]
+     },
+     {
+      "file": "paper/tables/numbers.tex",
+      "changed": 168,
+      "value": 0,
+      "precision": 34,
+      "format": 26,
+      "added": 108,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 3,
+        "yours": "98",
+        "theirs": "97.5",
+        "kind": "precision"
+       },
+       {
+        "line": 4,
+        "yours": "95",
+        "theirs": "95.0",
+        "kind": "format"
+       },
+       {
+        "line": 5,
+        "yours": "100",
+        "theirs": "100.0",
+        "kind": "format"
+       },
+       {
+        "line": 6,
+        "yours": "88",
+        "theirs": "87.5",
+        "kind": "precision"
+       },
+       {
+        "line": 7,
+        "yours": "5",
+        "theirs": "5.0",
+        "kind": "format"
+       },
+       {
+        "line": 8,
+        "yours": "（无）",
+        "theirs": "57",
+        "kind": "added"
+       },
+       {
+        "line": 10,
+        "yours": "98",
+        "theirs": "98.3",
+        "kind": "precision"
+       },
+       {
+        "line": 11,
+        "yours": "97",
+        "theirs": "96.7",
+        "kind": "precision"
+       }
+      ]
+     },
+     {
+      "file": "paper/tables/results_en.tex",
+      "changed": 97,
+      "value": 8,
+      "precision": 23,
+      "format": 17,
+      "added": 49,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 8,
+        "yours": "49",
+        "theirs": "38.3",
+        "kind": "value"
+       },
+       {
+        "line": 8,
+        "yours": "0",
+        "theirs": "8.3",
+        "kind": "value"
+       },
+       {
+        "line": 8,
+        "yours": "98",
+        "theirs": "68.3",
+        "kind": "value"
+       },
+       {
+        "line": 8,
+        "yours": "92",
+        "theirs": "97.5",
+        "kind": "value"
+       },
+       {
+        "line": 13,
+        "yours": "95",
+        "theirs": "90.0",
+        "kind": "value"
+       },
+       {
+        "line": 13,
+        "yours": "52",
+        "theirs": "45.8",
+        "kind": "value"
+       },
+       {
+        "line": 13,
+        "yours": "8",
+        "theirs": "55.0",
+        "kind": "value"
+       },
+       {
+        "line": 13,
+        "yours": "95",
+        "theirs": "36.7",
+        "kind": "value"
+       }
+      ]
+     },
+     {
+      "file": "paper/tables/results_zh.tex",
+      "changed": 97,
+      "value": 0,
+      "precision": 28,
+      "format": 20,
+      "added": 49,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 7,
+        "yours": "50",
+        "theirs": "50.0",
+        "kind": "format"
+       },
+       {
+        "line": 7,
+        "yours": "0",
+        "theirs": "0.0",
+        "kind": "format"
+       },
+       {
+        "line": 7,
+        "yours": "100",
+        "theirs": "100.0",
+        "kind": "format"
+       },
+       {
+        "line": 7,
+        "yours": "98",
+        "theirs": "97.5",
+        "kind": "precision"
+       },
+       {
+        "line": 7,
+        "yours": "49",
+        "theirs": "49.2",
+        "kind": "precision"
+       },
+       {
+        "line": 7,
+        "yours": "0",
+        "theirs": "0.0",
+        "kind": "format"
+       },
+       {
+        "line": 7,
+        "yours": "98",
+        "theirs": "98.3",
+        "kind": "precision"
+       },
+       {
+        "line": 7,
+        "yours": "92",
+        "theirs": "92.5",
+        "kind": "precision"
+       }
+      ]
+     },
+     {
+      "file": "scripts/paper_figures.py",
+      "changed": 3,
+      "value": 2,
+      "precision": 0,
+      "format": 0,
+      "added": 1,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 158,
+        "yours": "0",
+        "theirs": "1",
+        "kind": "value"
+       },
+       {
+        "line": 283,
+        "yours": "0",
+        "theirs": "1",
+        "kind": "value"
+       },
+       {
+        "line": 45,
+        "yours": "（无）",
+        "theirs": "-6.1",
+        "kind": "added"
+       }
+      ]
+     },
+     {
+      "file": "experiments/README.md",
+      "changed": 44,
+      "value": 0,
+      "precision": 0,
+      "format": 0,
+      "added": 44,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 282,
+        "yours": "（无）",
+        "theirs": "59",
+        "kind": "added"
+       },
+       {
+        "line": 282,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 358,
+        "yours": "（无）",
+        "theirs": "4",
+        "kind": "added"
+       },
+       {
+        "line": 358,
+        "yours": "（无）",
+        "theirs": "2026",
+        "kind": "added"
+       },
+       {
+        "line": 358,
+        "yours": "（无）",
+        "theirs": "11",
+        "kind": "added"
+       },
+       {
+        "line": 358,
+        "yours": "（无）",
+        "theirs": "03",
+        "kind": "added"
+       },
+       {
+        "line": 358,
+        "yours": "（无）",
+        "theirs": "6.1",
+        "kind": "added"
+       },
+       {
+        "line": 360,
+        "yours": "（无）",
+        "theirs": "120",
+        "kind": "added"
+       }
+      ]
+     },
+     {
+      "file": "experiments/gpt_2026-11-03/report.md",
+      "changed": 294,
+      "value": 0,
+      "precision": 0,
+      "format": 0,
+      "added": 294,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 1,
+        "yours": "（无）",
+        "theirs": "2026",
+        "kind": "added"
+       },
+       {
+        "line": 1,
+        "yours": "（无）",
+        "theirs": "11",
+        "kind": "added"
+       },
+       {
+        "line": 1,
+        "yours": "（无）",
+        "theirs": "03",
+        "kind": "added"
+       },
+       {
+        "line": 3,
+        "yours": "（无）",
+        "theirs": "1,280",
+        "kind": "added"
+       },
+       {
+        "line": 3,
+        "yours": "（无）",
+        "theirs": "6.1",
+        "kind": "added"
+       },
+       {
+        "line": 7,
+        "yours": "（无）",
+        "theirs": "60",
+        "kind": "added"
+       },
+       {
+        "line": 7,
+        "yours": "（无）",
+        "theirs": "120",
+        "kind": "added"
+       },
+       {
+        "line": 7,
+        "yours": "（无）",
+        "theirs": "40",
+        "kind": "added"
+       }
+      ]
+     },
+     {
+      "file": "experiments/gpt_runs.md",
+      "changed": 15,
+      "value": 3,
+      "precision": 0,
+      "format": 0,
+      "added": 11,
+      "removed": 1,
+      "examples": [
+       {
+        "line": 4,
+        "yours": "960",
+        "theirs": "1,280",
+        "kind": "value"
+       },
+       {
+        "line": 4,
+        "yours": "3",
+        "theirs": "4",
+        "kind": "value"
+       },
+       {
+        "line": 47,
+        "yours": "12",
+        "theirs": "16",
+        "kind": "value"
+       },
+       {
+        "line": 6,
+        "yours": "（无）",
+        "theirs": "2026",
+        "kind": "added"
+       },
+       {
+        "line": 6,
+        "yours": "（无）",
+        "theirs": "11",
+        "kind": "added"
+       },
+       {
+        "line": 6,
+        "yours": "（无）",
+        "theirs": "03",
+        "kind": "added"
+       },
+       {
+        "line": 6,
+        "yours": "（无）",
+        "theirs": "6.1",
+        "kind": "added"
+       },
+       {
+        "line": 6,
+        "yours": "（无）",
+        "theirs": "11",
+        "kind": "added"
+       }
+      ]
+     }
+    ],
+    "by": [
+     "成员B"
+    ]
+   },
+   "action": "成员A 先拉取再引用这些数；如果正在写论文，以团队最新版为准"
+  },
+  {
+   "id": "behind:2",
+   "type": "behind",
+   "severity": "high",
+   "who": [
+    "成员A@机器1"
+   ],
+   "title": "成员A@机器1 落后远端 origin/s3-corridor 2 次提交",
+   "evidence": {
+    "commits": [
+     {
+      "sha": "7e79760",
+      "author": "成员B",
+      "date": "2026-11-05",
+      "subject": "Update paper results with GPT and open-condition comparisons",
+      "files": []
+     },
+     {
+      "sha": "7cefa65",
+      "author": "成员B",
+      "date": "2026-11-03",
+      "subject": "Add GPT S2+ and S3+ cross-model evaluation results",
+      "files": [
+       "paper/figs/results_en.pdf",
+       "paper/figs/results_zh.pdf",
+       "paper/main_en.pdf",
+       "paper/main_en.tex",
+       "paper/main_zh.pdf",
+       "paper/main_zh.tex",
+       "paper/tables/numbers.tex",
+       "paper/tables/results_en.tex"
+      ]
+     }
+    ]
+   },
+   "action": "成员A 先拉取 origin/s3-corridor（含 成员B 的更新），再继续改动或写结果"
+  },
+  {
+   "id": "parallel:4",
+   "type": "parallel",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A 和 成员D在改同一处：README.md :: MindGrid",
+   "evidence": {
+    "file": "README.md",
+    "units_a": [
+     "MindGrid",
+     "人类测试网页 / Human study page",
+     "目录"
+    ],
+    "units_b": [
+     "MindGrid",
+     "1. MindGrid 环境（Task 1）",
+     "或者用任务 key 的简写",
+     "2. Decrypto 论文复现",
+     "克隆上游代码并安装依赖",
+     "离线校验：规则 + 人类数据复算（不需要 key、不需要 GPU）",
+     "复现 Table 1 的四个 embedding 基线行（先下载 GloVe / Word2Vec，共约 5.5 GB）",
+     "端到端跑通官方 pipeline（零成本，需要两个终端）"
+    ],
+    "where_a": [
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "先商量由谁改 MindGrid，另一人等合并后再动"
+  },
+  {
+   "id": "merge_conflict:5",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "s3-corridor 与 origin/vibe-code-without-confirmation 现在合并会冲突：2 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore",
+     "README.md"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "merge_conflict:7",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "s3-corridor 与 origin/分支C 现在合并会冲突：1 个文件",
+   "evidence": {
+    "files": [
+     "README.md"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "merge_conflict:9",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A@origin/s2-delivery",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "origin/s2-delivery 与 origin/vibe-code-without-confirmation 现在合并会冲突：1 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "parallel:11",
+   "type": "parallel",
+   "severity": "high",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A+成员B 和 成员D在改同一处：README.md :: MindGrid",
+   "evidence": {
+    "file": "README.md",
+    "units_a": [
+     "MindGrid",
+     "人类测试网页 / Human study page",
+     "目录"
+    ],
+    "units_b": [
+     "MindGrid",
+     "1. MindGrid 环境（Task 1）",
+     "或者用任务 key 的简写",
+     "2. Decrypto 论文复现",
+     "克隆上游代码并安装依赖",
+     "离线校验：规则 + 人类数据复算（不需要 key、不需要 GPU）",
+     "复现 Table 1 的四个 embedding 基线行（先下载 GloVe / Word2Vec，共约 5.5 GB）",
+     "端到端跑通官方 pipeline（零成本，需要两个终端）"
+    ],
+    "where_a": [
+     "分支 origin/s3-corridor 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "先商量由谁改 MindGrid，另一人等合并后再动"
+  },
+  {
+   "id": "merge_conflict:12",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "origin/s3-corridor 与 origin/vibe-code-without-confirmation 现在合并会冲突：2 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore",
+     "README.md"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "merge_conflict:15",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "origin/s3-corridor 与 origin/分支C 现在合并会冲突：2 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore",
+     "README.md"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "parallel:3",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A 和 成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:6",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "成员A 和 成员E+成员D都在改 README.md（不同位置）",
+   "evidence": {
+    "file": "README.md",
+    "units_a": [
+     "MindGrid",
+     "人类测试网页 / Human study page",
+     "目录"
+    ],
+    "units_b": [
+     "Decrypto 论文复现",
+     "已复现的内容",
+     "环境（已在本机准备好）",
+     "跑起来",
+     "离线校验：规则 + 人类数据复算（不需要 API key、不需要 GPU）",
+     "端到端跑通官方 pipeline（两个终端）",
+     "目录结构",
+     "已知问题",
+     "历史遗留目录（当前非重点）"
+    ],
+    "where_a": [
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "分支 origin/分支C 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:8",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@origin/s2-delivery",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A 和 成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "分支 origin/s2-delivery 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:10",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A+成员B 和 成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "分支 origin/s3-corridor 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:13",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "成员A+成员B 和 成员E+成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "分支 origin/s3-corridor 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/分支C 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:14",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "成员A+成员B 和 成员E+成员D都在改 README.md（不同位置）",
+   "evidence": {
+    "file": "README.md",
+    "units_a": [
+     "MindGrid",
+     "人类测试网页 / Human study page",
+     "目录"
+    ],
+    "units_b": [
+     "Decrypto 论文复现",
+     "已复现的内容",
+     "环境（已在本机准备好）",
+     "跑起来",
+     "离线校验：规则 + 人类数据复算（不需要 API key、不需要 GPU）",
+     "端到端跑通官方 pipeline（两个终端）",
+     "目录结构",
+     "已知问题",
+     "历史遗留目录（当前非重点）"
+    ],
+    "where_a": [
+     "分支 origin/s3-corridor 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/分支C 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "language_drift:16",
+   "type": "language_drift",
+   "severity": "medium",
+   "who": [
+    "成员B"
+   ],
+   "title": "paper/main_en.tex 与 paper/main_zh.tex 两个语言版本的数字对不上：只在 main_en.tex 里 95",
+   "evidence": {
+    "places": [
+     "paper/main_en.tex：95 — …show all 120 answers per game with pair-bootstrap 95\\% intervals; triangles show each vers…"
+    ],
+    "version": "7e79760"
+   },
+   "action": "对照两版补齐或改正；以后改一版时同步另一版"
+  }
+ ]
+}

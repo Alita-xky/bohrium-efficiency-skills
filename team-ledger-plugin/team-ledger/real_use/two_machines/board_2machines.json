@@ -1,0 +1,60 @@
+{
+ "repo": "MindGrid",
+ "time": "2026-12-01T07:19:54.934Z",
+ "members": [
+  {
+   "who": "成员A@机器1",
+   "member": "成员A",
+   "host": "机器1",
+   "virtual": false,
+   "time": "2026-12-01T07:18:49.556Z",
+   "branch": "s3-corridor",
+   "head": "7e79760",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-11-30T07:58:01.014Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 1,
+   "claims": []
+  },
+  {
+   "who": "成员A@机器2",
+   "member": "成员A",
+   "host": "机器2",
+   "virtual": false,
+   "time": "2026-12-01T07:18:50.426Z",
+   "branch": "s3-corridor",
+   "head": "7e79760",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": null,
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 1,
+   "claims": [
+    "S2 基础条件：多种子 + 随机布局复核"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "language_drift:1",
+   "type": "language_drift",
+   "severity": "medium",
+   "who": [
+    "成员B"
+   ],
+   "title": "paper/main_en.tex 与 paper/main_zh.tex 两个语言版本的数字对不上：只在 main_en.tex 里 95",
+   "evidence": {
+    "places": [
+     "paper/main_en.tex：95 — …show all 120 answers per game with pair-bootstrap 95\\% intervals; triangles show each vers…"
+    ],
+    "version": "7e79760"
+   },
+   "action": "对照两版补齐或改正；以后改一版时同步另一版"
+  }
+ ]
+}

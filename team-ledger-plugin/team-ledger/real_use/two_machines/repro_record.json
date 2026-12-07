@@ -1,0 +1,35 @@
+{
+ "schema": "team-ledger/repro@1",
+ "run": "20261201071142-成员A-1327",
+ "of": "成员A@云服务器",
+ "by": "成员A",
+ "host": "mac",
+ "time": "2026-12-01T07:17:22.649Z",
+ "cmd": [
+  ".venv/bin/python",
+  "scripts/s2_experiment.py",
+  "--variant",
+  "base",
+  "--seeds",
+  "5",
+  "--layouts",
+  "20",
+  "--configs-per-layout",
+  "4",
+  "--csv",
+  "results/s2_base_seeds5.csv"
+ ],
+ "code": "7e7976059af99856ae8f4f4d6cdd8d8eaeeaf524",
+ "with_patch": true,
+ "input_mismatch": [],
+ "interpreter": ".venv/bin/python → ~/Desktop/MindGrid/.venv/bin/python",
+ "seconds": 71.7,
+ "exit": 0,
+ "outputs": [
+  {
+   "path": "results/s2_base_seeds5.csv",
+   "same": true
+  }
+ ],
+ "status": "reproduced"
+}

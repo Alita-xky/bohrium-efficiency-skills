@@ -1,0 +1,284 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>论断台账 · main.tex</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1b;--muted:#6b6b66;--line:#e4e2dc;--red:#b42318;--redbg:#fdecea;--amber:#9a6700;--amberbg:#fff4d6;--green:#1a7f37;--greenbg:#e7f5ea;--grey:#57606a;--greybg:#eef0f2;--accent:#1f4e8c}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#1f1f1d;--ink:#ecebe7;--muted:#a09f99;--line:#34332f;--redbg:#3a1714;--amberbg:#3a2c0b;--greenbg:#12301b;--greybg:#2a2c2f;--red:#ff8a80;--amber:#f0c14b;--green:#7ee2a0;--grey:#b0b8c0;--accent:#8ab4f8}}
+*{box-sizing:border-box}a{color:var(--accent)}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:20px 16px 80px}h1{font-size:20px;margin:0 0 4px}.meta{color:var(--muted);font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}.card b{font-size:22px}.card .n{display:flex;gap:10px;font-size:12px;color:var(--muted)}
+.card .r{color:var(--red)}.card .a{color:var(--amber)}
+nav{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2;border-bottom:1px solid var(--line)}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit}nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters{margin:10px 0;display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+section{display:none}section.on{display:block}
+.item{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;margin:8px 0;padding:10px 12px}
+.lv-red{border-left-color:var(--red)}.lv-amber{border-left-color:var(--amber)}.lv-green{border-left-color:var(--green)}
+.item header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.where small{color:var(--muted)}
+.chip{font-size:12px;border-radius:4px;padding:1px 6px;white-space:nowrap}.chip.red{background:var(--redbg);color:var(--red)}.chip.amber{background:var(--amberbg);color:var(--amber)}.chip.green{background:var(--greenbg);color:var(--green)}.chip.grey{background:var(--greybg);color:var(--grey)}
+blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--line);color:var(--ink);background:var(--bg)}
+.ev,.why,.quote,.iss{margin:4px 0}.why{color:var(--muted)}.quote{background:var(--greenbg);padding:4px 8px;border-radius:4px}.quote.bad{background:var(--redbg)}
+.diff{font-size:12px;color:var(--muted);margin-left:8px}code{font:12px ui-monospace,Menlo,monospace;background:var(--bg);padding:0 3px;border-radius:3px;word-break:break-all}
+.item footer{display:flex;gap:8px;margin-top:6px}.item footer select,.item footer input{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:2px 6px}.item footer input{flex:1;min-width:0}
+.item.done{opacity:.55}.muted{color:var(--muted);font-size:12px}.hits{margin:4px 0;padding-left:18px}.sub{font-size:12px;color:var(--muted)}
+.bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px 16px;display:flex;gap:10px;justify-content:center;align-items:center;font-size:13px}
+.bar button{font:inherit;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;padding:3px 12px;cursor:pointer}
+</style></head><body><main>
+<h1>论断台账：main.tex</h1>
+<div class="meta">2026-11-29T12:11:03.984Z · 模型 dsh:deepseek-official:deepseek-flash（15 次调用，缓存 0 次） · 用时 294s · 每条判断都附出处，红色=需要处理，黄色=请看一眼</div>
+<div class="cards"><div class="card" data-go="refs"><div>参考文献</div><b>2</b><div class="n"><span class="r">需要处理 2</span><span class="a">请看 2</span></div></div><div class="card" data-go="support"><div>引用支持</div><b>1</b><div class="n"><span class="r">需要处理 1</span><span class="a">请看 1</span></div></div><div class="card" data-go="numbers"><div>数字出处</div><b>1</b><div class="n"><span class="r">需要处理 1</span><span class="a">请看 4</span></div></div><div class="card" data-go="compare"><div>比较与显著性</div><b>2</b><div class="n"><span class="r">需要处理 2</span><span class="a">请看 0</span></div></div><div class="card" data-go="process"><div>过程说法</div><b>1</b><div class="n"><span class="r">需要处理 1</span><span class="a">请看 0</span></div></div><div class="card" data-go="package"><div>投稿包</div><b>3</b><div class="n"><span class="r">需要处理 3</span><span class="a">请看 3</span></div></div></div>
+<nav><button data-go="refs" class="on">参考文献</button><button data-go="support" class="">引用支持</button><button data-go="numbers" class="">数字出处</button><button data-go="compare" class="">比较与显著性</button><button data-go="process" class="">过程说法</button><button data-go="package" class="">投稿包</button></nav>
+<div class="filters"><label><input type="checkbox" id="hideGreen" checked> 隐藏已通过</label><label><input type="checkbox" id="hideDone"> 隐藏已处理</label></div>
+<section id="s-refs" class="on"><article class="item lv-amber" data-id="ref:lewis2020rag" data-level="amber">
+<header><span class="chip amber">有出入</span><span class="where">lewis2020rag <small>bib 第 1 行</small></span></header>
+<div class="body"><div class="t">Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</div>
+<div class="ev">查到：<a href="https://arxiv.org/abs/2005.11401" target="_blank">arXiv 2005.11401</a> Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks (2020)</div>
+
+<div class="iss warn"><span class="chip amber">有出入</span> 漏了作者：kiela（原文 12 人，文献 11 人；对照的是 arXiv 最新版，若引用的是早期版本，作者可能确实不同）<div class="diff"><div>文献：Lewis, Patrick and Perez, Ethan and Piktus, Aleksandra and Petroni, Fabio and Karpukhin, Vladimir and Goyal, Naman and Kuttler, Heinrich and Lewis, Mike and Yih, Wen-tau and Rocktaschel, Tim and Riedel, Sebastian</div><div>原文：Patrick Lewis; Ethan Perez; Aleksandra Piktus; Fabio Petroni; Vladimir Karpukhin; Naman Goyal; Heinrich Küttler; Mike Lewis; Wen-tau Yih; Tim Rocktäschel; Sebastian Riedel; Douwe Kiela</div></div></div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-amber" data-id="ref:karpukhin2020dpr" data-level="amber">
+<header><span class="chip amber">有出入</span><span class="where">karpukhin2020dpr <small>bib 第 8 行</small></span></header>
+<div class="body"><div class="t">Dense Passage Retrieval for Open-Domain Question Answering</div>
+<div class="ev">查到：<a href="https://arxiv.org/abs/2004.04906" target="_blank">arXiv 2004.04906</a> Dense Passage Retrieval for Open-Domain Question Answering (2020)</div>
+<div class="ev">正式发表：Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP) 2020</div>
+<div class="iss warn"><span class="chip amber">有出入</span> 年份 2019，查到 2020（arXiv）<div class="diff"><div>文献：2019</div><div>原文：2020</div></div></div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="ref:wei2022cot" data-level="green">
+<header><span class="chip green">通过</span><span class="where">wei2022cot <small>bib 第 15 行</small></span></header>
+<div class="body"><div class="t">Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</div>
+<div class="ev">查到：<a href="https://arxiv.org/abs/2201.11903" target="_blank">arXiv 2201.11903</a> Chain-of-Thought Prompting Elicits Reasoning in Large Language Models (2022)</div>
+
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="ref:touvron2023llama2" data-level="green">
+<header><span class="chip green">通过</span><span class="where">touvron2023llama2 <small>bib 第 22 行</small></span></header>
+<div class="body"><div class="t">Llama 2: Open Foundation and Fine-Tuned Chat Models</div>
+<div class="ev">查到：<a href="https://arxiv.org/abs/2307.09288" target="_blank">arXiv 2307.09288</a> Llama 2: Open Foundation and Fine-Tuned Chat Models (2023)</div>
+
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-red" data-id="ref:borgeaud2021retro" data-level="red">
+<header><span class="chip red">错误</span><span class="where">borgeaud2021retro <small>bib 第 29 行</small></span></header>
+<div class="body"><div class="t">Improving Language Models by Retrieving from Trillions of Tokens</div>
+<div class="ev">查到：<a href="https://arxiv.org/abs/2112.04426" target="_blank">arXiv 2112.04426</a> Improving language models by retrieving from trillions of tokens (2021)</div>
+
+<div class="iss error"><span class="chip red">错误</span> arXiv 编号 2201.11903 指向另一篇论文（Jason Wei, Xuezhi Wang 等）<div class="diff"><div>文献：Improving Language Models by Retrieving from Trillions of Tokens</div><div>原文：Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</div></div></div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-red" data-id="ref:zhang2025sciretrieve" data-level="red">
+<header><span class="chip red">错误</span><span class="where">zhang2025sciretrieve <small>bib 第 36 行</small></span></header>
+<div class="body"><div class="t">Retrieval Turns Small Language Models into Reliable Science Tutors</div>
+
+
+<div class="iss error"><span class="chip red">错误</span> 在 arXiv、DBLP、Crossref、OpenReview 都没查到这篇论文，需要人工确认是否存在<div class="diff"><div>文献：Retrieval Turns Small Language Models into Reliable Science Tutors</div><div>原文：Language Models as Science Tutors</div></div></div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><p class="empty muted">这一项没有需要处理的条目（已通过的条目被隐藏，取消勾选“隐藏已通过”可查看）。</p></section><section id="s-support" class=""><article class="item lv-green" data-id="sup:lewis2020rag:S001" data-level="green">
+<header><span class="chip green">支持</span><span class="where">main.tex:8 · [lewis2020rag] <small>摘要+全文段落</small></span></header>
+<div class="body"><blockquote>Introduction Retrieval-augmented generation combines a parametric generator with a non-parametric memory accessed by a retriever [lewis2020rag].</blockquote>
+<div class="ev">本句说原文：Retrieval-augmented generation combines a parametric generator with non-parametric memory accessed by a retriever.</div>
+<div class="quote">原文：“the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever” <a href="https://arxiv.org/abs/2005.11401" target="_blank">打开原文</a></div>
+<div class="why">The source explicitly describes RAG as combining a parametric seq2seq model with non-parametric memory accessed by a neural retriever.</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-red" data-id="sup:karpukhin2020dpr:S002" data-level="red">
+<header><span class="chip red">与原文相反</span><span class="where">main.tex:10 · [karpukhin2020dpr] <small>摘要+全文段落</small></span></header>
+<div class="body"><blockquote>Dense passage retrieval introduced a sparse retriever based on BM25 term weighting [karpukhin2020dpr].</blockquote>
+<div class="ev">本句说原文：That DPR introduced a sparse retriever based on BM25 term weighting.</div>
+<div class="quote">原文：“In this work, we show that retrieval can be practically implemented using dense representations alone” <a href="https://arxiv.org/abs/2004.04906" target="_blank">打开原文</a></div>
+<div class="why">The paper presents a dense retriever and treats BM25 as a traditional baseline, not as its introduced sparse retriever.</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="sup:wei2022cot:S003" data-level="green">
+<header><span class="chip green">支持</span><span class="where">main.tex:11 · [wei2022cot] <small>摘要+全文段落</small></span></header>
+<div class="body"><blockquote>Chain-of-thought prompting improves reasoning in sufficiently large language models [wei2022cot].</blockquote>
+<div class="ev">本句说原文：Chain-of-thought prompting improves reasoning in sufficiently large language models.</div>
+<div class="quote">原文：“chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting” <a href="https://arxiv.org/abs/2201.11903" target="_blank">打开原文</a></div>
+<div class="why">The abstract states CoT prompting significantly improves complex reasoning and that these abilities emerge in sufficiently large language models.</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="sup:borgeaud2021retro:S004" data-level="green">
+<header><span class="chip green">支持</span><span class="where">main.tex:12 · [borgeaud2021retro] <small>仅摘要</small></span></header>
+<div class="body"><blockquote>Retrieval from a very large text database lets smaller models match much larger ones [borgeaud2021retro].</blockquote>
+<div class="ev">本句说原文：Retrieval from a very large text database allows a smaller model to achieve performance comparable to much larger models.</div>
+<div class="quote">原文：“obtains comparable performance to GPT-3 and Jurassic-1 on the Pile, despite using 25$\times$ fewer parameters.” <a href="https://arxiv.org/abs/2112.04426" target="_blank">打开原文</a></div>
+<div class="why">The abstract directly states RETRO matches larger models while using far fewer parameters.</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-amber" data-id="sup:zhang2025sciretrieve:S005" data-level="amber">
+<header><span class="chip amber">无原文</span><span class="where">main.tex:13 · [zhang2025sciretrieve] <small>仅摘要</small></span></header>
+<div class="body"><blockquote>Retrieval has already been shown to turn small models into reliable science tutors [zhang2025sciretrieve].</blockquote>
+
+
+<div class="why">没有拿到原文摘要，需要人工核对</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="sup:touvron2023llama2:S006" data-level="green">
+<header><span class="chip green">支持</span><span class="where">main.tex:15 · [touvron2023llama2] <small>摘要+全文段落</small></span></header>
+<div class="body"><blockquote>Setup We evaluate Llama-2-7B and Llama-2-13B [touvron2023llama2] on 500 science questions in three settings: closed book, retrieval (RAG), and retrieval with chain-of-thought (RAG+CoT).</blockquote>
+<div class="ev">本句说原文：The cited paper provides Llama-2 models in 7B and 13B parameter sizes.</div>
+<div class="quote">原文：“We are releasing variants of Llama 2 with 7B, 13B, and 70B parameters.” <a href="https://arxiv.org/abs/2307.09288" target="_blank">打开原文</a></div>
+<div class="why">The source explicitly states that Llama 2 variants include 7B and 13B models.</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><p class="empty muted">这一项没有需要处理的条目（已通过的条目被隐藏，取消勾选“隐藏已通过”可查看）。</p></section><section id="s-numbers" class=""><article class="item lv-amber" data-id="num:S007#2" data-level="amber">
+<header><span class="chip amber">无出处</span><span class="where">main.tex:17 · <b>0.81</b> <small>Cohen&#39;s kappa | inter-annotator agreement</small></span></header>
+<div class="body"><blockquote>Two annotators independently labelled all 500 answers as correct or incorrect, with Cohen&#39;s kappa of 0.81.</blockquote>
+
+
+
+<div class="why">结果文件里没有能印成 0.81 且含义对得上的值。请补存产生它的统计文件，或注明来源。</div>
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="num:S010#1" data-level="green">
+<header><span class="chip green">已对上出处</span><span class="where">main.tex:26 · <b>41.2</b> <small>Llama-2-7B / Closed</small></span></header>
+<div class="body">
+<div class="ev">出处：main_results.json<small>（2026-11-29）</small> :: <code>llama2-7b.closed_book.acc</code> = 0.412（×100） <small>规则匹配</small></div>
+
+
+
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="num:S010#2" data-level="green">
+<header><span class="chip green">已对上出处</span><span class="where">main.tex:26 · <b>53.8</b> <small>Llama-2-7B / RAG</small></span></header>
+<div class="body">
+<div class="ev">出处：main_results.json<small>（2026-11-29）</small> :: <code>llama2-7b.rag.acc</code> = 0.538（×100） <small>规则匹配</small></div>
+
+
+
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-red" data-id="num:S010#3" data-level="red">
+<header><span class="chip red">数对不上</span><span class="where">main.tex:26 · <b>56.7</b> <small>Llama-2-7B / RAG+CoT</small></span></header>
+<div class="body">
+
+
+<div class="why">最可能的出处 main_results.json :: <code>llama2-7b.rag_cot.acc</code> = 0.561，应印成 <b>56.1</b>，稿子写 56.7</div>
+
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="num:S011#1" data-level="green">
+<header><span class="chip green">已对上出处</span><span class="where">main.tex:27 · <b>46.8</b> <small>Llama-2-13B / Closed</small></span></header>
+<div class="body">
+<div class="ev">出处：main_results.json<small>（2026-11-29）</small> :: <code>llama2-13b.closed_book.acc</code> = 0.468（×100） <small>规则匹配</small></div>
+
+
+
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="num:S011#2" data-level="green">
+<header><span class="chip green">已对上出处</span><span class="where">main.tex:27 · <b>58.3</b> <small>Llama-2-13B / RAG</small></span></header>
+<div class="body">
+<div class="ev">出处：main_results.json<small>（2026-11-29）</small> :: <code>llama2-13b.rag.acc</code> = 0.583（×100） <small>规则匹配</small></div>
+
+
+
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="num:S011#3" data-level="green">
+<header><span class="chip green">已对上出处</span><span class="where">main.tex:27 · <b>49.7</b> <small>Llama-2-13B / RAG+CoT</small></span></header>
+<div class="body">
+<div class="ev">出处：main_results.json<small>（2026-11-29）</small> :: <code>llama2-13b.rag_cot.acc</code> = 0.497（×100） <small>规则匹配</small></div>
+
+
+
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="num:S015#1" data-level="green">
+<header><span class="chip green">已对上出处</span><span class="where">main.tex:33 · <b>41.2%</b> <small>llama2-7b | closed_book | acc</small></span></header>
+<div class="body"><blockquote>Retrieval raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).</blockquote>
+<div class="ev">出处：main_results.json<small>（2026-11-29）</small> :: <code>llama2-7b.closed_book.acc</code> = 0.412（×100） <small>模型从候选中选定，程序已核对取整</small></div>
+
+
+
+<div class="why">llama2-7b closed_book acc = 0.412 matches the 41.2% baseline accuracy for Llama-2-7B.</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-green" data-id="num:S015#2" data-level="green">
+<header><span class="chip green">已对上出处</span><span class="where">main.tex:33 · <b>53.8%</b> <small>llama2-7b | rag | acc</small></span></header>
+<div class="body"><blockquote>Retrieval raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).</blockquote>
+<div class="ev">出处：main_results.json<small>（2026-11-29）</small> :: <code>llama2-7b.rag.acc</code> = 0.538（×100） <small>模型从候选中选定，程序已核对取整</small></div>
+
+
+
+<div class="why">Candidate 1 is llama2-7b RAG accuracy; 0.538 as percent is 53.8%, matching the sentence.</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-amber" data-id="num:S015#3" data-level="amber">
+<header><span class="chip amber">无出处</span><span class="where">main.tex:33 · <b>0.0004</b> <small>llama2-7b | rag_vs_closed_book | p</small></span></header>
+<div class="body"><blockquote>Retrieval raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).</blockquote>
+
+
+
+<div class="why">结果文件里没有能印成 0.0004 且含义对得上的值。请补存产生它的统计文件，或注明来源。</div>
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-amber" data-id="num:S016#1" data-level="amber">
+<header><span class="chip amber">无出处</span><span class="where">main.tex:34 · <b>0.21</b> <small>llama2-13b | rag_cot_vs_closed_book | p</small></span></header>
+<div class="body"><blockquote>For Llama-2-13B, adding chain-of-thought to retrieval is significantly better than the closed-book model (p=0.21).</blockquote>
+
+
+
+<div class="why">结果文件里没有能印成 0.21 且含义对得上的值。请补存产生它的统计文件，或注明来源。</div>
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-amber" data-id="num:S017#1" data-level="amber">
+<header><span class="chip amber">无出处</span><span class="where">main.tex:35 · <b>2.3 points</b> <small>llama2-7b | rag_cot vs rag | acc</small></span></header>
+<div class="body"><blockquote>Chain-of-thought adds 2.3 points on top of retrieval for the 7B model.</blockquote>
+
+
+
+<div class="why">结果文件里没有能印成 2.3 points 且含义对得上的值。请补存产生它的统计文件，或注明来源。</div>
+</div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><p class="muted">另有 3 个数是设计参数或图表编号，不需要出处（见 ledger.json）。</p><p class="empty muted">这一项没有需要处理的条目（已通过的条目被隐藏，取消勾选“隐藏已通过”可查看）。</p></section><section id="s-compare" class=""><article class="item lv-red" data-id="cmp:p0" data-level="red">
+<header><span class="chip red">不显著却当差异</span><span class="where">main.tex:34</span></header>
+<div class="body"><blockquote>For Llama-2-13B, adding chain-of-thought to retrieval is significantly better than the closed-book model (p=0.21).</blockquote><div class="why">句中的比较对应 p=0.21（≥0.05），但句子没有说明差异不显著</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-red" data-id="cmp:S011#3" data-level="red">
+<header><span class="chip red">星号不成立</span><span class="where">表格 Llama-2-13B / RAG+CoT = 49.7</span></header>
+<div class="body"><div class="why">标了星号，检验 p=0.21（≥0.05）</div><div class="ev"><code>tests.llama2-13b.rag_cot_vs_closed_book</code></div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><p class="muted">星号核对：2 个单元格的星号与检验一致，1 个不一致。（共 2 个 p 值）</p><p class="empty muted">这一项没有需要处理的条目（已通过的条目被隐藏，取消勾选“隐藏已通过”可查看）。</p></section><section id="s-process" class=""><article class="item lv-red" data-id="proc:S007" data-level="red">
+<header><span class="chip red">缺记录</span><span class="where">main.tex:17 · annotators、Cohen&#39;s kappa、kappa</span></header>
+<div class="body"><blockquote>Two annotators independently labelled all 500 answers as correct or incorrect, with Cohen&#39;s kappa of 0.81.</blockquote><div class="ev">谁做的：<b>人</b> · independently labelled answers as correct or incorrect · all 500 answers</div>
+<div class="why">需要的记录：annotation file with annotator ids and labels</div></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><p class="empty muted">这一项没有需要处理的条目（已通过的条目被隐藏，取消勾选“隐藏已通过”可查看）。</p></section><section id="s-package" class=""><article class="item lv-red" data-id="pkg:0:OpenAI-style key" data-level="red">
+<header><span class="chip red">密钥</span><span class="where">OpenAI-style key <small>1 处</small></span></header>
+<div class="body"><ul class="hits"><li><code>config.yaml:2</code> sk-tes…stu</li></ul></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-amber" data-id="pkg:1:non-anonymous link" data-level="amber">
+<header><span class="chip amber">请人看</span><span class="where">non-anonymous link <small>1 处</small></span></header>
+<div class="body"><ul class="hits"><li><code>main.tex:38</code> https://github.com/alice-example <span class="muted">— We thank Prof. Alice Example for comments. Code: https://github.com/alice-example/sci-rag</span></li></ul></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-red" data-id="pkg:2:your name / user name" data-level="red">
+<header><span class="chip red">身份信息</span><span class="where">your name / user name <small>2 处</small></span></header>
+<div class="body"><ul class="hits"><li><code>main.tex:38</code> Alice Example <span class="muted">— We thank Prof. Alice Example for comments. Code: https://github.com/alice-example/sci-rag</span></li><li><code>main.tex:38</code> alice-example <span class="muted">— We thank Prof. Alice Example for comments. Code: https://github.com/alice-example/sci-rag</span></li></ul></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-amber" data-id="pkg:3:acknowledgments section" data-level="amber">
+<header><span class="chip amber">请人看</span><span class="where">acknowledgments section <small>1 处</small></span></header>
+<div class="body"><ul class="hits"><li><code>main.tex:37</code> \section*{Acknowledg <span class="muted">— \section*{Acknowledgments}</span></li></ul></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-amber" data-id="pkg:4:build / cache file (usually carries local paths; leave it out of the package)" data-level="amber">
+<header><span class="chip amber">请人看</span><span class="where">build / cache file (usually carries local paths; leave it out of the package) <small>1 处</small></span></header>
+<div class="body"><ul class="hits"><li><code>train.log</code> train.log</li></ul></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><article class="item lv-red" data-id="pkg:5:home path" data-level="red">
+<header><span class="chip red">身份信息</span><span class="where">home path <small>1 处</small></span></header>
+<div class="body"><ul class="hits"><li><code>train.log:1</code> /Users/alice <span class="muted">— loading /Users/alice/projects/sci-rag/run.py</span></li></ul></div>
+<footer><select class="decision"><option value="">未处理</option><option value="fixed">已修改</option><option value="keep">保留不改</option><option value="wrong">工具判错了</option></select>
+<input class="note" placeholder="备注：怎么改的 / 为什么不改"></footer></article><p class="muted">共检查 3 个文件。</p><p class="empty muted">这一项没有需要处理的条目（已通过的条目被隐藏，取消勾选“隐藏已通过”可查看）。</p></section>
+</main>
+<div class="bar"><span id="prog"></span><button id="export">导出处理记录</button></div>
+<script>
+const KEY='claim-ledger:'+"main.tex";
+const SAVED={};
+let D={};try{D=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+for(const k in SAVED){if(!D[k]||(SAVED[k].at||'')>(D[k].at||''))D[k]=SAVED[k]}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
+const go=k=>{document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+k));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===k))};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+const items=[...document.querySelectorAll('.item')];
+function refresh(){const hg=document.getElementById('hideGreen').checked,hd=document.getElementById('hideDone').checked;let need=0,done=0;
+items.forEach(el=>{const d=D[el.dataset.id]||{};const isDone=!!d.decision;el.classList.toggle('done',isDone);
+el.style.display=(hg&&(el.dataset.level==='green'||el.dataset.level==='grey'))||(hd&&isDone)?'none':'';
+if(el.dataset.level==='red'||el.dataset.level==='amber'){need++;if(isDone)done++}});
+document.getElementById('prog').textContent='已处理 '+done+' / '+need+' 条需要看的';
+document.querySelectorAll('section').forEach(sec=>{const vis=[...sec.querySelectorAll('.item')].some(el=>el.style.display!=='none');sec.querySelector('.empty').style.display=vis?'none':''})}
+items.forEach(el=>{const d=D[el.dataset.id]||{};const s=el.querySelector('.decision'),n=el.querySelector('.note');s.value=d.decision||'';n.value=d.note||'';
+s.onchange=n.oninput=()=>{D[el.dataset.id]={decision:s.value,note:n.value,at:new Date().toISOString()};save();refresh()}});
+['hideGreen','hideDone'].forEach(id=>document.getElementById(id).onchange=refresh);
+document.getElementById('export').onclick=()=>{const b=new Blob([JSON.stringify(D,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='decisions.json';a.click()};
+refresh();
+</script></body></html>

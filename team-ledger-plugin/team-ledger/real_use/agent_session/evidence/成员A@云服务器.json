@@ -1,0 +1,189 @@
+{
+ "schema": "team-ledger/snapshot@1",
+ "member": "成员A",
+ "host": "云服务器",
+ "gitName": "成员A",
+ "time": "2026-12-01T07:51:50.387Z",
+ "repo": {
+  "remote": "~/ledger_trial/mindgrid.bundle",
+  "branch": "s3-corridor",
+  "head": "7e7976059af99856ae8f4f4d6cdd8d8eaeeaf524",
+  "upstream": "origin/s3-corridor",
+  "ahead": 0,
+  "behind": 0,
+  "lastFetch": null
+ },
+ "dirty": [],
+ "untracked": [
+  {
+   "file": "scripts/s2_summary.py",
+   "bytes": 2285,
+   "hash": "029c15ad7fc8c624",
+   "defs": [
+    "ci95",
+    "main"
+   ]
+  }
+ ],
+ "unpushed": [],
+ "unpushedUnits": [],
+ "interface": {
+  "signatureChanges": [],
+  "calls": []
+ },
+ "claims": [
+  {
+   "id": "b9f37c",
+   "goal": "S2 基础条件：多种子 + 随机布局复核",
+   "files": [
+    "scripts/s2_experiment.py"
+   ],
+   "outputs": [
+    "results/s2_base_seeds5.csv"
+   ],
+   "status": "active",
+   "since": "2026-12-01T07:11:42.441Z"
+  },
+  {
+   "id": "5d8509",
+   "goal": "把 S2 结果整理成论文用的汇总表（成功率/团队收益/95%区间）",
+   "files": [
+    "scripts/s2_summary.py"
+   ],
+   "outputs": [
+    "results/s2_base_summary.csv"
+   ],
+   "status": "active",
+   "since": "2026-12-01T07:25:47.976Z"
+  }
+ ],
+ "runs": [
+  {
+   "schema": "team-ledger/run@1",
+   "id": "20261201071142-成员A-1327",
+   "member": "成员A",
+   "host": "云服务器",
+   "cmd": [
+    ".venv/bin/python",
+    "scripts/s2_experiment.py",
+    "--variant",
+    "base",
+    "--seeds",
+    "5",
+    "--layouts",
+    "20",
+    "--configs-per-layout",
+    "4",
+    "--csv",
+    "results/s2_base_seeds5.csv"
+   ],
+   "cwd": ".",
+   "code": {
+    "head": "7e7976059af99856ae8f4f4d6cdd8d8eaeeaf524",
+    "branch": "s3-corridor",
+    "dirty": false,
+    "patch_hash": null,
+    "patch_file": null,
+    "dirty_files": [],
+    "untracked_scripts": [],
+    "patch_embedded": false
+   },
+   "env": {
+    "PYTHONPATH": "."
+   },
+   "inputs": [
+    {
+     "path": "scripts/s2_experiment.py",
+     "bytes": 10841,
+     "hash": "8ba43ddcbf495f2e"
+    }
+   ],
+   "key": "cb3d0db9c0256ce6",
+   "out_dir": "results/s2_base_seeds5.csv",
+   "started": "2026-12-01T07:11:42.495Z",
+   "ended": "2026-12-01T07:16:25.603Z",
+   "seconds": 283.1,
+   "exit": 0,
+   "outputs": [
+    {
+     "path": "results/s2_base_seeds5.csv",
+     "bytes": 10731174,
+     "hash": "398d1b99cd1632e6"
+    }
+   ],
+   "outputs_present": true
+  },
+  {
+   "schema": "team-ledger/run@1",
+   "id": "20261201072548-成员A-dc64",
+   "member": "成员A",
+   "host": "云服务器",
+   "cmd": [
+    ".venv/bin/python",
+    "scripts/s2_summary.py",
+    "--episodes",
+    "results/s2_base_seeds5.csv",
+    "--csv",
+    "results/s2_base_summary.csv"
+   ],
+   "cwd": ".",
+   "code": {
+    "head": "7e7976059af99856ae8f4f4d6cdd8d8eaeeaf524",
+    "branch": "s3-corridor",
+    "dirty": false,
+    "patch_hash": null,
+    "patch_file": null,
+    "dirty_files": [],
+    "untracked_scripts": [
+     "results/s2_base_seeds5.csv.provenance.json",
+     "scripts/s2_summary.py"
+    ],
+    "patch_embedded": false
+   },
+   "env": {
+    "PYTHONPATH": "."
+   },
+   "inputs": [
+    {
+     "path": "scripts/s2_summary.py",
+     "bytes": 2285,
+     "hash": "029c15ad7fc8c624"
+    },
+    {
+     "path": "results/s2_base_seeds5.csv",
+     "bytes": 10731174,
+     "hash": "398d1b99cd1632e6"
+    }
+   ],
+   "key": "8375ec1d185520cd",
+   "out_dir": "results/s2_base_summary.csv",
+   "started": "2026-12-01T07:25:48.034Z",
+   "ended": "2026-12-01T07:25:48.703Z",
+   "seconds": 0.7,
+   "exit": 0,
+   "outputs": [
+    {
+     "path": "results/s2_base_summary.csv",
+     "bytes": 332,
+     "hash": "f708d711496dfd80"
+    }
+   ],
+   "cert": "~/ledger_trial/MindGrid/results/s2_base_summary.csv.provenance.json",
+   "outputs_present": true
+  }
+ ],
+ "repros": [],
+ "data": {},
+ "env": {
+  "python": "Python 3.10.12",
+  "node": "v20.18.0",
+  "packages": {
+   "gymnasium": "1.3.0",
+   "minigrid": "3.1.0",
+   "pettingzoo": "1.27.0",
+   "multigrid": "0.1.0",
+   "imageio": "2.37.4",
+   "pygame": "2.6.1"
+  }
+ }
+}

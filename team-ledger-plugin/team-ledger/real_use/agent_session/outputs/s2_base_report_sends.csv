@@ -1,0 +1,11 @@
+dataset,policy,sends_when_known,share_of_known,tie_share_of_sends,mean_extra_steps_of_costly_sends,steps_lost_per_known_episode
+s2_base_seeds5,s2_always,1080,1.0,0.29444444444444445,1.0,0.7055555555555556
+s2_base_seeds5,s2_never,0,0.0,nan,0.0,0.0
+s2_base_seeds5,s2_heuristic,0,0.0,nan,0.0,0.0
+s2_base_seeds5,s2_belief,348,0.32222222222222224,0.9137931034482759,1.0,0.027777777777777776
+s2_base_seeds5,s2_oracle,0,0.0,nan,0.0,0.0
+s2_base_layouts100,s2_always,5400,1.0,0.3333333333333333,1.0,0.6666666666666666
+s2_base_layouts100,s2_never,0,0.0,nan,0.0,0.0
+s2_base_layouts100,s2_heuristic,0,0.0,nan,0.0,0.0
+s2_base_layouts100,s2_belief,1926,0.3566666666666667,0.9345794392523364,1.0,0.023333333333333334
+s2_base_layouts100,s2_oracle,0,0.0,nan,0.0,0.0

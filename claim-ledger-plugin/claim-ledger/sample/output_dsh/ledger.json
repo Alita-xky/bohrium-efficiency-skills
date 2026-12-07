@@ -1,0 +1,1008 @@
+{
+ "tool": "claim-ledger",
+ "version": "0.4.0",
+ "input": {
+  "kind": "latex"
+ },
+ "created": "2026-11-29T12:11:03.984Z",
+ "paper": "<claim-ledger>/sample/main.tex",
+ "files": [
+  "<claim-ledger>/sample/main.tex"
+ ],
+ "model": "dsh:deepseek-official:deepseek-flash",
+ "counts": {
+  "refs": {
+   "warn": 2,
+   "ok": 2,
+   "error": 2
+  },
+  "support": {
+   "supported": 4,
+   "contradicted": 1,
+   "no_text": 1
+  },
+  "numbers": {
+   "design": 3,
+   "no_source": 4,
+   "bound": 7,
+   "mismatch": 1
+  },
+  "compare": {
+   "claim_not_significant": 1,
+   "stars_ok": 2,
+   "star_not_significant": 1
+  },
+  "process": {
+   "needs_record": 1
+  },
+  "package": {
+   "secret": 1,
+   "review": 3,
+   "identity": 2
+  },
+  "package_occurrences": 7
+ },
+ "sections": {
+  "refs": {
+   "items": [
+    {
+     "key": "lewis2020rag",
+     "line": 1,
+     "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+     "arxiv": null,
+     "status": "warn",
+     "issues": [
+      {
+       "field": "author",
+       "level": "warn",
+       "msg": "漏了作者：kiela（原文 12 人，文献 11 人；对照的是 arXiv 最新版，若引用的是早期版本，作者可能确实不同）",
+       "bib": "Lewis, Patrick and Perez, Ethan and Piktus, Aleksandra and Petroni, Fabio and Karpukhin, Vladimir and Goyal, Naman and Kuttler, Heinrich and Lewis, Mike and Yih, Wen-tau and Rocktaschel, Tim and Riedel, Sebastian",
+       "found": "Patrick Lewis; Ethan Perez; Aleksandra Piktus; Fabio Petroni; Vladimir Karpukhin; Naman Goyal; Heinrich Küttler; Mike Lewis; Wen-tau Yih; Tim Rocktäschel; Sebastian Riedel; Douwe Kiela"
+      }
+     ],
+     "match": {
+      "source": "arXiv",
+      "id": "2005.11401",
+      "url": "https://arxiv.org/abs/2005.11401",
+      "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+      "authors": [
+       "Patrick Lewis",
+       "Ethan Perez",
+       "Aleksandra Piktus",
+       "Fabio Petroni",
+       "Vladimir Karpukhin",
+       "Naman Goyal",
+       "Heinrich Küttler",
+       "Mike Lewis",
+       "Wen-tau Yih",
+       "Tim Rocktäschel",
+       "Sebastian Riedel",
+       "Douwe Kiela"
+      ],
+      "year": 2020,
+      "venue": "",
+      "abstract": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline."
+     },
+     "published": null,
+     "cited": true
+    },
+    {
+     "key": "karpukhin2020dpr",
+     "line": 8,
+     "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+     "arxiv": null,
+     "status": "warn",
+     "issues": [
+      {
+       "field": "year",
+       "level": "warn",
+       "msg": "年份 2019，查到 2020（arXiv）",
+       "bib": "2019",
+       "found": "2020"
+      }
+     ],
+     "match": {
+      "source": "arXiv",
+      "id": "2004.04906",
+      "url": "https://arxiv.org/abs/2004.04906",
+      "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+      "authors": [
+       "Vladimir Karpukhin",
+       "Barlas Oğuz",
+       "Sewon Min",
+       "Patrick Lewis",
+       "Ledell Wu",
+       "Sergey Edunov",
+       "Danqi Chen",
+       "Wen-tau Yih"
+      ],
+      "year": 2020,
+      "venue": "",
+      "abstract": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method. In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dual-encoder framework. When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system largely by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks."
+     },
+     "published": {
+      "source": "Crossref",
+      "venue": "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+      "year": 2020,
+      "url": "https://doi.org/10.18653/v1/2020.emnlp-main.550"
+     },
+     "cited": true
+    },
+    {
+     "key": "wei2022cot",
+     "line": 15,
+     "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+     "arxiv": "2201.11903",
+     "status": "ok",
+     "issues": [],
+     "match": {
+      "source": "arXiv",
+      "id": "2201.11903",
+      "url": "https://arxiv.org/abs/2201.11903",
+      "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+      "authors": [
+       "Jason Wei",
+       "Xuezhi Wang",
+       "Dale Schuurmans",
+       "Maarten Bosma",
+       "Brian Ichter",
+       "Fei Xia",
+       "Ed Chi",
+       "Quoc Le",
+       "Denny Zhou"
+      ],
+      "year": 2022,
+      "venue": "",
+      "abstract": "We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting. Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks. The empirical gains can be striking. For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier."
+     },
+     "published": null,
+     "cited": true
+    },
+    {
+     "key": "touvron2023llama2",
+     "line": 22,
+     "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+     "arxiv": "2307.09288",
+     "status": "ok",
+     "issues": [],
+     "match": {
+      "source": "arXiv",
+      "id": "2307.09288",
+      "url": "https://arxiv.org/abs/2307.09288",
+      "title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+      "authors": [
+       "Hugo Touvron",
+       "Louis Martin",
+       "Kevin Stone",
+       "Peter Albert",
+       "Amjad Almahairi",
+       "Yasmine Babaei",
+       "Nikolay Bashlykov",
+       "Soumya Batra",
+       "Prajjwal Bhargava",
+       "Shruti Bhosale",
+       "Dan Bikel",
+       "Lukas Blecher",
+       "Cristian Canton Ferrer",
+       "Moya Chen",
+       "Guillem Cucurull",
+       "David Esiobu",
+       "Jude Fernandes",
+       "Jeremy Fu",
+       "Wenyin Fu",
+       "Brian Fuller",
+       "Cynthia Gao",
+       "Vedanuj Goswami",
+       "Naman Goyal",
+       "Anthony Hartshorn",
+       "Saghar Hosseini",
+       "Rui Hou",
+       "Hakan Inan",
+       "Marcin Kardas",
+       "Viktor Kerkez",
+       "Madian Khabsa",
+       "Isabel Kloumann",
+       "Artem Korenev",
+       "Punit Singh Koura",
+       "Marie-Anne Lachaux",
+       "Thibaut Lavril",
+       "Jenya Lee",
+       "Diana Liskovich",
+       "Yinghai Lu",
+       "Yuning Mao",
+       "Xavier Martinet",
+       "Todor Mihaylov",
+       "Pushkar Mishra",
+       "Igor Molybog",
+       "Yixin Nie",
+       "Andrew Poulton",
+       "Jeremy Reizenstein",
+       "Rashi Rungta",
+       "Kalyan Saladi",
+       "Alan Schelten",
+       "Ruan Silva",
+       "Eric Michael Smith",
+       "Ranjan Subramanian",
+       "Xiaoqing Ellen Tan",
+       "Binh Tang",
+       "Ross Taylor",
+       "Adina Williams",
+       "Jian Xiang Kuan",
+       "Puxin Xu",
+       "Zheng Yan",
+       "Iliyan Zarov",
+       "Yuchen Zhang",
+       "Angela Fan",
+       "Melanie Kambadur",
+       "Sharan Narang",
+       "Aurelien Rodriguez",
+       "Robert Stojnic",
+       "Sergey Edunov",
+       "Thomas Scialom"
+      ],
+      "year": 2023,
+      "venue": "",
+      "abstract": "In this work, we develop and release Llama 2, a collection of pretrained and fine-tuned large language models (LLMs) ranging in scale from 7 billion to 70 billion parameters. Our fine-tuned LLMs, called Llama 2-Chat, are optimized for dialogue use cases. Our models outperform open-source chat models on most benchmarks we tested, and based on our human evaluations for helpfulness and safety, may be a suitable substitute for closed-source models. We provide a detailed description of our approach to fine-tuning and safety improvements of Llama 2-Chat in order to enable the community to build on our work and contribute to the responsible development of LLMs."
+     },
+     "published": null,
+     "cited": true
+    },
+    {
+     "key": "borgeaud2021retro",
+     "line": 29,
+     "title": "Improving Language Models by Retrieving from Trillions of Tokens",
+     "arxiv": "2201.11903",
+     "status": "error",
+     "issues": [
+      {
+       "field": "arxiv",
+       "level": "error",
+       "msg": "arXiv 编号 2201.11903 指向另一篇论文（Jason Wei, Xuezhi Wang 等）",
+       "bib": "Improving Language Models by Retrieving from Trillions of Tokens",
+       "found": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models"
+      }
+     ],
+     "match": {
+      "source": "arXiv",
+      "id": "2112.04426",
+      "url": "https://arxiv.org/abs/2112.04426",
+      "title": "Improving language models by retrieving from trillions of tokens",
+      "authors": [
+       "Sebastian Borgeaud",
+       "Arthur Mensch",
+       "Jordan Hoffmann",
+       "Trevor Cai",
+       "Eliza Rutherford",
+       "Katie Millican",
+       "George van den Driessche",
+       "Jean-Baptiste Lespiau",
+       "Bogdan Damoc",
+       "Aidan Clark",
+       "Diego de Las Casas",
+       "Aurelia Guy",
+       "Jacob Menick",
+       "Roman Ring",
+       "Tom Hennigan",
+       "Saffron Huang",
+       "Loren Maggiore",
+       "Chris Jones",
+       "Albin Cassirer",
+       "Andy Brock",
+       "Michela Paganini",
+       "Geoffrey Irving",
+       "Oriol Vinyals",
+       "Simon Osindero",
+       "Karen Simonyan",
+       "Jack W. Rae",
+       "Erich Elsen",
+       "Laurent Sifre"
+      ],
+      "year": 2021,
+      "venue": "",
+      "abstract": "We enhance auto-regressive language models by conditioning on document chunks retrieved from a large corpus, based on local similarity with preceding tokens. With a $2$ trillion token database, our Retrieval-Enhanced Transformer (RETRO) obtains comparable performance to GPT-3 and Jurassic-1 on the Pile, despite using 25$\\times$ fewer parameters. After fine-tuning, RETRO performance translates to downstream knowledge-intensive tasks such as question answering. RETRO combines a frozen Bert retriever, a differentiable encoder and a chunked cross-attention mechanism to predict tokens based on an order of magnitude more data than what is typically consumed during training. We typically train RETRO from scratch, yet can also rapidly RETROfit pre-trained transformers with retrieval and still achieve good performance. Our work opens up new avenues for improving language models through explicit memory at unprecedented scale."
+     },
+     "published": null,
+     "cited": true
+    },
+    {
+     "key": "zhang2025sciretrieve",
+     "line": 36,
+     "title": "Retrieval Turns Small Language Models into Reliable Science Tutors",
+     "arxiv": null,
+     "status": "error",
+     "issues": [
+      {
+       "field": "exists",
+       "level": "error",
+       "msg": "在 arXiv、DBLP、Crossref、OpenReview 都没查到这篇论文，需要人工确认是否存在",
+       "bib": "Retrieval Turns Small Language Models into Reliable Science Tutors",
+       "found": "Language Models as Science Tutors"
+      }
+     ],
+     "match": null,
+     "published": null,
+     "cited": true
+    }
+   ],
+   "cited_but_missing": [],
+   "uncited": []
+  },
+  "support": {
+   "items": [
+    {
+     "scope": "abstract+fulltext",
+     "sentence_id": "S001",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 8,
+     "key": "lewis2020rag",
+     "sentence": "Introduction Retrieval-augmented generation combines a parametric generator with a non-parametric memory accessed by a retriever [lewis2020rag].",
+     "source_url": "https://arxiv.org/abs/2005.11401",
+     "source_title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+     "claim": "Retrieval-augmented generation combines a parametric generator with non-parametric memory accessed by a retriever.",
+     "verdict": "supported",
+     "quote": "the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever",
+     "model_quote": "the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever",
+     "why": "The source explicitly describes RAG as combining a parametric seq2seq model with non-parametric memory accessed by a neural retriever."
+    },
+    {
+     "scope": "abstract+fulltext",
+     "sentence_id": "S002",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 10,
+     "key": "karpukhin2020dpr",
+     "sentence": "Dense passage retrieval introduced a sparse retriever based on BM25 term weighting [karpukhin2020dpr].",
+     "source_url": "https://arxiv.org/abs/2004.04906",
+     "source_title": "Dense Passage Retrieval for Open-Domain Question Answering",
+     "claim": "That DPR introduced a sparse retriever based on BM25 term weighting.",
+     "verdict": "contradicted",
+     "quote": "In this work, we show that retrieval can be practically implemented using dense representations alone",
+     "model_quote": "In this work, we show that retrieval can be practically implemented using dense representations alone",
+     "why": "The paper presents a dense retriever and treats BM25 as a traditional baseline, not as its introduced sparse retriever."
+    },
+    {
+     "scope": "abstract+fulltext",
+     "sentence_id": "S003",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 11,
+     "key": "wei2022cot",
+     "sentence": "Chain-of-thought prompting improves reasoning in sufficiently large language models [wei2022cot].",
+     "source_url": "https://arxiv.org/abs/2201.11903",
+     "source_title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+     "claim": "Chain-of-thought prompting improves reasoning in sufficiently large language models.",
+     "verdict": "supported",
+     "quote": "chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting",
+     "model_quote": "chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting",
+     "why": "The abstract states CoT prompting significantly improves complex reasoning and that these abilities emerge in sufficiently large language models."
+    },
+    {
+     "scope": "abstract",
+     "sentence_id": "S004",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 12,
+     "key": "borgeaud2021retro",
+     "sentence": "Retrieval from a very large text database lets smaller models match much larger ones [borgeaud2021retro].",
+     "source_url": "https://arxiv.org/abs/2112.04426",
+     "source_title": "Improving language models by retrieving from trillions of tokens",
+     "claim": "Retrieval from a very large text database allows a smaller model to achieve performance comparable to much larger models.",
+     "verdict": "supported",
+     "quote": "obtains comparable performance to GPT-3 and Jurassic-1 on the Pile, despite using 25$\\times$ fewer parameters.",
+     "model_quote": "obtains comparable performance to GPT-3 and Jurassic-1 on the Pile, despite using 25$\\times$ fewer parameters.",
+     "why": "The abstract directly states RETRO matches larger models while using far fewer parameters."
+    },
+    {
+     "scope": "abstract",
+     "sentence_id": "S005",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 13,
+     "key": "zhang2025sciretrieve",
+     "sentence": "Retrieval has already been shown to turn small models into reliable science tutors [zhang2025sciretrieve].",
+     "verdict": "no_text",
+     "why": "没有拿到原文摘要，需要人工核对",
+     "quote": ""
+    },
+    {
+     "scope": "abstract+fulltext",
+     "sentence_id": "S006",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 15,
+     "key": "touvron2023llama2",
+     "sentence": "Setup We evaluate Llama-2-7B and Llama-2-13B [touvron2023llama2] on 500 science questions in three settings: closed book, retrieval (RAG), and retrieval with chain-of-thought (RAG+CoT).",
+     "source_url": "https://arxiv.org/abs/2307.09288",
+     "source_title": "Llama 2: Open Foundation and Fine-Tuned Chat Models",
+     "claim": "The cited paper provides Llama-2 models in 7B and 13B parameter sizes.",
+     "verdict": "supported",
+     "quote": "We are releasing variants of Llama 2 with 7B, 13B, and 70B parameters.",
+     "model_quote": "We are releasing variants of Llama 2 with 7B, 13B, and 70B parameters.",
+     "why": "The source explicitly states that Llama 2 variants include 7B and 13B models.",
+     "first": {
+      "verdict": "partly",
+      "why": "The source confirms a Llama 2 collection spanning 7B–70B but does not explicitly name the 13B variant."
+     },
+     "second_look": true
+    }
+   ]
+  },
+  "numbers": {
+   "results": [
+    "<claim-ledger>/sample/results"
+   ],
+   "index_files": [
+    {
+     "file": "<claim-ledger>/sample/results/main_results.json",
+     "hash": "8ad103ff7d42a104",
+     "values": 16
+    }
+   ],
+   "items": [
+    {
+     "id": "S006#1",
+     "sentence_id": "S006",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 15,
+     "kind": "prose",
+     "shown": "500",
+     "value": 500,
+     "decimals": 0,
+     "unit": "",
+     "row": "number of science questions (n)",
+     "context": " and Llama-2-13B [touvron2023llama2] on 500 science questions in three se",
+     "sentence": "Setup We evaluate Llama-2-7B and Llama-2-13B [touvron2023llama2] on 500 science questions in three settings: closed book, retrieval (RAG), and retrieval with chain-of-thought (RAG+CoT).",
+     "status": "design",
+     "label": "number of science questions (n)"
+    },
+    {
+     "id": "S007#1",
+     "sentence_id": "S007",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 17,
+     "kind": "prose",
+     "shown": "500",
+     "value": 500,
+     "decimals": 0,
+     "unit": "",
+     "row": "answers | annotation sample size",
+     "context": "o annotators independently labelled all 500 answers as correct or incorre",
+     "sentence": "Two annotators independently labelled all 500 answers as correct or incorrect, with Cohen's kappa of 0.81.",
+     "status": "design",
+     "label": "answers | annotation sample size"
+    },
+    {
+     "id": "S007#2",
+     "sentence_id": "S007",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 17,
+     "kind": "prose",
+     "shown": "0.81",
+     "value": 0.81,
+     "decimals": 2,
+     "unit": "",
+     "row": "Cohen's kappa | inter-annotator agreement",
+     "context": "ect or incorrect, with Cohen's kappa of 0.81.",
+     "sentence": "Two annotators independently labelled all 500 answers as correct or incorrect, with Cohen's kappa of 0.81.",
+     "label": "Cohen's kappa | inter-annotator agreement",
+     "n_value_matches": 0,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [],
+     "status": "no_source"
+    },
+    {
+     "id": "S010#1",
+     "sentence_id": "S010",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 26,
+     "kind": "table-row",
+     "shown": "41.2",
+     "value": 41.2,
+     "decimals": 1,
+     "unit": "",
+     "row": "Llama-2-7B",
+     "col": "Closed",
+     "part": "",
+     "context": "Llama-2-7B column: Closed",
+     "sentence": "Llama-2-7B | 41.2 | 53.8^* | 56.7^*",
+     "cellText": "41.2",
+     "n_value_matches": 1,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "llama2-7b",
+      "closed_book"
+     ],
+     "status": "bound",
+     "evidence": {
+      "file": "<claim-ledger>/sample/results/main_results.json",
+      "hash": "8ad103ff7d42a104",
+      "mtime": "2026-11-29T10:10:39.451Z",
+      "addr": "llama2-7b.closed_book.acc",
+      "value": 0.412,
+      "how": "×100",
+      "score": 8.6,
+      "raw": false,
+      "text": false
+     },
+     "by": "rule"
+    },
+    {
+     "id": "S010#2",
+     "sentence_id": "S010",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 26,
+     "kind": "table-row",
+     "shown": "53.8",
+     "value": 53.8,
+     "decimals": 1,
+     "unit": "",
+     "row": "Llama-2-7B",
+     "col": "RAG",
+     "part": "",
+     "context": "Llama-2-7B column: RAG",
+     "sentence": "Llama-2-7B | 41.2 | 53.8^* | 56.7^*",
+     "cellText": "53.8^*",
+     "n_value_matches": 1,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "llama2-7b",
+      "rag"
+     ],
+     "status": "bound",
+     "evidence": {
+      "file": "<claim-ledger>/sample/results/main_results.json",
+      "hash": "8ad103ff7d42a104",
+      "mtime": "2026-11-29T10:10:39.451Z",
+      "addr": "llama2-7b.rag.acc",
+      "value": 0.538,
+      "how": "×100",
+      "score": 6.6000000000000005,
+      "raw": false,
+      "text": false
+     },
+     "by": "rule"
+    },
+    {
+     "id": "S010#3",
+     "sentence_id": "S010",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 26,
+     "kind": "table-row",
+     "shown": "56.7",
+     "value": 56.7,
+     "decimals": 1,
+     "unit": "",
+     "row": "Llama-2-7B",
+     "col": "RAG+CoT",
+     "part": "",
+     "context": "Llama-2-7B column: RAG+CoT",
+     "sentence": "Llama-2-7B | 41.2 | 53.8^* | 56.7^*",
+     "cellText": "56.7^*",
+     "n_value_matches": 0,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "llama2-7b",
+      "rag_cot"
+     ],
+     "status": "mismatch",
+     "near": {
+      "file": "<claim-ledger>/sample/results/main_results.json",
+      "hash": "8ad103ff7d42a104",
+      "addr": "llama2-7b.rag_cot.acc",
+      "value": 0.561,
+      "score": 9.8,
+      "rel": 0.01058201058201048,
+      "prints": 56.1
+     }
+    },
+    {
+     "id": "S011#1",
+     "sentence_id": "S011",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 27,
+     "kind": "table-row",
+     "shown": "46.8",
+     "value": 46.8,
+     "decimals": 1,
+     "unit": "",
+     "row": "Llama-2-13B",
+     "col": "Closed",
+     "part": "",
+     "context": "Llama-2-13B column: Closed",
+     "sentence": "Llama-2-13B | 46.8 | 58.3^* | 49.7^*",
+     "cellText": "46.8",
+     "n_value_matches": 1,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "llama2-13b",
+      "closed_book"
+     ],
+     "status": "bound",
+     "evidence": {
+      "file": "<claim-ledger>/sample/results/main_results.json",
+      "hash": "8ad103ff7d42a104",
+      "mtime": "2026-11-29T10:10:39.451Z",
+      "addr": "llama2-13b.closed_book.acc",
+      "value": 0.468,
+      "how": "×100",
+      "score": 8.6,
+      "raw": false,
+      "text": false
+     },
+     "by": "rule"
+    },
+    {
+     "id": "S011#2",
+     "sentence_id": "S011",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 27,
+     "kind": "table-row",
+     "shown": "58.3",
+     "value": 58.3,
+     "decimals": 1,
+     "unit": "",
+     "row": "Llama-2-13B",
+     "col": "RAG",
+     "part": "",
+     "context": "Llama-2-13B column: RAG",
+     "sentence": "Llama-2-13B | 46.8 | 58.3^* | 49.7^*",
+     "cellText": "58.3^*",
+     "n_value_matches": 1,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "llama2-13b",
+      "rag"
+     ],
+     "status": "bound",
+     "evidence": {
+      "file": "<claim-ledger>/sample/results/main_results.json",
+      "hash": "8ad103ff7d42a104",
+      "mtime": "2026-11-29T10:10:39.451Z",
+      "addr": "llama2-13b.rag.acc",
+      "value": 0.583,
+      "how": "×100",
+      "score": 6.6000000000000005,
+      "raw": false,
+      "text": false
+     },
+     "by": "rule"
+    },
+    {
+     "id": "S011#3",
+     "sentence_id": "S011",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 27,
+     "kind": "table-row",
+     "shown": "49.7",
+     "value": 49.7,
+     "decimals": 1,
+     "unit": "",
+     "row": "Llama-2-13B",
+     "col": "RAG+CoT",
+     "part": "",
+     "context": "Llama-2-13B column: RAG+CoT",
+     "sentence": "Llama-2-13B | 46.8 | 58.3^* | 49.7^*",
+     "cellText": "49.7^*",
+     "n_value_matches": 1,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "llama2-13b",
+      "rag_cot"
+     ],
+     "status": "bound",
+     "evidence": {
+      "file": "<claim-ledger>/sample/results/main_results.json",
+      "hash": "8ad103ff7d42a104",
+      "mtime": "2026-11-29T10:10:39.451Z",
+      "addr": "llama2-13b.rag_cot.acc",
+      "value": 0.497,
+      "how": "×100",
+      "score": 9.8,
+      "raw": false,
+      "text": false
+     },
+     "by": "rule"
+    },
+    {
+     "id": "S013#1",
+     "sentence_id": "S013",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 30,
+     "kind": "prose",
+     "shown": "500",
+     "value": 500,
+     "decimals": 0,
+     "unit": "",
+     "row": "n",
+     "context": "Accuracy (%) on 500 questions. ^*: better than cl",
+     "sentence": "Accuracy (%) on 500 questions. ^*: better than closed book, p<0.05.",
+     "status": "design",
+     "label": "n"
+    },
+    {
+     "id": "S015#1",
+     "sentence_id": "S015",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 33,
+     "kind": "prose",
+     "shown": "41.2%",
+     "value": 41.2,
+     "decimals": 1,
+     "unit": "%",
+     "row": "llama2-7b | closed_book | acc",
+     "context": " raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+     "sentence": "Retrieval raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+     "label": "llama2-7b | closed_book | acc",
+     "n_value_matches": 1,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "llama2-7b",
+      "closed_book",
+      "acc"
+     ],
+     "status": "bound",
+     "evidence": {
+      "file": "<claim-ledger>/sample/results/main_results.json",
+      "hash": "8ad103ff7d42a104",
+      "mtime": "2026-11-29T10:10:39.451Z",
+      "addr": "llama2-7b.closed_book.acc",
+      "value": 0.412,
+      "how": "×100",
+      "score": 10,
+      "raw": false,
+      "text": false
+     },
+     "by": "model",
+     "why": "llama2-7b closed_book acc = 0.412 matches the 41.2% baseline accuracy for Llama-2-7B."
+    },
+    {
+     "id": "S015#2",
+     "sentence_id": "S015",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 33,
+     "kind": "prose",
+     "shown": "53.8%",
+     "value": 53.8,
+     "decimals": 1,
+     "unit": "%",
+     "row": "llama2-7b | rag | acc",
+     "context": "he accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+     "sentence": "Retrieval raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+     "label": "llama2-7b | rag | acc",
+     "n_value_matches": 1,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "rag",
+      "llama2-7b",
+      "acc"
+     ],
+     "status": "bound",
+     "evidence": {
+      "file": "<claim-ledger>/sample/results/main_results.json",
+      "hash": "8ad103ff7d42a104",
+      "mtime": "2026-11-29T10:10:39.451Z",
+      "addr": "llama2-7b.rag.acc",
+      "value": 0.538,
+      "how": "×100",
+      "score": 8,
+      "raw": false,
+      "text": false
+     },
+     "by": "model",
+     "why": "Candidate 1 is llama2-7b RAG accuracy; 0.538 as percent is 53.8%, matching the sentence."
+    },
+    {
+     "id": "S015#3",
+     "sentence_id": "S015",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 33,
+     "kind": "prose",
+     "shown": "0.0004",
+     "value": 0.0004,
+     "decimals": 4,
+     "unit": "",
+     "row": "llama2-7b | rag_vs_closed_book | p",
+     "context": "cy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+     "sentence": "Retrieval raises the accuracy of Llama-2-7B from 41.2% to 53.8% (p=0.0004).",
+     "label": "llama2-7b | rag_vs_closed_book | p",
+     "n_value_matches": 0,
+     "n_coincidences": 0,
+     "n_conflicts": 1,
+     "names": [
+      "llama2-7b",
+      "rag_vs_closed_book"
+     ],
+     "status": "no_source"
+    },
+    {
+     "id": "S016#1",
+     "sentence_id": "S016",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 34,
+     "kind": "prose",
+     "shown": "0.21",
+     "value": 0.21,
+     "decimals": 2,
+     "unit": "",
+     "row": "llama2-13b | rag_cot_vs_closed_book | p",
+     "context": "ly better than the closed-book model (p=0.21).",
+     "sentence": "For Llama-2-13B, adding chain-of-thought to retrieval is significantly better than the closed-book model (p=0.21).",
+     "label": "llama2-13b | rag_cot_vs_closed_book | p",
+     "n_value_matches": 0,
+     "n_coincidences": 0,
+     "n_conflicts": 1,
+     "names": [
+      "llama2-13b",
+      "rag_cot_vs_closed_book"
+     ],
+     "status": "no_source"
+    },
+    {
+     "id": "S017#1",
+     "sentence_id": "S017",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 35,
+     "kind": "prose",
+     "shown": "2.3 points",
+     "value": 2.3,
+     "decimals": 1,
+     "unit": "points",
+     "row": "llama2-7b | rag_cot vs rag | acc",
+     "context": "Chain-of-thought adds 2.3 points on top of retrieval for the 7",
+     "sentence": "Chain-of-thought adds 2.3 points on top of retrieval for the 7B model.",
+     "label": "llama2-7b | rag_cot vs rag | acc",
+     "n_value_matches": 0,
+     "n_coincidences": 0,
+     "n_conflicts": 0,
+     "names": [
+      "rag",
+      "llama2-7b",
+      "rag_cot",
+      "acc"
+     ],
+     "status": "no_source"
+    }
+   ],
+   "stale": null
+  },
+  "compare": {
+   "prose": [
+    {
+     "sentence_id": "S016",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 34,
+     "sentence": "For Llama-2-13B, adding chain-of-thought to retrieval is significantly better than the closed-book model (p=0.21).",
+     "p": 0.21,
+     "status": "claim_not_significant",
+     "msg": "句中的比较对应 p=0.21（≥0.05），但句子没有说明差异不显著"
+    }
+   ],
+   "stars": [
+    {
+     "id": "S010#2",
+     "row": "Llama-2-7B",
+     "col": "RAG",
+     "shown": "53.8",
+     "p": 0.0004,
+     "addr": "tests.llama2-7b.rag_vs_closed_book",
+     "status": "ok"
+    },
+    {
+     "id": "S011#2",
+     "row": "Llama-2-13B",
+     "col": "RAG",
+     "shown": "58.3",
+     "p": 0.002,
+     "addr": "tests.llama2-13b.rag_vs_closed_book",
+     "status": "ok"
+    },
+    {
+     "id": "S011#3",
+     "row": "Llama-2-13B",
+     "col": "RAG+CoT",
+     "shown": "49.7",
+     "p": 0.21,
+     "addr": "tests.llama2-13b.rag_cot_vs_closed_book",
+     "status": "star_not_significant",
+     "msg": "标了星号，检验 p=0.21（≥0.05）"
+    }
+   ],
+   "multiplicity": {
+    "p_values_reported": 2,
+    "correction_mentioned": false,
+    "status": "ok",
+    "msg": ""
+   }
+  },
+  "process": {
+   "items": [
+    {
+     "sentence_id": "S007",
+     "file": "<claim-ledger>/sample/main.tex",
+     "line": 17,
+     "sentence": "Two annotators independently labelled all 500 answers as correct or incorrect, with Cohen's kappa of 0.81.",
+     "cues": [
+      "annotators",
+      "Cohen's kappa",
+      "kappa"
+     ],
+     "actor": "human",
+     "task": "independently labelled answers as correct or incorrect",
+     "scale": "all 500 answers",
+     "record_needed": "annotation file with annotator ids and labels",
+     "status": "needs_record"
+    }
+   ]
+  },
+  "package": {
+   "target": "<claim-ledger>/sample/package",
+   "files": 3,
+   "findings": [
+    {
+     "where": "config.yaml",
+     "line": 2,
+     "kind": "OpenAI-style key",
+     "severity": "secret",
+     "match": "sk-tes…stu",
+     "context": ""
+    },
+    {
+     "where": "main.tex",
+     "line": 38,
+     "kind": "non-anonymous link",
+     "severity": "review",
+     "match": "https://github.com/alice-example",
+     "context": "We thank Prof. Alice Example for comments. Code: https://github.com/alice-example/sci-rag"
+    },
+    {
+     "where": "main.tex",
+     "line": 38,
+     "kind": "your name / user name",
+     "severity": "identity",
+     "match": "Alice Example",
+     "context": "We thank Prof. Alice Example for comments. Code: https://github.com/alice-example/sci-rag"
+    },
+    {
+     "where": "main.tex",
+     "line": 38,
+     "kind": "your name / user name",
+     "severity": "identity",
+     "match": "alice-example",
+     "context": "We thank Prof. Alice Example for comments. Code: https://github.com/alice-example/sci-rag"
+    },
+    {
+     "where": "main.tex",
+     "line": 37,
+     "kind": "acknowledgments section",
+     "severity": "review",
+     "match": "\\section*{Acknowledg",
+     "context": "\\section*{Acknowledgments}"
+    },
+    {
+     "where": "train.log",
+     "kind": "build / cache file (usually carries local paths; leave it out of the package)",
+     "severity": "review",
+     "match": "train.log"
+    },
+    {
+     "where": "train.log",
+     "line": 1,
+     "kind": "home path",
+     "severity": "identity",
+     "match": "/Users/alice",
+     "context": "loading /Users/alice/projects/sci-rag/run.py"
+    }
+   ]
+  }
+ },
+ "seconds": 294,
+ "model_calls": {
+  "n": 15,
+  "cached": 0,
+  "usd": 0
+ }
+}

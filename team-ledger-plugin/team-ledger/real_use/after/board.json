@@ -1,0 +1,447 @@
+{
+ "repo": "MindGrid",
+ "time": "2026-11-30T07:58:22.506Z",
+ "members": [
+  {
+   "who": "成员A@机器1",
+   "member": "成员A",
+   "host": "机器1",
+   "virtual": false,
+   "time": "2026-11-30T07:58:01.666Z",
+   "branch": "s3-corridor",
+   "head": "7e79760",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-11-30T07:58:01.014Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员B+成员C@origin/decrypto-reproduction",
+   "member": "成员B+成员C",
+   "host": "origin/decrypto-reproduction",
+   "virtual": true,
+   "time": "2026-10-28T20:30:39+08:00",
+   "branch": "origin/decrypto-reproduction",
+   "head": "3255f62",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员A@origin/s2-delivery",
+   "member": "成员A",
+   "host": "origin/s2-delivery",
+   "virtual": true,
+   "time": "2026-10-21T18:29:40+08:00",
+   "branch": "origin/s2-delivery",
+   "head": "dc0577f",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员A+成员B@origin/s3-corridor",
+   "member": "成员A+成员B",
+   "host": "origin/s3-corridor",
+   "virtual": true,
+   "time": "2026-11-05T16:51:42+08:00",
+   "branch": "origin/s3-corridor",
+   "head": "7e79760",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员D@origin/vibe-code-without-confirmation",
+   "member": "成员D",
+   "host": "origin/vibe-code-without-confirmation",
+   "virtual": true,
+   "time": "2026-10-14T18:40:14+08:00",
+   "branch": "origin/vibe-code-without-confirmation",
+   "head": "cbc1f71",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "成员E+成员D@origin/分支C",
+   "member": "成员E+成员D",
+   "host": "origin/分支C",
+   "virtual": true,
+   "time": "2026-10-21T18:11:34+08:00",
+   "branch": "origin/分支C",
+   "head": "803de0e",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "parallel:2",
+   "type": "parallel",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A 和 成员D在改同一处：README.md :: MindGrid",
+   "evidence": {
+    "file": "README.md",
+    "units_a": [
+     "MindGrid",
+     "人类测试网页 / Human study page",
+     "目录"
+    ],
+    "units_b": [
+     "MindGrid",
+     "1. MindGrid 环境（Task 1）",
+     "或者用任务 key 的简写",
+     "2. Decrypto 论文复现",
+     "克隆上游代码并安装依赖",
+     "离线校验：规则 + 人类数据复算（不需要 key、不需要 GPU）",
+     "复现 Table 1 的四个 embedding 基线行（先下载 GloVe / Word2Vec，共约 5.5 GB）",
+     "端到端跑通官方 pipeline（零成本，需要两个终端）"
+    ],
+    "where_a": [
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "先商量由谁改 MindGrid，另一人等合并后再动"
+  },
+  {
+   "id": "merge_conflict:3",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "s3-corridor 与 origin/vibe-code-without-confirmation 现在合并会冲突：2 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore",
+     "README.md"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "merge_conflict:6",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "s3-corridor 与 origin/分支C 现在合并会冲突：2 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore",
+     "README.md"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "merge_conflict:8",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A@origin/s2-delivery",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "origin/s2-delivery 与 origin/vibe-code-without-confirmation 现在合并会冲突：1 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "parallel:10",
+   "type": "parallel",
+   "severity": "high",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A+成员B 和 成员D在改同一处：README.md :: MindGrid",
+   "evidence": {
+    "file": "README.md",
+    "units_a": [
+     "MindGrid",
+     "人类测试网页 / Human study page",
+     "目录"
+    ],
+    "units_b": [
+     "MindGrid",
+     "1. MindGrid 环境（Task 1）",
+     "或者用任务 key 的简写",
+     "2. Decrypto 论文复现",
+     "克隆上游代码并安装依赖",
+     "离线校验：规则 + 人类数据复算（不需要 key、不需要 GPU）",
+     "复现 Table 1 的四个 embedding 基线行（先下载 GloVe / Word2Vec，共约 5.5 GB）",
+     "端到端跑通官方 pipeline（零成本，需要两个终端）"
+    ],
+    "where_a": [
+     "分支 origin/s3-corridor 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "先商量由谁改 MindGrid，另一人等合并后再动"
+  },
+  {
+   "id": "merge_conflict:11",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "origin/s3-corridor 与 origin/vibe-code-without-confirmation 现在合并会冲突：2 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore",
+     "README.md"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "merge_conflict:14",
+   "type": "merge_conflict",
+   "severity": "high",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "origin/s3-corridor 与 origin/分支C 现在合并会冲突：2 个文件",
+   "evidence": {
+    "files": [
+     ".gitignore",
+     "README.md"
+    ]
+   },
+   "action": "预演合并（未改动任何文件）已确认冲突；约定一人先合并、另一人基于合并结果继续"
+  },
+  {
+   "id": "parallel:1",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A 和 成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:4",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "成员A 和 成员E+成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "分支 origin/分支C 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:5",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "成员A 和 成员E+成员D都在改 README.md（不同位置）",
+   "evidence": {
+    "file": "README.md",
+    "units_a": [
+     "MindGrid",
+     "人类测试网页 / Human study page",
+     "目录"
+    ],
+    "units_b": [
+     "Decrypto 论文复现",
+     "已复现的内容",
+     "环境（已在本机准备好）",
+     "跑起来",
+     "离线校验：规则 + 人类数据复算（不需要 API key、不需要 GPU）",
+     "端到端跑通官方 pipeline（两个终端）",
+     "目录结构",
+     "已知问题",
+     "历史遗留目录（当前非重点）"
+    ],
+    "where_a": [
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "分支 origin/分支C 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:7",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@origin/s2-delivery",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A 和 成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "分支 origin/s2-delivery 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:9",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员D@origin/vibe-code-without-confirmation"
+   ],
+   "title": "成员A+成员B 和 成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "分支 origin/s3-corridor 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/vibe-code-without-confirmation 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:12",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "成员A+成员B 和 成员E+成员D都在改 .gitignore（不同位置）",
+   "evidence": {
+    "file": ".gitignore",
+    "units_a": [],
+    "units_b": [],
+    "where_a": [
+     "分支 origin/s3-corridor 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/分支C 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "parallel:13",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A+成员B@origin/s3-corridor",
+    "成员E+成员D@origin/分支C"
+   ],
+   "title": "成员A+成员B 和 成员E+成员D都在改 README.md（不同位置）",
+   "evidence": {
+    "file": "README.md",
+    "units_a": [
+     "MindGrid",
+     "人类测试网页 / Human study page",
+     "目录"
+    ],
+    "units_b": [
+     "Decrypto 论文复现",
+     "已复现的内容",
+     "环境（已在本机准备好）",
+     "跑起来",
+     "离线校验：规则 + 人类数据复算（不需要 API key、不需要 GPU）",
+     "端到端跑通官方 pipeline（两个终端）",
+     "目录结构",
+     "已知问题",
+     "历史遗留目录（当前非重点）"
+    ],
+    "where_a": [
+     "分支 origin/s3-corridor 分叉后"
+    ],
+    "where_b": [
+     "分支 origin/分支C 分叉后"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "language_drift:15",
+   "type": "language_drift",
+   "severity": "medium",
+   "who": [
+    "成员B"
+   ],
+   "title": "paper/main_en.tex 与 paper/main_zh.tex 两个语言版本的数字对不上：只在 main_en.tex 里 95",
+   "evidence": {
+    "places": [
+     "paper/main_en.tex：95 — …show all 120 answers per game with pair-bootstrap 95\\% intervals; triangles show each vers…"
+    ],
+    "version": "7e79760"
+   },
+   "action": "对照两版补齐或改正；以后改一版时同步另一版"
+  }
+ ]
+}

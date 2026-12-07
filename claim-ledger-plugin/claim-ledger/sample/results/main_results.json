@@ -1,0 +1,8 @@
+{
+  "llama2-7b":  { "closed_book": { "acc": 0.412, "n": 500 }, "rag": { "acc": 0.538, "n": 500 }, "rag_cot": { "acc": 0.561, "n": 500 } },
+  "llama2-13b": { "closed_book": { "acc": 0.468, "n": 500 }, "rag": { "acc": 0.583, "n": 500 }, "rag_cot": { "acc": 0.497, "n": 500 } },
+  "tests": {
+    "llama2-7b":  { "rag_vs_closed_book": 0.0004, "rag_cot_vs_closed_book": 0.0001 },
+    "llama2-13b": { "rag_vs_closed_book": 0.002,  "rag_cot_vs_closed_book": 0.21 }
+  }
+}

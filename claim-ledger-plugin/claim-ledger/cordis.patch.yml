@@ -1,0 +1,6 @@
+- insert:
+    - id: claim-ledger
+      name: dsh-claim-ledger
+      config:
+        provider: deepseek-official
+        model: deepseek-flash

@@ -1,0 +1,13 @@
+{
+  "name": "dsh-team-ledger",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness plugin: coordinate shared research work across people and machines (claims, snapshots, stamped experiments, board).",
+  "type": "module",
+  "main": "plugin/index.js",
+  "bin": { "collab": "bin/collab.mjs" },
+  "files": ["plugin", "lib", "bin", "skill", "cordis.patch.yml", "README.md"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "peerDependencies": { "@deepseek-ai/dsh-tools": ">=0.2.3-alpha.3" },
+  "scripts": { "test": "node --test test/" },
+  "license": "MIT"
+}

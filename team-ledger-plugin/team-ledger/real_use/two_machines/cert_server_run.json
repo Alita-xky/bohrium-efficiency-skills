@@ -1,0 +1,53 @@
+{
+ "schema": "team-ledger/run@1",
+ "id": "20261201071142-成员A-1327",
+ "member": "成员A",
+ "host": "云服务器",
+ "cmd": [
+  ".venv/bin/python",
+  "scripts/s2_experiment.py",
+  "--variant",
+  "base",
+  "--seeds",
+  "5",
+  "--layouts",
+  "20",
+  "--configs-per-layout",
+  "4",
+  "--csv",
+  "results/s2_base_seeds5.csv"
+ ],
+ "cwd": ".",
+ "code": {
+  "head": "7e7976059af99856ae8f4f4d6cdd8d8eaeeaf524",
+  "branch": "s3-corridor",
+  "dirty": false,
+  "patch_hash": null,
+  "patch_file": null,
+  "dirty_files": [],
+  "untracked_scripts": []
+ },
+ "env": {
+  "PYTHONPATH": "."
+ },
+ "inputs": [
+  {
+   "path": "scripts/s2_experiment.py",
+   "bytes": 10841,
+   "hash": "8ba43ddcbf495f2e"
+  }
+ ],
+ "key": "cb3d0db9c0256ce6",
+ "out_dir": "results/s2_base_seeds5.csv",
+ "started": "2026-12-01T07:11:42.495Z",
+ "ended": "2026-12-01T07:16:25.603Z",
+ "seconds": 283.1,
+ "exit": 0,
+ "outputs": [
+  {
+   "path": "results/s2_base_seeds5.csv",
+   "bytes": 10731174,
+   "hash": "398d1b99cd1632e6"
+  }
+ ]
+}

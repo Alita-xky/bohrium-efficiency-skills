@@ -1,0 +1,44 @@
+## 结论
+
+**有撞车，而且版本是分叉的。现在先别往 `paper/results.tex` 写 Ours。**
+
+下面是在 `/tmp` 副本里做的只读分析：执行 fetch、看板和合并试跑；你的仓库一个字节没动，也没有 push。看板一共报了：重复劳动 2、并行改动 1、版本没对齐 9（需处理 4）、拼不到一起 2。
+
+## 一、撞车（3 处，都是真的）
+
+1. **任务重复。** 你的 claim 是「rerun with more seeds and refresh the results table」，目标是 `paper/results.tex`；Yi 的 claim 是「rerun seeds and update results table」，目标是 `paper/results.tex` 和 `results/*`。**Yi 已经跑完、改完并推到 origin/main（98da3fe）**：`Baseline 49.2 / 20`、`Ours 63.0 / 20`。你本地还是 `Ours 61.5 / 10`。这块已经不用你重做了。
+
+2. **同一行代码，两人各改各的。** `src/sim.py :: run_episode` 里的 `random.seed` 那一行：
+   - 你（未提交）：`random.seed(seed * 7)  # jia: decorrelate seeds`
+   - Yi（未提交）：`random.seed(seed + 1)  # yi: shift seeds`
+
+   两处都还没提交；谁先提交，另一边必然冲突。普通 `git stash pop` 或 `git apply` 到 98da3fe 上会失败，因为 hunk 上下文含 `evaluate` 那行、已被 Yi 改掉；要 3-way 或手动合。
+
+3. **同一组实验跑了两遍。** 两边都是 `python3 src/sim.py --seeds 20`，run key 都是 `161d58c2…`，但代码不同 → 不可比，只该留一份：
+   - 你：`bc7d365` + 未提交补丁 `69808bb5`（seed*7）→ mean **0.4876**
+   - Yi：`98da3fe` 干净代码（seed，discount 0.99）→ mean **0.4892**
+
+## 二、版本：分叉，而且合不进去
+
+- 你的 `main` = `68803fc`（ablation script，未推送）；远端 `origin/main` 实际已是 Yi 的 `98da3fe`。你本地的 tracking ref 还停在 `bc7d365`，是因为上次快照 `lastFetch: null`，从没 fetch 过。现在 **ahead 1 / behind 1**。
+- Yi 的 98da3fe 把 `evaluate(n_seeds, horizon=20)` 改成 `evaluate(n_seeds, horizon, discount)`，调用处传 `(n, 20, 0.99)`。
+- 你未推送的 `src/ablation.py` 还是 `print(evaluate(5))`。我在合并后的代码上实跑：`TypeError: evaluate() missing 2 required positional arguments: 'horizon' and 'discount'`。
+- 论文内部也不一致：`method.tex` 写「evaluated over **10** seeds」，`results.tex` 的 Seeds 列已经是 **20**（Xi 改了设置但没改正文）。
+
+## 三、数字对不上（写 Ours 前最要紧）
+
+- 你的 `results/jia_seed20/score.json`：`mean=0.4875731…, n=20`
+- Yi 的 `results/yi_seed20/score.json`：`mean=0.4891984…, n=20`
+- 表里 Ours 是 61.5（旧）/ 63.0（Yi 新版）。如果 Score 按百分比算，20 seeds 大约是 48.8，接近 Baseline 的 49.2，**不是 63.0**；63.0 我在任何结果文件里都找不到来源。
+- 另外 `results/` 没进 git（untracked），Yi 的结果也只在他机器上。写进论文的数要能对应到一个提交 + provenance。
+
+## 四、建议先做什么（按顺序）
+
+1. **先停手 `results.tex`**，和 Yi 对分工：他已经做完，你把自己的 claim 关掉或改成「复核」。
+2. `git fetch`（别 pull），把你的 `68803fc` rebase 到 `98da3fe`；先 stash 你的 `sim.py` 改动，再 3-way 落回。
+3. **和 Yi 定死 seed 方案**（`*7` 还是 `+1`，或者都不加）——两人各改一版，混了数字就不可比。
+4. 把 `src/ablation.py` 的 `evaluate(5)` 改成 `evaluate(5, 20, 0.99)`（或团队定的参数）。
+5. 统一 10/20 seeds：`method.tex` 和 `results.tex` 一起改。
+6. 用最终代码重跑一次，包一层 `collab run` 留 provenance，拿 `score.json` 的实际值写表，别沿用 61.5/63.0。
+
+需要的话，我可以先帮你在副本里把 rebase + 3-way 合并走一遍给你看，不会动你现在的文件。

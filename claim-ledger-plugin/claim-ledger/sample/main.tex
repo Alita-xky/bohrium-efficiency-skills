@@ -1,0 +1,39 @@
+\documentclass{article}
+\usepackage{booktabs}
+\title{Does Retrieval Help Small Open Models Answer Science Questions?}
+\author{Anonymous}
+\begin{document}
+\maketitle
+
+\section{Introduction}
+Retrieval-augmented generation combines a parametric generator with a non-parametric memory accessed by a retriever \citep{lewis2020rag}.
+Dense passage retrieval introduced a sparse retriever based on BM25 term weighting \citep{karpukhin2020dpr}.
+Chain-of-thought prompting improves reasoning in sufficiently large language models \citep{wei2022cot}.
+Retrieval from a very large text database lets smaller models match much larger ones \citep{borgeaud2021retro}.
+Retrieval has already been shown to turn small models into reliable science tutors \citep{zhang2025sciretrieve}.
+
+\section{Setup}
+We evaluate Llama-2-7B and Llama-2-13B \citep{touvron2023llama2} on 500 science questions in three settings: closed book, retrieval (RAG), and retrieval with chain-of-thought (RAG+CoT).
+Two annotators independently labelled all 500 answers as correct or incorrect, with Cohen's kappa of 0.81.
+
+\section{Results}
+\begin{table}[h]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Model & Closed & RAG & RAG+CoT \\
+\midrule
+Llama-2-7B & 41.2 & 53.8$^{*}$ & 56.7$^{*}$ \\
+Llama-2-13B & 46.8 & 58.3$^{*}$ & 49.7$^{*}$ \\
+\bottomrule
+\end{tabular}
+\caption{Accuracy (\%) on 500 questions. $^{*}$: better than closed book, $p<0.05$.}
+\end{table}
+
+Retrieval raises the accuracy of Llama-2-7B from 41.2\% to 53.8\% ($p=0.0004$).
+For Llama-2-13B, adding chain-of-thought to retrieval is significantly better than the closed-book model ($p=0.21$).
+Chain-of-thought adds 2.3 points on top of retrieval for the 7B model.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

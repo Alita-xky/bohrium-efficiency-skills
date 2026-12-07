@@ -1,0 +1,185 @@
+{
+ "repo": "A-mac",
+ "time": "2026-12-01T06:59:42.847Z",
+ "members": [
+  {
+   "who": "成员A@机器1",
+   "member": "成员A",
+   "host": "机器1",
+   "virtual": false,
+   "time": "2026-12-01T06:59:41.491Z",
+   "branch": "s3-corridor",
+   "head": "3c5c451",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-12-01T06:59:40.554Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "模拟队友B@机器2",
+   "member": "模拟队友B",
+   "host": "机器2",
+   "virtual": false,
+   "time": "2026-12-01T06:59:41.142Z",
+   "branch": "s3-corridor",
+   "head": "2d29159",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": null,
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 2,
+   "claims": []
+  },
+  {
+   "who": "模拟队友C@机器3",
+   "member": "模拟队友C",
+   "host": "机器3",
+   "virtual": false,
+   "time": "2026-12-01T06:59:41.369Z",
+   "branch": "s3-corridor",
+   "head": "3c5c451",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": null,
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": [
+    "补跑 S3+ 的 GPT 条件"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "result_drift:1",
+   "type": "result_drift",
+   "severity": "high",
+   "who": [
+    "模拟队友B@机器2",
+    "成员A@机器1",
+    "模拟队友C@机器3"
+   ],
+   "title": "模拟队友B@机器2 手里的结果/论文文件和 s3-corridor 上（成员A（演示））的版本不一致：paper/tables/results_zh.tex（1 个数值不同）；paper/tables/results_en.tex（1 个数值不同）",
+   "evidence": {
+    "drift": [
+     {
+      "file": "paper/tables/results_zh.tex",
+      "changed": 1,
+      "value": 1,
+      "precision": 0,
+      "format": 0,
+      "added": 0,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 9,
+        "yours": "97.5",
+        "theirs": "97.4",
+        "kind": "value"
+       }
+      ]
+     },
+     {
+      "file": "paper/tables/results_en.tex",
+      "changed": 1,
+      "value": 1,
+      "precision": 0,
+      "format": 0,
+      "added": 0,
+      "removed": 0,
+      "examples": [
+       {
+        "line": 9,
+        "yours": "97.5",
+        "theirs": "97.4",
+        "kind": "value"
+       }
+      ]
+     }
+    ],
+    "by": [
+     "成员A（演示）"
+    ]
+   },
+   "action": "合并 s3-corridor 的更新后再引用这些数"
+  },
+  {
+   "id": "data_drift:4",
+   "type": "data_drift",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "模拟队友C@机器3"
+   ],
+   "title": "成员A@机器1 和 模拟队友C@机器3 的 data/ 不一样：1 个文件内容不同",
+   "evidence": {
+    "root": "data",
+    "differ": [
+     "s3_layouts.json（30 vs 65 字节）"
+    ],
+    "onlyA": [],
+    "onlyB": [],
+    "hostA": "机器1",
+    "hostB": "机器3"
+   },
+   "action": "确认以哪台机器的 data/ 为准，同步后再比较两边的结果；数据版本写进实验记录"
+  },
+  {
+   "id": "behind:2",
+   "type": "behind",
+   "severity": "medium",
+   "who": [
+    "模拟队友B@机器2",
+    "成员A@机器1",
+    "模拟队友C@机器3"
+   ],
+   "title": "模拟队友B@机器2 没有 s3-corridor 上（成员A（演示））的 2 次提交",
+   "evidence": {
+    "commits": [
+     {
+      "sha": "3c5c451",
+      "author": "成员A（演示）",
+      "subject": "quick check passes the new budget; zh table in sync with en",
+      "files": []
+     },
+     {
+      "sha": "a4c6735",
+      "author": "成员A（演示）",
+      "subject": "Merge branch 's3-corridor' of ~/Desktop/bohrium_challenges/eff4/realuse/team_mindgrid/sim_demo/remote into s3-corridor",
+      "files": [
+       "paper/tables/results_zh.tex",
+       "scripts/s2_quick_check.py",
+       "paper/tables/results_en.tex",
+       "scripts/s2_quick_check.py"
+      ]
+     }
+    ],
+    "overlapsYourEdits": []
+   },
+   "action": "合并 s3-corridor 的这些提交"
+  },
+  {
+   "id": "language_drift:3",
+   "type": "language_drift",
+   "severity": "medium",
+   "who": [
+    "成员B"
+   ],
+   "title": "paper/main_en.tex 与 paper/main_zh.tex 两个语言版本的数字对不上：只在 main_en.tex 里 95",
+   "evidence": {
+    "places": [
+     "paper/main_en.tex：95 — …show all 120 answers per game with pair-bootstrap 95\\% intervals; triangles show each vers…"
+    ],
+    "version": "3c5c451"
+   },
+   "action": "对照两版补齐或改正；以后改一版时同步另一版"
+  }
+ ]
+}

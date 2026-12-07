@@ -1,0 +1,1 @@
+帮我检查这篇论文投稿前还有什么问题：<claim-ledger>/sample （里面已有 claim-ledger.json；实验结果在 results，准备提交的文件在 package）。用中文告诉我需要我处理的地方和报告位置。

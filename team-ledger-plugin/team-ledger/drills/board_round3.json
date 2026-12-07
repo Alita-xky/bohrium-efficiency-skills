@@ -1,0 +1,197 @@
+{
+ "repo": "A-mac",
+ "time": "2026-12-01T06:59:45.329Z",
+ "members": [
+  {
+   "who": "成员A@机器1",
+   "member": "成员A",
+   "host": "机器1",
+   "virtual": false,
+   "time": "2026-12-01T06:59:43.735Z",
+   "branch": "s3-corridor",
+   "head": "427afae",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-12-01T06:59:43.219Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": []
+  },
+  {
+   "who": "模拟队友B@机器2",
+   "member": "模拟队友B",
+   "host": "机器2",
+   "virtual": false,
+   "time": "2026-12-01T06:59:43.460Z",
+   "branch": "s3-corridor",
+   "head": "427afae",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-12-01T06:59:43.378Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 2,
+   "claims": [
+    "整理 S2 附录表格"
+   ]
+  },
+  {
+   "who": "模拟队友C@机器3",
+   "member": "模拟队友C",
+   "host": "机器3",
+   "virtual": false,
+   "time": "2026-12-01T06:59:43.615Z",
+   "branch": "s3-gpt",
+   "head": "488abba",
+   "ahead": 0,
+   "behind": 0,
+   "lastFetch": "2026-12-01T06:59:43.540Z",
+   "dirty": 0,
+   "unpushed": 0,
+   "untracked": 0,
+   "runs": 0,
+   "claims": [
+    "补跑 S3+ 的 GPT 条件"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "merge_break:4",
+   "type": "merge_break",
+   "severity": "high",
+   "who": [
+    "成员A@机器1",
+    "模拟队友C@机器3",
+    "模拟队友B@机器2"
+   ],
+   "title": "s3-corridor 与 s3-gpt git 能直接合并，但合并后有 2 处接不上：tab:robust、source_snapshot",
+   "evidence": {
+    "places": [
+     "paper/main_en.tex 引用 \\ref{tab:robust}，但模拟队友C 的版本里已经没有这个标签，合并后论文里会显示 ??（可能改名为 tab:robustness）",
+     "scripts/s2_quick_check.py 从 comparison_protocol 导入 source_snapshot()，但模拟队友C 的版本里 scripts/comparison_protocol.py 已经没有 source_snapshot（可能改名为 code_snapshot）"
+    ],
+    "checked": "在预演合并出的版本上检查导入、\\ref、\\cite、\\input/\\includegraphics；只看已提交的内容"
+   },
+   "action": "成员A 改用新名字，或 模拟队友C 保留旧名作为别名；谁先合并，谁在合并后跑一次导入检查、编译一次论文"
+  },
+  {
+   "id": "behind:1",
+   "type": "behind",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "模拟队友C@机器3",
+    "模拟队友B@机器2"
+   ],
+   "title": "成员A@机器1、模拟队友B@机器2 没有 s3-gpt 上（模拟队友C）的 1 次提交",
+   "evidence": {
+    "commits": [
+     {
+      "sha": "488abba",
+      "author": "模拟队友C",
+      "subject": "rename source_snapshot -> code_snapshot (it records data too); clearer label tab:robustness",
+      "files": [
+       "paper/main_en.tex",
+       "paper/main_zh.tex",
+       "scripts/comparison_protocol.py",
+       "scripts/s2_second_order_diagnostic.py",
+       "scripts/s2_second_order_study.py"
+      ]
+     }
+    ],
+    "overlapsYourEdits": []
+   },
+   "action": "合并 s3-gpt 的这些提交"
+  },
+  {
+   "id": "behind:2",
+   "type": "behind",
+   "severity": "medium",
+   "who": [
+    "模拟队友C@机器3",
+    "成员A@机器1",
+    "模拟队友B@机器2"
+   ],
+   "title": "模拟队友C@机器3 没有 s3-corridor 上（成员A（演示））的 1 次提交",
+   "evidence": {
+    "commits": [
+     {
+      "sha": "427afae",
+      "author": "成员A（演示）",
+      "subject": "quick check records the code version; discussion cites the robustness table",
+      "files": [
+       "paper/main_en.tex",
+       "scripts/s2_quick_check.py"
+      ]
+     }
+    ],
+    "overlapsYourEdits": []
+   },
+   "action": "合并 s3-corridor 的这些提交"
+  },
+  {
+   "id": "parallel:3",
+   "type": "parallel",
+   "severity": "medium",
+   "who": [
+    "成员A@机器1",
+    "模拟队友C@机器3"
+   ],
+   "title": "成员A 和 模拟队友C都在改 paper/main_en.tex（不同位置）",
+   "evidence": {
+    "file": "paper/main_en.tex",
+    "units_a": [
+     "Discussion"
+    ],
+    "units_b": [
+     "Appendix C: All results"
+    ],
+    "where_a": [
+     "已提交、对方没有"
+    ],
+    "where_b": [
+     "已提交、对方没有"
+    ]
+   },
+   "action": "合并时注意这个文件；尽量先合并其中一人的改动"
+  },
+  {
+   "id": "stale_claim:5",
+   "type": "stale_claim",
+   "severity": "medium",
+   "who": [
+    "模拟队友B@机器2"
+   ],
+   "title": "模拟队友B 认领「整理 S2 附录表格」已经 10 天，还看不到相关改动",
+   "evidence": {
+    "claim": "4cceb4",
+    "since": "2026-11-21",
+    "files": [
+     "paper/tables/robust_*.tex"
+    ]
+   },
+   "action": "模拟队友B 还在做就说一声进度；不做了就 collab claim --done 4cceb4，让别人接手"
+  },
+  {
+   "id": "language_drift:6",
+   "type": "language_drift",
+   "severity": "medium",
+   "who": [
+    "成员A（演示）",
+    "成员B"
+   ],
+   "title": "paper/main_en.tex 与 paper/main_zh.tex 两个语言版本的数字对不上：只在 main_en.tex 里 95",
+   "evidence": {
+    "places": [
+     "paper/main_en.tex：95 — …show all 120 answers per game with pair-bootstrap 95\\% intervals; triangles show each vers…"
+    ],
+    "version": "427afae"
+   },
+   "action": "对照两版补齐或改正；以后改一版时同步另一版"
+  }
+ ]
+}

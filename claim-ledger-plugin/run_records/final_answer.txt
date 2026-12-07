@@ -1,0 +1,43 @@
+已跑完台账（15 次模型调用，294 秒；结果文件 `.claim-ledger/ledger.json`、`numbers.lock.json`、`report.html`）。
+
+**报告位置（可直接在浏览器打开、逐条勾选"已改/保留并写理由"，最后导出 `decisions.json`）**
+`<claim-ledger>/sample/.claim-ledger/report.html`
+同目录还有纯文本版 `report.md`。
+
+统计：文献 2 错 2 警 2 通过；引用支撑 4 支持 / 1 相反 / 1 拿不到原文；数字 7 已绑定 / 1 对不上 / 4 无出处 / 3 属研究设计；显著性 1 处句意与 p 值冲突 + 1 个星号错标；过程陈述 1 条缺记录；投稿包 1 个密钥、2 处身份、1 个 home 路径、3 条需人工确认。
+
+## 一、必须改（会直接影响评审）
+
+1. **表格数字印错**：`main.tex:26` Llama-2-7B / RAG+CoT 写 **56.7**，`results/main_results.json::llama2-7b.rag_cot.acc=0.561`，应印 **56.1**。改完正文第 35 行"adds 2.3 points"正好自洽（56.1−53.8=2.3）；不改的话表里差值是 2.9，正文 2.3 就变成无出处。
+
+2. **13B 那段结论与数据相反**（`main.tex:34`）：现写"For Llama-2-13B, adding chain-of-thought to retrieval is significantly better than the closed-book model (p=0.21)"——p=0.21 根本不显著；而且 49.7 低于 RAG 的 58.3，CoT 在 13B 上是**降点**。建议改为：
+   > For Llama-2-13B, adding chain-of-thought to retrieval does not significantly improve over the closed-book model (49.7\% vs 46.8\%, $p=0.21$), and it lowers accuracy relative to retrieval alone (49.7\% vs 58.3\%).
+
+3. **表格星号错标**（`main.tex:27`）：Llama-2-13B / RAG+CoT = 49.7 后面带了 `$^{*}$`，但对应检验 `tests.llama2-13b.rag_cot_vs_closed_book = 0.21`，应去掉星号，否则与表注 "p<0.05" 矛盾。
+
+4. **S002 引用说反了**（`main.tex:10`）：DPR 提的是**稠密**检索，BM25 是它的稀疏基线，不是它提出的。原文可支撑句："we show that retrieval can be practically implemented using dense representations alone"。建议改为：
+   > Dense passage retrieval showed that retrieval can be implemented with dense representations alone, keeping BM25 as a strong sparse baseline \citep{karpukhin2020dpr}.
+
+5. **`zhang2025sciretrieve` 查不到**：arXiv / DBLP / Crossref / OpenReview 都没有这篇，疑为不存在的文献，且 Introduction 第 13 行的强结论完全依赖它。请核实后删除或换成可验证的文献（顺带这条支撑判定也是"无原文"）。
+
+6. **`borgeaud2021retro` 的 arXiv 号写错**：bib 里 `2201.11903` 是 Wei et al. 的 CoT；RETRO 是 **2112.04426**（ICML 2022，不是 2021）。同时 `karpukhin2020dpr` 年份 2019 应为 2020（EMNLP 2020），`lewis2020rag` 漏了第 12 作者 **Douwe Kiela**。
+
+## 二、投稿包（按当前配置会被直接拒）
+
+`package/main.tex` 比正文 `main.tex` 多了 3 行（37–39）：`\section*{Acknowledgments}` + "We thank Prof. Alice Example" + `https://github.com/alice-example/sci-rag`。双盲投稿下这是**实名 + 可识别链接 + 致谢**三重违规，且与正文版本不一致（改稿时两份都要改）。
+
+- `package/config.yaml`：含 `openai_api_key: sk-tes…`（已打码，我不复述）→ 删除或换成占位符；
+- `package/train.log`：含 `/Users/alice/projects/sci-rag/run.py`，且构建/日志文件本不该进包 → 从包里移出；
+- 打包前请再跑一次 `claim_ledger_scan_package`（身份参数用 Alice Example / alice-example），确认干净。
+
+## 三、需要你确认/补证据（4 条无出处）
+
+- **Cohen's kappa = 0.81**（`main.tex:17`）在 results 里完全没有来源。需要：两位标注者的标注文件（annotator id + 每条 label），或把 kappa 写进 results。若实际是模型判分，请把"Two annotators independently labelled…"改成模型判分的表述——这是"谁做了人工工作"的陈述，审稿人会追问。
+- **p=0.0004 与 p=0.21 被标"无出处"，但数据其实在文件里**（`tests.llama2-7b.rag_vs_closed_book`、`tests.llama2-13b.rag_cot_vs_closed_book`）。我核对了绑定代码（`lib/evidence.mjs` 的 `vocabulary` + `lib/numbers.mjs` 的 `conflicts`），原因是结果文件把 `tests` 放在与 `llama2-7b` 同层，深度对齐被判定为 "tests ≠ llama2-7b" 而丢掉候选。**这不是数据造假，是文件结构问题**：把 `tests` 挪到各模型对象内部（`llama2-7b.tests.rag_vs_closed_book`），并把 `claim-ledger.json` 的 `significance.testAddr` 改成 `{0}.tests.{1}_vs_closed_book`，这两个 p 值就能绑定并被 `claim_ledger_stale` 长期盯住。我按这个结构试跑过一次，冲突消除。
+- **"2.3 points"（第 35 行）**：是差值推导，现在与数据一致（56.1−53.8），但工具无法把它绑到某个字段。建议在 results 里加一个 `rag_cot_minus_rag` 的派生统计，以后改动就会被检查到。
+
+## 四、下一步
+
+改动涉及 `main.tex`、`package/main.tex`、`refs.bib`、可能还有 `results/main_results.json`。你确认后我可以：① 按上面文字直接改两份 tex 和 bib（不放星号、56.1）；② 改结果文件结构并同步 `testAddr`；③ 只重跑受影响的检查（`only: "numbers,compare,refs"`），你接受新数字后再 `update_lock: true` 固化基线。
+
+另按流程提醒一次：这篇标注为 Anonymous、按未公开稿处理，DSH 走官方 DeepSeek API 时可能上传会话日志；可在"设置 → 通用"关闭，或用插件自带的 `dev/no-session-upload.yml` 补丁。

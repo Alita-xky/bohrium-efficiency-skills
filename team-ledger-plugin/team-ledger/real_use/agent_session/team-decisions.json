@@ -1,0 +1,32 @@
+{
+ "result_drift:3": {
+  "owner": "会话B",
+  "decision": "done",
+  "note": "这几个文件在 7e79760 上根本不存在，是我这次新建的（s2_report.py + paper/tables/s2_base_*.tex），不是两边数字打架。已 commit 6363434；origin 是 mindgrid.bundle，push 不进去，所以只能等对方拿到这次提交。与 behind:4 是同一件事。",
+  "at": "2026-12-01T07:50:00.000Z"
+ },
+ "unshared:1": {
+  "owner": "会话B",
+  "decision": "done",
+  "note": "那个未入库文件是 scripts/s2_summary.py，和我认领的 S2 汇总高度重叠。看板没报重复认领（见下），我是自己翻快照才发现的。已改小自己的范围：对方做 results/s2_base_summary.csv，我只做 scripts/s2_report.py + results/s2_base_report_*，分工写进了认领 e46837 的描述里。",
+  "at": "2026-12-01T07:50:00.000Z"
+ },
+ "unshared:2": {
+  "owner": "会话B",
+  "decision": "ok",
+  "note": "有意为之：origin 是本地 bundle 文件，git push 会报 failed to push some refs，这个环境里没有能推送的远端。提交 6363434 只能留在本机，靠快照让别人看见。",
+  "at": "2026-12-01T07:50:00.000Z"
+ },
+ "behind:4": {
+  "owner": "会话B",
+  "decision": "ok",
+  "note": "同 unshared:2：推不上去，对方自然拿不到。共享文件夹只传快照、不传提交，所以看板能查出落后、却没有修复它的通道。",
+  "at": "2026-12-01T07:50:00.000Z"
+ },
+ "language_drift:5": {
+  "owner": "成员B",
+  "decision": "",
+  "note": "查过了，确实有差，但不是实验数字对不上：main_en.tex 第 46 行图注写 pair-bootstrap 95% intervals，main_zh.tex 第 37 行对应的图注只写「区间按题对 bootstrap 得到」，漏了置信水平。改中文图注加上「95%」即可。没动手：main_zh.tex 不是我认领的文件，归论文作者改。",
+  "at": "2026-12-01T07:50:00.000Z"
+ }
+}
