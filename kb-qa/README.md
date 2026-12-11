@@ -1,0 +1,61 @@
+# 带版本和段落引用的科研知识库问答（research-kb-qa）
+
+版本 1.0.0（2026-12-11）· Python 3.8+，只用标准库（有 `pdftotext` 时用它读 PDF，否则读 PDF 内容流）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+
+在一组项目资料里找到一段“看起来相关”的话还不够：它可能出自已被替代的旧版本，可能只是副本，也可能根本不支持当前答案。这个 Skill 让 Agent 的每个关键论断都落到**可回链的段落坐标**上，并由脚本逐条核对：
+
+- **坐标**：`文件 · 文档编号 版本序号/版本总数（当前/旧版/作废/损坏）· 页码 · 段落（长段落再分句段 ¶3.2）· 行号`；表格到行；每段一个稳定的段落 id（如 `F011:p1:¶1.1`），全部段落写在 `passages.jsonl`，任何人都能按 id 回到原文。
+- **版本感知检索**：BM25（英文词干 + 中文二字片段），当前版本权重 1.0、旧版 0.8、作废 0.6、损坏 0.5；完全相同的副本合并为同一组段落（`= F017`），不会把同一句话当成两条证据。
+- **缺证与冲突**：每个问题给出覆盖度（按稀有程度加权，资料里根本没有的词权重最高）、哪些词找不到、版本之间或文件之间数字不一致的段落对、以及问题点名却读不了的文件（无权限、损坏、无文字层）。
+- **答案核对**：Agent 写好的每个论断的引用逐条检查——段落 id 是否存在、引文是否逐字出现在该段、论断与段落是否有共同词、是否引用了已被替代的旧版本；不通过的写入 `problems`，状态保持 `partial`。
+
+## 目录
+
+| 路径 | 内容 |
+|---|---|
+| `SKILL.md` | Agent 读的说明：6 步流程、答案格式、等级 |
+| `scripts/kbqa.py` | 段落索引、检索、缺证/冲突判断、答案核对、result.json |
+| `scripts/rfl.py` | 资料盘点、哈希、元数据与出处、重复与版本链（与“科研资料入库”Skill 同一份代码）；需要落库/归档时也可直接用 |
+| `scripts/test_kbqa.py` | 10 项测试 |
+| `dev/make_dev_case.py` | 开发用问答案例（人为构造：稿件 4 个版本含损坏版、完全相同的副本、报告、原始数据及修正版、压缩包内的补充表、无权限文件、别名表、版本说明、元数据表、6 个问题：有据、需看当前版本、中文、表格、资料没有、文件读不了） |
+| `references/method.md` | 分块、检索、版本区分、缺证判据、等级定义与边界 |
+| `references/measured_gain.md` | 与不加载 Skill 的基础 Agent 的对照 |
+| `examples/minimal/` | 最小调用示例（输入生成方式 + 示意输出，标明为示例） |
+
+## 调用
+
+```sh
+K="python3 scripts/kbqa.py --case /input/case.json --work /app/work --out /app/output"
+$K start                                   # 盘点 + 版本链 + 重复 + 段落索引；列出不能检索的文件及原因
+$K ask --all                               # 案例里的问题：证据段落（坐标）、覆盖度、缺词、冲突、建议等级
+$K ask "另一种问法"                          # 覆盖度低时换说法再问（最多再两轮）
+#   写 /app/work/answers.json：每个论断 cites 段落 id，quote 逐字引文
+$K answer --answers /app/work/answers.json # 核对引用，写 answers.md / evidence.csv
+$K result --final
+```
+
+答案格式、等级定义见 `SKILL.md`。案例还要求整理/落库/归档时，用同目录的 `rfl.py ingest / verify / archive`（同一个 `--work`），`result` 会带上资料库部分。
+
+## 输出
+
+`result.json`：`case_id`、`status`、案例的 `output_contract` 字段（按字段名和说明逐词匹配；`a_and_b`、`A与B` 这类复合名放入两部分；映射写在 `contract_map`），然后 `summary`、`answers`（论断 + 引用 + 逐字引文核对 + 版本提醒）、`evidence`、`gaps`（没有完全支持的问题与缺什么）、`retrieval`、`uncertainty`、`conflicts`、`catalog`（每个文件的 sha256、类型、大小、权限、属主）、`index`（每个文件的段落数、不能检索的原因）、`metadata`、`versions`、`duplicates`、`provenance`、`permissions`、`failures`、`recovery`、`status_notes`、`change_records`。另有 `answers.md`、`evidence.csv`、`passages.jsonl`。
+
+## 异常处理
+
+| 情况 | 处理 |
+|---|---|
+| 无读取权限 / 读失败 | 不读、不检索，`index` 写明原因；问题点名到它时建议等级 `blocked` |
+| 损坏文件（PDF 无 `%%EOF`、PNG 无 `IEND`、ZIP 打不开） | 标为损坏，不检索，版本链中角色为 `damaged`，不会成为当前版本 |
+| 扫描件无文字层 | 标为“无文字层，需 OCR”，不检索 |
+| 目录为空 / 没有可检索文件 | 所有问题建议 `insufficient`，`status_notes` 说明 |
+| 版本冲突 | 同一文档不同版本数字不同 → `conflicts` 标出，答案以当前版本为准并说明改了什么 |
+| 不同文件互相矛盾 | 建议 `conflicting`，两方都引用 |
+| 引用错误 | 段落 id 不存在、引文找不到、引用旧版未声明 → `problems`，状态保持 `partial` |
+
+## 适用范围与限制
+
+适用：一个项目文件夹（几十到几千个文件；PDF、DOCX、PPTX、XLSX、CSV/TSV、TXT/Markdown/LaTeX/JSON/HTML、压缩包）上的事实型问答与证据回链。限制：检索是词项匹配，不理解同义改写（覆盖度低时由 Agent 换说法再问）；扫描件需要 OCR；表格只取第一张工作表、前 2000 行；不判断论断在科学上是否正确，只判断资料里有没有、在哪里、哪个版本。
+
+## 维护
+
+作者 邢轲越。修改后运行 `python3 -m unittest scripts/test_kbqa.py`。

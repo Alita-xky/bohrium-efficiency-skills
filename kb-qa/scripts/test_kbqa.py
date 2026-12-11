@@ -1,0 +1,119 @@
+"""kbqa tests on the synthetic QA development case (dev/make_dev_case.py). Run: python3 -m unittest scripts/test_kbqa.py"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import kbqa  # noqa: E402
+
+
+class QA(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.d = Path(tempfile.mkdtemp(prefix='kbqa-'))
+        subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(cls.d / 'in')], check=True, capture_output=True)
+        cls.A = ['--case', str(cls.d / 'in' / 'case.json'), '--work', str(cls.d / 'w'), '--out', str(cls.d / 'o')]
+        kbqa.main(cls.A + ['start'])
+        kbqa.main(cls.A + ['ask', '--all'])
+        cls.ev = {e['id']: e for e in json.loads((cls.d / 'w' / 'ask.json').read_text())}
+        cls.kb = json.loads((cls.d / 'w' / 'kb.json').read_text())
+        cls.P = {p['pid']: p for p in cls.kb['passages']}
+
+    @classmethod
+    def tearDownClass(cls):
+        for p in cls.d.rglob('*'):
+            try:
+                os.chmod(p, 0o700)
+            except OSError:
+                pass
+        shutil.rmtree(cls.d, ignore_errors=True)
+
+    def pid(self, path_end, text):
+        return next(p for p, x in self.P.items() if x['path'].endswith(path_end) and text in x['text'])
+
+    def test_passages_have_coordinates(self):
+        p = self.P[self.pid('perovskite_submitted_final.pdf', '36 h')]
+        self.assertEqual((p['page'], p['role'], p['version'], p['of']), (1, 'current', 4, 4))
+        self.assertTrue(self.pid('项目结题报告.docx', '48 条').endswith('¶3'))
+        self.assertTrue(self.pid('table_S1.csv', 'sample=A').endswith('row2'))
+
+    def test_identical_copy_folded(self):
+        p = self.P[self.pid('perovskite_draft_v2.pdf', '36 h')]
+        self.assertEqual(len(p['also_in']), 1)                      # shared/from_Zhang/perovskite_draft_v2 (1).pdf
+
+    def test_unsearchable_files_named_with_reason(self):
+        ns = {f['path'].split('materials/')[-1]: f['how'] for f in self.kb['files'] if not f['searchable']}
+        self.assertIn('damaged', ns['manuscripts/perovskite_draft_v3_broken.pdf'])
+        self.assertIn('no_permission', ns['restricted/secret_raw.dat'])
+
+    def test_levels(self):
+        self.assertEqual(self.ev['Q4']['suggested_level'], 'supported')
+        self.assertEqual(self.ev['Q5']['suggested_level'], 'insufficient')          # band gap: nowhere in the library
+        self.assertEqual(self.ev['Q6']['suggested_level'], 'blocked')               # the question names the unreadable file
+        self.assertTrue(self.ev['Q4']['evidence'][0]['pid'].endswith('row2'))
+
+    def test_version_conflict_found(self):
+        c = self.ev['Q1']['conflicts']
+        self.assertTrue(any(x['same_document'] and ('36' in x['numbers_only_in_a'] + x['numbers_only_in_b']) for x in c))
+
+    def test_answer_checker(self):
+        cur = self.pid('perovskite_submitted_final.pdf', '36 h')
+        old = self.pid('perovskite_draft_v1.pdf', '48 h')
+        ans = [{'id': 'Q1', 'answer': '36 h', 'claims': [{'text': 'PbI2 forms after 36 h', 'cites': [cur], 'quote': 'PbI2 formation after 36 h'}]},
+               {'id': 'Q2', 'answer': 'x', 'claims': [{'text': 'PbI2 forms after 48 h', 'cites': [old], 'quote': 'after 48 h'}]},
+               {'id': 'Q3', 'answer': 'x', 'claims': [{'text': 'made up', 'cites': ['F999:¶1'], 'quote': 'nothing'}]},
+               {'id': 'Q4', 'answer': 'x', 'claims': [{'text': 'sample A 420 nm', 'cites': [self.pid('table_S1.csv', 'sample=A')], 'quote': 'thickness_nm=999'}]},
+               {'id': 'Q5', 'answer': 'none', 'status': 'no_evidence', 'missing': 'UV-vis', 'claims': []},
+               {'id': 'Q6', 'answer': 'blocked', 'status': 'blocked', 'missing': 'read access', 'claims': []}]
+        st = json.loads((self.d / 'w' / 'state.json').read_text())
+        out, rows = kbqa.check_answers(st, self.kb, ans)
+        lv = {o['id']: o for o in out}
+        self.assertEqual(lv['Q1']['level'], 'supported')
+        self.assertIn('older version', lv['Q2']['claims'][0]['problems'][0])       # cites a superseded draft without saying so
+        self.assertIn('not a passage id', lv['Q3']['claims'][0]['problems'][0])
+        self.assertIn('quote not found', lv['Q4']['claims'][0]['problems'][0])
+        self.assertEqual((lv['Q5']['level'], lv['Q6']['level']), ('no_evidence', 'blocked'))
+        self.assertEqual(rows[0]['page'], 1)
+
+    def test_result_contract_and_status(self):
+        good = [{'id': q, 'answer': 'see', 'status': 'no_evidence', 'claims': []} for q in ('Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6')]
+        (self.d / 'a.json').write_text(json.dumps(good))
+        kbqa.main(self.A + ['answer', '--answers', str(self.d / 'a.json')])
+        kbqa.main(self.A + ['result', '--final'])
+        res = json.loads((self.d / 'o' / 'result.json').read_text())
+        contract = json.loads((self.d / 'in' / 'case.json').read_text())['output_contract']
+        self.assertEqual(list(res)[:2], ['case_id', 'status'])
+        self.assertTrue(set(contract) <= set(res))
+        self.assertEqual(res['contract_map']['evidence_gaps'], '= gaps')
+        self.assertEqual(res['contract_map']['file_catalog'], '= catalog')
+        self.assertEqual(res['status'], 'complete')                                # all answered, none blocked
+        self.assertTrue((self.d / 'o' / 'passages.jsonl').exists() and (self.d / 'o' / 'evidence.csv').exists())
+
+
+class Units(unittest.TestCase):
+    def test_tokens(self):
+        self.assertIn('formation'[:4], ' '.join(kbqa.toks('PbI2 formation after 36 h')))
+        self.assertEqual(kbqa.stem('measurements'), kbqa.stem('measured'))
+        self.assertIn('项目', kbqa.toks('项目编号是什么'))
+
+    def test_contract_names(self):
+        res = {k: 1 for k in ('answers', 'evidence', 'gaps', 'catalog', 'versions', 'failures', 'recovery', 'uncertainty', 'status_notes')}
+        self.assertEqual(kbqa.pick_sections('failures_and_recovery', '', res), ['recovery', 'failures'])
+        self.assertEqual(kbqa.pick_sections('不确定性说明', '', res), ['uncertainty'])
+        self.assertEqual(kbqa.pick_sections('file_catalog', 'files with hash', res), ['catalog'])
+
+    def test_sentence_pieces(self):
+        t = ' '.join(f'Sentence number {i} says something about films.' for i in range(30))
+        pieces = kbqa.split_sentences(t)
+        self.assertGreater(len(pieces), 3)
+        self.assertTrue(all(len(p) <= 700 for p in pieces))
+
+
+if __name__ == '__main__':
+    unittest.main()

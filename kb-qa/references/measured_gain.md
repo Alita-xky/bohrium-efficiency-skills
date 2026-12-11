@@ -1,0 +1,35 @@
+# Side-by-side runs (development case, not the platform cases)
+
+Case: `dev/make_dev_case.py` (synthetic: 19 files — a manuscript in four versions incl. a damaged v3 and an
+identical copy of v2, a report and its byte-identical backup, raw XRD data and a corrected version, a
+supplementary table inside a zip, a file without read permission, alias table, version notes, metadata table;
+6 questions: needs the current version (versions disagree: 48 h vs 36 h), metadata table, Chinese report,
+table inside a zip, nothing in the library (band gap), the needed file is unreadable).
+Agent: Claude Haiku, headless Claude Code, the platform's runtime-contract prompt (64 requests / 900 s),
+one run per arm. The platform runs DeepSeek Harness; no DeepSeek run was possible locally, so this is a
+stand-in comparison.
+
+| | without Skill | with Skill 1.0 |
+|---|---|---|
+| wall time | 78 s | 61 s |
+| turns | 10 | 15 |
+| cost | $0.021 | $0.021 |
+| answers (6) | all sensible; Q1 current value 36 h with the 48 h history | all sensible; same Q1 answer; Q3 flagged as conflicting (report says 48 spectra, library holds 2 XRD files) |
+| citation form | free text per claim ("page 1, body line 4"; line counted by the agent) | passage id per claim (`F011:p1:¶1.1`) resolving to file · document vX/Y (role) · page · paragraph · lines, plus sha256 |
+| citations checked by a program | no | yes: id exists, quote found verbatim, shared words, superseded-version warning |
+| re-check material | result.json only | result.json + answers.md + evidence.csv (one row per citation) + passages.jsonl (every passage with coordinates) |
+| no-evidence / blocked | stated in text | levels `no_evidence` / `blocked` with `missing`, and the unreadable file named |
+| status | partial | partial (Q6 blocked by the unreadable file) |
+
+Reading: a strong general agent answers this small case well but leaves citations that a reader must
+re-locate by hand (line numbers it counted itself, no quote check). With the Skill every claim carries a
+stable passage id whose text is in `passages.jsonl`, quotes are verified, citations of superseded versions
+are caught, and gaps carry a level and what is missing. Speed and cost are similar on this small case; the
+benefit is verifiability. The weaker platform model is expected to profit more from the fixed procedure
+(retrieval, coverage, conflict and blocked-file hints are computed, not reasoned).
+
+Tests: `python3 -m unittest scripts/test_kbqa.py` — 10 tests (coordinates of PDF/DOCX/CSV passages,
+identical copy folded, unsearchable files named with the reason, suggested levels incl. insufficient and
+blocked, version conflict found, answer checker catches unknown ids / missing quotes / superseded versions,
+contract-first result with `complete` only when all questions are answered and none is blocked, tokenizer,
+contract-name mapping, sentence pieces).

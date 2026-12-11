@@ -1,0 +1,694 @@
+#!/usr/bin/env python3
+"""kbqa.py — question answering over a research file library with version-aware, paragraph-level citations.
+
+Built on rfl.py (same folder): inventory, sha256, permissions, metadata with sources, duplicates by content and
+version chains. kbqa adds: every readable file cut into passages with coordinates (file, version, page, paragraph,
+lines); BM25 retrieval that prefers current versions and folds identical copies; per-question evidence with
+coverage of the question's terms, conflicts between versions/files and missing terms; a checker that verifies
+each cited passage and quote of the agent's answer; a contract-complete result.json.
+
+记什么: work/kb.json (passages + index), work/ask.json (evidence per question), out/result.json, out/answers.md,
+        out/evidence.csv (one row per citation), out/passages.jsonl (every passage with coordinates, for re-checking)
+怎么用:  K="python3 kbqa.py --case /input/case.json --work /app/work --out /app/output"
+         $K start ; $K ask --all ; (write answers.json) ; $K answer --answers answers.json ; $K result --final
+"""
+import argparse
+import csv
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import zlib
+from collections import Counter, defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rfl  # noqa: E402
+
+VERSION = '1.0.0'
+STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
+           'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
+           'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
+ZH_STOP = re.compile(r'哪个|哪些|哪份|哪一|什么|怎么|如何|是否|多少|找出|列出|检索|根据|请|的|是|了|和|与|及|在|中|里|对|吗|呢|这|那|文件|资料|版本|最新|当前|问题')
+
+
+# ============================================================================ text of a file, with coordinates
+def pdf_pages(p):
+    """list of page texts; pdftotext when present, else a plain content-stream reader (Tj/TJ strings, FlateDecode)"""
+    exe = shutil.which('pdftotext')
+    if exe:
+        try:
+            r = subprocess.run([exe, str(p), '-'], capture_output=True, timeout=120)
+            t = r.stdout.decode('utf-8', 'replace')
+            if t.strip():
+                pages = t.split('\f')
+                if pages and not pages[-1].strip():
+                    pages = pages[:-1]
+                return pages, 'pdftotext (page = form feed)'
+        except Exception:
+            pass
+    raw = Path(p).read_bytes()
+    pages = []
+    for m in re.finditer(rb'<<(.*?)>>\s*stream\r?\n(.*?)\r?\nendstream', raw, re.S):
+        hdr, data = m.group(1), m.group(2)
+        if b'FlateDecode' in hdr:
+            try:
+                data = zlib.decompress(data)
+            except Exception:
+                continue
+        if b'Tj' not in data and b'TJ' not in data:
+            continue
+        lines, cur = [], []
+        for tok in re.finditer(rb'\((?:\\.|[^\\)])*\)\s*Tj|\[(.*?)\]\s*TJ|T\*|Td|TD|\'|"', data, re.S):
+            s = tok.group(0)
+            if s.endswith(b'Tj'):
+                cur.append(rfl.pdf_string(s[:s.rfind(b')') + 1].decode('latin-1')))
+            elif s.endswith(b'TJ'):
+                cur.append(''.join(rfl.pdf_string(x.decode('latin-1')) for x in re.findall(rb'\((?:\\.|[^\\)])*\)', tok.group(1) or b'')))
+            else:
+                if cur:
+                    lines.append(''.join(cur))
+                    cur = []
+        if cur:
+            lines.append(''.join(cur))
+        if lines:
+            pages.append('\n\n'.join(lines))
+    return pages, ('content streams (no pdftotext; one text stream = one page, order as stored)' if pages else 'no text found')
+
+
+def paragraphs(text):
+    """(paragraph number, first line, last line, text) — blank lines separate paragraphs; long ones are windowed"""
+    out, buf, start, n = [], [], None, 0
+    lines = text.splitlines()
+    for i, l in enumerate(lines + [''], 1):
+        if l.strip():
+            if start is None:
+                start = i
+            buf.append(l.strip())
+        elif buf:
+            n += 1
+            out.append((n, start, i - 1, ' '.join(buf)))
+            buf, start = [], None
+    if len(out) == 1 and len(lines) > 12:          # no blank lines at all: groups of 6 lines
+        out, n = [], 0
+        for i in range(0, len(lines), 6):
+            seg = [l.strip() for l in lines[i:i + 6] if l.strip()]
+            if seg:
+                n += 1
+                out.append((n, i + 1, min(i + 6, len(lines)), ' '.join(seg)))
+    res = []
+    for pn, a, b, t in out:
+        pieces = split_sentences(t)
+        if len(pieces) == 1:
+            res.append((str(pn), a, b, t))
+        else:
+            for k, s in enumerate(pieces, 1):
+                res.append((f'{pn}.{k}', a, b, s))
+    return res
+
+
+def split_sentences(t, size=320):
+    """a paragraph longer than ~size characters is cut at sentence ends into pieces of about that size (¶3.2 = paragraph 3, piece 2)"""
+    if len(t) <= size:
+        return [t]
+    sents = re.split(r'(?<=[.!?。！？；;])\s+|(?<=[。！？；])', t)
+    out, cur = [], ''
+    for s in sents:
+        if not s:
+            continue
+        if cur and len(cur) + len(s) > size:
+            out.append(cur.strip())
+            cur = ''
+        cur += (' ' if cur else '') + s
+        while len(cur) > 2 * size:
+            out.append(cur[:size].strip())
+            cur = cur[size:]
+    if cur.strip():
+        out.append(cur.strip())
+    return out or [t]
+
+
+def passages_of(it):
+    """every passage of one file with its coordinates; [] plus a reason when the file has no searchable text"""
+    p, kind, fid = Path(it['_abs']), it.get('type'), it['id']
+    out = []
+    if it['status'] != 'ok':
+        return [], f'not read: {it["status"]}'
+    try:
+        if kind == 'pdf':
+            pages, how = pdf_pages(p)
+            for pg, t in enumerate(pages, 1):
+                for pn, a, b, txt in paragraphs(t):
+                    out.append({'pid': f'{fid}:p{pg}:¶{pn}', 'page': pg, 'para': pn, 'lines': f'{a}-{b}', 'text': txt})
+            return out, how if out else 'PDF without a text layer (scanned image?) — needs OCR; not searchable'
+        if kind == 'docx':
+            import zipfile
+            with zipfile.ZipFile(p) as z:
+                x = z.read('word/document.xml').decode('utf-8', 'ignore')
+            n = 0
+            for para in re.findall(r'<w:p[ >].*?</w:p>', x, re.S):
+                t = ''.join(re.findall(r'<w:t[^>]*>(.*?)</w:t>', para, re.S)).strip()
+                if t:
+                    n += 1
+                    out.append({'pid': f'{fid}:¶{n}', 'para': str(n), 'text': t})
+            return out, 'word/document.xml paragraphs'
+        if kind == 'pptx':
+            import zipfile
+            with zipfile.ZipFile(p) as z:
+                slides = sorted((n for n in z.namelist() if re.match(r'ppt/slides/slide\d+\.xml$', n)), key=lambda s: int(re.findall(r'\d+', s)[-1]))
+                for s in slides:
+                    t = ' '.join(re.findall(r'<a:t>(.*?)</a:t>', z.read(s).decode('utf-8', 'ignore')))
+                    if t.strip():
+                        k = int(re.findall(r'\d+', s)[-1])
+                        out.append({'pid': f'{fid}:slide{k}', 'page': k, 'text': t.strip()})
+            return out, 'slides'
+        if kind == 'xlsx':
+            rows = rfl.xlsx_rows(p)
+            hdr = rows[0] if rows else []
+            for i, r in enumerate(rows[1:2001], 2):
+                t = '; '.join(f'{hdr[j] if j < len(hdr) else j}={v}' for j, v in enumerate(r) if str(v).strip())
+                if t:
+                    out.append({'pid': f'{fid}:row{i}', 'row': i, 'text': t})
+            return out, 'first sheet, one passage per row (header joined)'
+        if kind in ('csv', 'tsv'):
+            t, _ = rfl.read_text(p)
+            rows = list(csv.reader(t.splitlines(), delimiter='\t' if kind == 'tsv' else ','))
+            hdr = rows[0] if rows else []
+            for i, r in enumerate(rows[1:2001], 2):
+                txt = '; '.join(f'{hdr[j] if j < len(hdr) else j}={v}' for j, v in enumerate(r) if str(v).strip())
+                if txt:
+                    out.append({'pid': f'{fid}:row{i}', 'row': i, 'text': txt})
+            return out, 'one passage per row (header joined)' + ('; first 2000 rows' if len(rows) > 2001 else '')
+        if kind in ('text', 'markdown', 'latex', 'code', 'json', 'jsonl', 'xml/html', 'bibtex', 'ris'):
+            t, _ = rfl.read_text(p)
+            if kind == 'xml/html':
+                t = re.sub(r'<[^>]+>', ' ', t)
+            sect = None
+            for pn, a, b, txt in paragraphs(t):
+                h = re.match(r'^(#{1,6})\s+(.*)', txt) if kind == 'markdown' else None
+                if h:
+                    sect = h.group(2)[:80]
+                out.append({'pid': f'{fid}:L{a}-{b}', 'para': pn, 'lines': f'{a}-{b}', 'text': txt, **({'section': sect} if sect else {})})
+            return out, 'paragraphs separated by blank lines'
+    except Exception as e:
+        return [], f'text extraction failed: {type(e).__name__}: {str(e)[:120]}'
+    return [], f'type {kind}: no text to search (binary)'
+
+
+# ============================================================================ retrieval
+SUFFIX = ('ational', 'ations', 'ation', 'ments', 'ment', 'ings', 'ing', 'ions', 'ion', 'ness', 'ers', 'er', 'ies', 'ed', 'es', 'ly', 's')
+
+
+def stem(w):
+    if len(w) <= 4 or re.search(r'\d', w):
+        return w
+    for suf in SUFFIX:
+        if w.endswith(suf) and len(w) - len(suf) >= 3:
+            w = w[:-len(suf)] + ('y' if suf == 'ies' else '')
+            break
+    return w[:-1] if len(w) > 4 and w.endswith('e') else w
+
+
+def toks(s):
+    s = rfl.unicodedata.normalize('NFKC', s or '').lower().replace('_', ' ')
+    out = []
+    for w in re.findall(r'[a-z][a-z0-9.+-]*[a-z0-9]|[a-z]|\d+(?:\.\d+)?', s):
+        w = w.strip('.-_+')
+        if not w or w in STOP:
+            continue
+        out.append(stem(w))
+    for run in re.findall(r'[一-鿿]+', s):
+        run = ZH_STOP.sub(' ', run)
+        for part in run.split():
+            out += [part[i:i + 2] for i in range(len(part) - 1)] or [part]
+    return out
+
+
+def numbers(s):
+    return set(re.findall(r'(?<![\w.])\d+(?:\.\d+)?(?![\w.])', s or ''))
+
+
+def build_kb(st):
+    items = [i for i in st['items']]
+    role = {}
+    rep_of = {}
+    for d in st['docs']:
+        nv = len(d['versions'])
+        for v in d['versions']:
+            for f in v['files']:
+                role[f] = {'doc_id': d['doc_id'], 'version': v['order'], 'of': nv, 'role': v['role'], 'sha256': v['sha256'],
+                           'current_file': d['current']}
+                rep_of[f] = v['representative']
+    passages, files = [], []
+    for it in items:
+        ps, how = passages_of(it) if it['status'] == 'ok' and it['id'] == rep_of.get(it['id'], it['id']) else ([], f'not read: {it["status"]} ({"; ".join(it["problems"])})')
+        if not ps and any(re.search(r'truncated|damaged|cannot be opened', x) for x in it.get('problems', [])):
+            how = 'damaged file: text cannot be read (' + '; '.join(it['problems']) + ')'
+        if it['status'] == 'ok' and it['id'] != rep_of.get(it['id'], it['id']):
+            how = f'identical to {rep_of[it["id"]]} (same sha256): its passages are those of that file'
+        r = role.get(it['id'], {})
+        for p in ps:
+            p.update(file=it['id'], path=it['path'], **{k: r.get(k) for k in ('doc_id', 'version', 'of', 'role', 'sha256')})
+            p['also_in'] = [f for f, rp in rep_of.items() if rp == it['id'] and f != it['id']]
+            p['tokens'] = toks(p['text'] + ' ' + it['name'])
+        passages += ps
+        files.append({'id': it['id'], 'path': it['path'], 'type': it.get('type'), 'status': it['status'], 'passages': len(ps), 'how': how,
+                      'searchable': bool(ps) or it['id'] != rep_of.get(it['id'], it['id']), **r})
+    df = Counter()
+    for p in passages:
+        df.update(set(p['tokens']))
+    return {'passages': passages, 'files': files, 'df': dict(df), 'N': len(passages),
+            'avgdl': (sum(len(p['tokens']) for p in passages) / len(passages)) if passages else 1.0}
+
+
+ROLE_W = {'current': 1.0, 'older version': 0.8, 'deprecated': 0.6, 'damaged': 0.5, None: 0.9}
+
+
+def search(kb, q, k=8):
+    qt = [t for t in toks(q)]
+    N, avg, df = kb['N'] or 1, kb['avgdl'] or 1.0, kb['df']
+    hits = []
+    for p in kb['passages']:
+        tf = Counter(p['tokens'])
+        dl = len(p['tokens']) or 1
+        s = 0.0
+        for t in set(qt):
+            if t in tf:
+                idf = math.log(1 + (N - df.get(t, 0) + 0.5) / (df.get(t, 0) + 0.5))
+                s += idf * tf[t] * 2.2 / (tf[t] + 1.2 * (0.25 + 0.75 * dl / avg))
+        if s > 0:
+            hits.append((s * ROLE_W.get(p.get('role'), 0.9), s, p))
+    hits.sort(key=lambda h: -h[0])
+    return qt, hits[:k]
+
+
+def coord(p):
+    parts = [p['path']]
+    if p.get('doc_id'):
+        parts.append(f'{p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]})')
+    if p.get('page'):
+        parts.append(f'p.{p["page"]}')
+    if p.get('para'):
+        parts.append(f'¶{p["para"]}')
+    if p.get('row'):
+        parts.append(f'row {p["row"]}')
+    if p.get('lines'):
+        parts.append(f'lines {p["lines"]}')
+    return ' · '.join(parts)
+
+
+def analyse_question(st, kb, qid, q):
+    qt, hits = search(kb, q)
+    content = [t for t in dict.fromkeys(qt) if not t.isdigit()]
+    top = [h[2] for h in hits[:3]]
+    found = {t for t in content if any(t in p['tokens'] for p in top)}
+    missing = [t for t in content if t not in found]
+    N = kb['N'] or 1
+    idf = lambda t: math.log(1 + (N - kb['df'].get(t, 0) + 0.5) / (kb['df'].get(t, 0) + 0.5))   # rare words decide; a word absent from the library weighs most
+    coverage = round(sum(idf(t) for t in found) / sum(idf(t) for t in content), 2) if content else 0.0
+    # conflicts: the same passage in different versions/files with different numbers
+    conflicts = []
+    rel = [h for h in hits if hits and h[0] >= 0.5 * hits[0][0]]
+    for i, (_, _, a) in enumerate(rel):
+        for _, _, b in rel[i + 1:]:
+            if a['file'] == b['file']:
+                continue
+            ov = rfl.jacc(set(a['tokens']), set(b['tokens']))
+            na, nb = numbers(a['text']), numbers(b['text'])
+            if ov >= 0.35 and na and nb and na != nb:
+                conflicts.append({'a': a['pid'], 'b': b['pid'], 'same_document': a.get('doc_id') == b.get('doc_id'),
+                                  'a_role': a.get('role'), 'b_role': b.get('role'), 'numbers_only_in_a': sorted(na - nb)[:6], 'numbers_only_in_b': sorted(nb - na)[:6],
+                                  'note': 'versions of one document disagree: use the current one and say what changed' if a.get('doc_id') == b.get('doc_id')
+                                  else 'two different files disagree: report both'})
+    blocked = [f['path'] for f in kb['files'] if f['status'] != 'ok' or (not f['searchable'])]
+    # a question names an unreadable file when it uses a word that only that file's path contains (nothing searchable has it)
+    named = [f['path'] for f in kb['files'] if not f['searchable'] and (set(toks(f['path'].replace('/', ' '))) & set(content)) - set(kb['df'])]
+    if named and coverage < 0.67:
+        level = 'blocked'
+    elif not hits or coverage < 0.4:
+        level = 'insufficient'
+    elif conflicts and any(not c['same_document'] for c in conflicts):
+        level = 'conflicting'
+    elif coverage < 0.7:
+        level = 'partial'
+    else:
+        level = 'supported'
+    return {'id': qid, 'question': q, 'terms': qt, 'coverage': coverage, 'missing_terms': missing, 'suggested_level': level,
+            'blocked_files': blocked, 'blocked_files_named_by_question': named, 'conflicts': conflicts[:6],
+            'evidence': [{'pid': p['pid'], 'score': round(s, 2), 'coordinate': coord(p), 'role': p.get('role'), 'also_in': p.get('also_in') or [],
+                          'text': p['text'][:400], 'matched': [t for t in dict.fromkeys(qt) if t in p['tokens']]} for s0, s, p in hits]}
+
+
+# ============================================================================ checking an answer
+def norm(s):
+    return re.sub(r'\s+', ' ', rfl.unicodedata.normalize('NFKC', s or '').lower()).strip()
+
+
+def check_answers(st, kb, answers):
+    P = {p['pid']: p for p in kb['passages']}
+    byfile = defaultdict(list)
+    for p in kb['passages']:
+        byfile[p['file']].append(p)
+    out, rows = [], []
+    for a in answers:
+        claims = a.get('claims') or []
+        qstat = a.get('status') or 'answered'
+        checked = []
+        for ci, c in enumerate(claims, 1):
+            cites = c.get('cites') or c.get('citations') or []
+            res = {'claim': c.get('text') or c.get('claim'), 'cites': [], 'problems': []}
+            if not cites:
+                res['problems'].append('no citation')
+            for pid in cites:
+                pid = str(pid)
+                p = P.get(pid)
+                if not p:
+                    near = [x for x in P if x.startswith(pid.split(':')[0] + ':')][:3]
+                    res['problems'].append(f'{pid} is not a passage id' + (f' (passages of that file: {near} …)' if near else ''))
+                    continue
+                cite = {'pid': pid, 'coordinate': coord(p), 'sha256': p.get('sha256'), 'role': p.get('role')}
+                q = c.get('quote')
+                if q:
+                    cite['quote_found'] = norm(q) in norm(p['text'])
+                    if not cite['quote_found']:
+                        res['problems'].append(f'quote not found verbatim in {pid}')
+                    cite['quote'] = q
+                ov = len(set(toks(res['claim'] or '')) & set(p['tokens'])) / max(1, len(set(toks(res['claim'] or ''))))
+                cite['term_overlap'] = round(ov, 2)
+                if ov < 0.2 and not q:
+                    res['problems'].append(f'{pid} shares few words with the claim ({ov:.2f}): check it really supports it')
+                if p.get('role') in ('older version', 'deprecated', 'damaged'):
+                    cur = next((f for f in kb['files'] if f['id'] == (next((d['current'] for d in st['docs'] if d['doc_id'] == p.get('doc_id')), None))), None)
+                    cite['version_warning'] = f'cites {p["role"]} v{p["version"]}/{p["of"]} of {p.get("doc_id")}; current version is {cur["path"] if cur else "?"}'
+                    if not c.get('about_old_version'):
+                        res['problems'].append(cite['version_warning'] + ' (set "about_old_version": true if the claim is about that version)')
+                res['cites'].append(cite)
+                rows.append({'question': a.get('id'), 'claim': ci, 'pid': pid, 'file': p['path'], 'doc_id': p.get('doc_id'), 'version': p.get('version'),
+                             'role': p.get('role'), 'page': p.get('page'), 'para': p.get('para'), 'row': p.get('row'), 'lines': p.get('lines'),
+                             'sha256': p.get('sha256'), 'quote_found': cite.get('quote_found'), 'text': p['text'][:300]})
+            checked.append(res)
+        ok = all(not r['problems'] for r in checked) and bool(checked)
+        level = (qstat if qstat in ('no_evidence', 'insufficient', 'conflicting', 'blocked') else
+                 'supported' if ok else 'supported_with_problems' if checked else 'unanswered')
+        out.append({'id': a.get('id'), 'question': a.get('question'), 'answer': a.get('answer'), 'level': level, 'claims': checked,
+                    'missing': a.get('missing'), 'caveats': a.get('caveats'),
+                    'problems': sum(len(r['problems']) for r in checked)})
+    return out, rows
+
+
+# ============================================================================ commands
+def kb_path(a):
+    return Path(a.work) / 'kb.json'
+
+
+def cmd_start(a):
+    os.environ['RFL_QA'] = '1'
+    rfl.start(a)                          # inventory, fields, versions, duplicates, notes, questions (rfl digest printed)
+    st = rfl.load(a)
+    kb = build_kb(st)
+    kb_path(a).write_text(json.dumps(kb, ensure_ascii=False), encoding='utf-8')
+    out = Path(a.out)
+    with open(out / 'passages.jsonl', 'w', encoding='utf-8') as fh:
+        for p in kb['passages']:
+            fh.write(json.dumps({k: v for k, v in p.items() if k != 'tokens'}, ensure_ascii=False) + '\n')
+    st['changes'].append({'at': rfl.NOW(), 'what': f'kbqa start: {kb["N"]} passages from {sum(1 for f in kb["files"] if f["passages"])} files'})
+    rfl.save(a, st)
+    write_result(a, st, kb)
+    ns = [f for f in kb['files'] if not f['searchable']]
+    print(f'段落索引：{kb["N"]} 段，来自 {sum(1 for f in kb["files"] if f["passages"])} 个文件；不能检索的 {len(ns)} 个：' + '；'.join(f'{f["path"]}（{f["how"]}）' for f in ns[:10]))
+    print('下一步：ask --all（或 ask "问题"），然后写 /app/work/answers.json，再 answer')
+
+
+def cmd_ask(a):
+    st = rfl.load(a)
+    kb = json.loads(kb_path(a).read_text(encoding='utf-8'))
+    qs = [{'id': f'Q{i}', 'question': q} for i, q in enumerate(a.questions or [], 1)]
+    if a.all or not qs:
+        qs = [{'id': q['id'], 'question': q['question']} for q in st.get('questions') or []] + qs
+    res = [analyse_question(st, kb, q['id'], q['question']) for q in qs]
+    old = {r['id']: r for r in st.get('qa_evidence', [])}
+    old.update({r['id']: r for r in res})
+    st['qa_evidence'] = list(old.values())
+    rfl.save(a, st)
+    (Path(a.work) / 'ask.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
+    for r in res:
+        print(f'\n[{r["id"]}] {r["question"]}')
+        print(f'  覆盖 {r["coverage"]}（缺：{r["missing_terms"][:8]}）；建议等级 {r["suggested_level"]}' + (f'；不能检索的文件 {len(r["blocked_files"])}' if r['blocked_files'] else '')
+              + (f'；问题点名的文件读不了：{r["blocked_files_named_by_question"]}' if r['blocked_files_named_by_question'] else ''))
+        for e in r['evidence'][:a.top]:
+            print(f'  {e["score"]:>6} {e["pid"]} — {e["coordinate"]}' + (f' (= {", ".join(e["also_in"])})' if e['also_in'] else ''))
+            print(f'         {e["text"][:a.chars]}')
+        for c in r['conflicts']:
+            print(f'  冲突：{c["a"]} ({c["a_role"]}) vs {c["b"]} ({c["b_role"]})：数字 {c["numbers_only_in_a"]} vs {c["numbers_only_in_b"]} — {c["note"]}')
+    write_result(a, st, kb)
+    print('\n写 /app/work/answers.json（格式见 SKILL.md），引用写段落 id（如 F005:p1:¶3），能抄原文就填 quote；然后 answer')
+
+
+def cmd_answer(a):
+    st = rfl.load(a)
+    kb = json.loads(kb_path(a).read_text(encoding='utf-8'))
+    answers = json.loads(Path(a.answers).read_text(encoding='utf-8'))
+    if isinstance(answers, dict):
+        answers = answers.get('answers') or [answers]
+    checked, rows = check_answers(st, kb, answers)
+    st['qa_answers'], st['qa_rows'] = checked, rows
+    st['answers'] = [{'id': c['id'], 'answer': c['answer'] or c['level']} for c in checked]   # rfl's completeness check
+    st['changes'].append({'at': rfl.NOW(), 'what': f'answer: {len(checked)} answers, {sum(c["problems"] for c in checked)} citation problems'})
+    rfl.save(a, st)
+    out = Path(a.out)
+    with open(out / 'evidence.csv', 'w', newline='', encoding='utf-8') as fh:
+        cols = ['question', 'claim', 'pid', 'file', 'doc_id', 'version', 'role', 'page', 'para', 'row', 'lines', 'sha256', 'quote_found', 'text']
+        w = csv.DictWriter(fh, fieldnames=cols)
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: '' if r.get(k) is None else r.get(k) for k in cols})
+    write_answers_md(out, checked)
+    write_result(a, st, kb)
+    for c in checked:
+        print(f'[{c["id"]}] {c["level"]}；论断 {len(c["claims"])}，问题 {c["problems"]}')
+        for r in c['claims']:
+            for p in r['problems']:
+                print(f'   - {(r["claim"] or "")[:60]}：{p}')
+    print('有问题就改 answers.json 再 answer；没问题就 result --final')
+
+
+def write_answers_md(out, checked):
+    md = ['# 问答（每个论断后是引用的段落坐标）', '']
+    for c in checked:
+        md += [f'## {c["id"]} {c.get("question") or ""}', '', f'**等级：{c["level"]}**', '', c.get('answer') or '', '']
+        for i, r in enumerate(c['claims'], 1):
+            md.append(f'{i}. {r["claim"]}')
+            for ct in r['cites']:
+                md.append(f'   - [{ct["pid"]}] {ct["coordinate"]}' + (f'；原文：“{ct["quote"]}”' + ('' if ct.get('quote_found') else '（未在原文找到）') if ct.get('quote') else '')
+                          + (f'；⚠ {ct["version_warning"]}' if ct.get('version_warning') else ''))
+        if c.get('missing'):
+            md.append(f'- 缺什么：{c["missing"]}')
+        if c.get('caveats'):
+            md.append(f'- 注意：{c["caveats"]}')
+        md.append('')
+    (out / 'answers.md').write_text('\n'.join(md), encoding='utf-8')
+
+
+QA_ALIAS = [('gap', 'gaps'), ('缺', 'gaps'), ('missing', 'gaps'), ('insufficient', 'gaps'), ('enough', 'gaps'), ('no_evidence', 'gaps'), ('unanswer', 'gaps'),
+            ('answer', 'answers'), ('回答', 'answers'), ('问答', 'answers'), ('qa', 'answers'), ('question', 'answers'), ('问题', 'answers'),
+            ('citation', 'evidence'), ('cite', 'evidence'), ('引用', 'evidence'), ('evidence', 'evidence'), ('证据', 'evidence'), ('reference', 'evidence'),
+            ('quote', 'evidence'), ('原文', 'evidence'), ('passage', 'evidence'), ('段落', 'evidence'), ('locat', 'evidence'), ('定位', 'evidence'), ('回链', 'evidence'), ('coordinate', 'evidence'),
+            ('retriev', 'retrieval'), ('search', 'retrieval'), ('检索', 'retrieval'), ('query', 'retrieval'), ('recall', 'retrieval'), ('召回', 'retrieval'),
+            ('confidence', 'uncertainty'), ('置信', 'uncertainty'), ('uncertain', 'uncertainty'), ('不确定', 'uncertainty'), ('limit', 'uncertainty'),
+            ('chunk', 'index'), ('index', 'index'), ('索引', 'index'), ('分块', 'index'),
+            ('catalog', 'catalog'), ('inventory', 'catalog'), ('清单', 'catalog'), ('盘点', 'catalog'), ('files', 'catalog'), ('文件', 'catalog'),
+            ('metadata', 'metadata'), ('元数据', 'metadata'), ('version', 'versions'), ('版本', 'versions'), ('duplicat', 'duplicates'), ('重复', 'duplicates'), ('去重', 'duplicates'),
+            ('permission', 'permissions'), ('权限', 'permissions'), ('access', 'permissions'), ('hash', 'checksums'), ('哈希', 'checksums'), ('checksum', 'checksums'), ('校验', 'checksums'),
+            ('fail', 'failures'), ('error', 'failures'), ('失败', 'failures'), ('skip', 'failures'), ('跳过', 'failures'), ('conflict', 'conflicts'), ('冲突', 'conflicts'), ('矛盾', 'conflicts'),
+            ('recover', 'recovery'), ('恢复', 'recovery'), ('repair', 'recovery'), ('log', 'operations'), ('日志', 'operations'), ('operation', 'operations'), ('操作', 'operations'),
+            ('provenance', 'provenance'), ('source', 'provenance'), ('来源', 'provenance'), ('director', 'directory'), ('目录', 'directory'), ('structure', 'directory'),
+            ('manifest', 'manifest'), ('ingest', 'manifest'), ('入库', 'manifest'), ('archive', 'archive'), ('归档', 'archive'),
+            ('status', 'status'), ('状态', 'status'), ('note', 'status_notes'), ('说明', 'status_notes'), ('change', 'change_records'), ('变更', 'change_records'), ('summary', 'summary'), ('摘要', 'summary')]
+
+
+def words(s):
+    s = re.sub(r'([a-z])([A-Z])', r'\1 \2', str(s))
+    return [w for w in re.split(r'[^0-9A-Za-z\u4e00-\u9fff]+', s.lower()) if w]
+
+
+def hits_in(text, ws, alias):
+    if re.search(r'[\u4e00-\u9fff]', alias):
+        return alias in text
+    return any(w.startswith(alias) for w in ws)
+
+
+def pick_sections(key, desc, res):
+    """which result section(s) a contract field means: aliases matched on whole words (prefix) of the name (x2) and of
+    its description (x1); ties go to the later word of the name (its head noun); two sections only when the name joins
+    two things (a_and_b, A与B, a&b)"""
+    kw, dtxt = words(key), json.dumps(desc, ensure_ascii=False).lower()
+    dw = words(dtxt)
+    score, pos = Counter(), {}
+    for alias, sec in QA_ALIAS:
+        if sec not in res:
+            continue
+        if hits_in(key.lower(), kw, alias):
+            score[sec] += 2
+            idx = max([i for i, w in enumerate(kw) if w.startswith(alias)] or [len(kw)])
+            pos[sec] = max(pos.get(sec, -1), idx)
+        if hits_in(dtxt, dw, alias):
+            score[sec] += 1
+    if not score:
+        return []
+    generic = {'status_notes', 'summary'}
+    ranked = sorted(score, key=lambda s: (-score[s], s in generic, -pos.get(s, -1)))
+    joined = re.search(r'(^|_|\s|-)(and|with)(_|\s|-|$)|(?<=[a-z])(And|With)(?=[A-Z])|与|和|及|&|\+', key)
+    if joined:
+        named = [s for s in ranked if s in pos]
+        return named[:2] if len(named) >= 2 else ranked[:1]
+    return ranked[:1]
+
+
+def write_result(a, st, kb, final=False):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    lay0 = rfl.build_result(a, st, final=final)            # library sections (inventory, versions, duplicates, …) from rfl
+    base = json.loads((out / 'result.json').read_text(encoding='utf-8'))
+
+    def resolve(k):
+        """a section of rfl's result under its own name, following 见/同 pointers and merged compound fields"""
+        v = base.get(k)
+        for _ in range(3):
+            if isinstance(v, str) and (v.startswith('见 ') or v.startswith('同 ')):
+                holder = v[2:].split('（')[0].split(',')[0].strip()
+                v = base.get(holder)
+                if isinstance(v, dict) and k in v:
+                    v = v[k]
+            else:
+                break
+        return v
+    inv = resolve('inventory') or []
+    sec = {k: resolve(k) for k in ('summary', 'metadata', 'versions', 'duplicates', 'checksums', 'operations', 'provenance', 'permissions', 'failures',
+                                   'recovery', 'directory', 'manifest', 'archive', 'rules_applied', 'change_records')}
+    if not (st.get('ingest') or {}).get('rows'):
+        for k in ('manifest', 'directory', 'checksums', 'operations', 'archive', 'rules_applied'):
+            sec.pop(k, None)                   # nothing was copied: no library sections, only the catalog
+    qa = st.get('qa_answers') or []
+    ev = st.get('qa_evidence') or []
+    ans = [{'id': c['id'], 'question': c.get('question') or next((e['question'] for e in ev if e['id'] == c['id']), None), 'answer': c.get('answer'), 'level': c['level'],
+            'claims': [{'claim': r['claim'], 'citations': [{k: v for k, v in ct.items() if k in ('pid', 'coordinate', 'quote', 'quote_found', 'version_warning', 'sha256')} for ct in r['cites']],
+                        **({'problems': r['problems']} if r['problems'] else {})} for r in c['claims']],
+            **({'missing': c['missing']} if c.get('missing') else {}), **({'caveats': c['caveats']} if c.get('caveats') else {})} for c in qa]
+    answered = {c['id'] for c in qa}
+    for e in ev:
+        if e['id'] not in answered:
+            ans.append({'id': e['id'], 'question': e['question'], 'answer': None, 'level': 'not answered yet', 'suggested_level': e['suggested_level']})
+    for q in st.get('questions') or []:
+        if q['id'] not in answered and q['id'] not in {e['id'] for e in ev}:
+            ans.append({'id': q['id'], 'question': q['question'], 'answer': None, 'level': 'not answered yet'})
+    evidence = {'citations': [{k: v for k, v in r.items() if v not in (None, '')} for r in (st.get('qa_rows') or [])], 'file': 'evidence.csv',
+                'passages_file': 'passages.jsonl (every passage with its id, file, version, page, paragraph, lines)',
+                'coordinate_format': 'file · document vN/M (role) · p.page · ¶paragraph · lines a-b (rows for tables)'}
+    retrieval = {'method': 'BM25 over passages (English words, Chinese character bigrams), current versions weighted 1.0, older 0.8, deprecated 0.6, damaged 0.5; identical copies folded into one passage set',
+                 'per_question': [{'id': e['id'], 'terms': e['terms'], 'coverage': e['coverage'], 'missing_terms': e['missing_terms'], 'suggested_level': e['suggested_level'],
+                                   'top': [{k: x[k] for k in ('pid', 'score', 'coordinate')} for x in e['evidence'][:5]]} for e in ev]}
+    conflicts = [{'question': e['id'], **c} for e in ev for c in e['conflicts']]
+    levels = Counter(x['level'] for x in ans)
+    unc = ['等级：supported = 每个论断都引到当前版本的段落且核对无误；supported_with_problems = 有引用问题（见 problems）；partial / insufficient / no_evidence = 资料不足，写明缺什么；conflicting = 来源互相矛盾；blocked = 相关文件不可读/无权限/无文字层',
+           '检索按词项匹配（BM25），不理解同义改写；问题的关键词在资料里一个都找不到时判为缺证据，而不是硬答']
+    nos = [f for f in kb['files'] if not f['searchable']]
+    if nos:
+        unc.append('以下文件不能检索，答案可能因此不完整：' + '；'.join(f'{f["path"]}（{f["how"] or f["status"]}）' for f in nos[:10]))
+    notes = resolve('status_notes')
+    notes = list(notes) if isinstance(notes, list) else []
+    notes = [n for n in notes if '检索问题' not in n and 'ingest' not in n]       # QA does not need the library to be copied
+    left = [x['id'] for x in ans if x['level'] == 'not answered yet']
+    if left:
+        notes.append(f'还没有回答的问题：{left}')
+    bad = [x['id'] for x in ans if x['level'] == 'supported_with_problems']
+    if bad:
+        notes.append(f'引用核对有问题的回答：{bad}（见 answers[].claims[].problems）')
+    blocked_q = [x['id'] for x in ans if x['level'] == 'blocked']
+    if blocked_q:
+        notes.append(f'因文件不可读/无权限而无法回答的问题：{blocked_q}：拿到读取权限或可读副本后可以补答')
+    complete = bool(final and not left and not bad and not blocked_q)
+    gaps = [{'id': x['id'], 'question': x.get('question'), 'level': x['level'], **({'missing': x['missing']} if x.get('missing') else {}),
+             **({'suggested_level': x['suggested_level']} if x.get('suggested_level') else {}),
+             'missing_terms': next((e['missing_terms'] for e in ev if e['id'] == x['id']), None),
+             'unreadable_files_named': next((e.get('blocked_files_named_by_question') for e in ev if e['id'] == x['id']), None)}
+            for x in ans if x['level'] not in ('supported',)]
+    res = {'case_id': st.get('case_id'), 'status': 'complete' if complete else 'partial',
+           'summary': {'questions': len(ans), 'levels': dict(levels), 'passages_indexed': kb['N'], 'files': len(kb['files']),
+                       'files_not_searchable': len(nos), 'documents': len(st['docs']), 'citations': len(st.get('qa_rows') or []), **(sec['summary'] or {})},
+           'answers': ans, 'evidence': evidence, 'gaps': gaps, 'retrieval': retrieval, 'uncertainty': unc, 'conflicts': conflicts,
+           'catalog': inv, 'index': {'passages': kb['N'], 'per_file': [{k: f.get(k) for k in ('id', 'path', 'type', 'status', 'passages', 'how', 'doc_id', 'version', 'role')} for f in kb['files']]},
+           **{k: v for k, v in sec.items() if k != 'summary'}, 'status_notes': notes, 'tool': f'kbqa {VERSION} + rfl {rfl.VERSION}', 'generated': rfl.NOW()}
+    contract = st.get('contract') or {}
+    fill = st.get('fill') or {}
+    filled, lay, moved = {}, {'case_id': res['case_id'], 'status': res['status']}, {}
+    for key in contract:
+        if key in lay:
+            filled[key] = 'same name'
+            continue
+        if key in fill:
+            lay[key], filled[key] = fill[key], 'written by the agent'
+            continue
+        if key in res:
+            lay[key], filled[key] = res[key], 'same name'
+            moved[key] = key
+            continue
+        secs = pick_sections(key, contract.get(key), res)
+        if not secs:
+            lay[key], filled[key] = {'status': 'not_produced', 'reason': '没有对应的产出；见 status_notes'}, 'not produced'
+        elif all(s in moved for s in secs):
+            lay[key], filled[key] = f'同 {", ".join(moved[s] for s in secs)}（同一份内容只写一次）', '= ' + ' + '.join(secs)
+        elif len(secs) == 1:
+            lay[key], filled[key] = res[secs[0]], f'= {secs[0]}'
+            moved[secs[0]] = key
+        else:
+            lay[key] = {s: (res[s] if s not in moved else f'见 {moved[s]}') for s in secs[:3]}
+            filled[key] = '= ' + ' + '.join(secs[:3])
+            for s in secs[:3]:
+                moved.setdefault(s, key)
+    lay['contract_map'] = filled
+    for k, v in res.items():
+        if k not in lay:
+            lay[k] = f'见 {moved[k]}（同一份内容只写一次）' if k in moved else v
+    (out / 'result.json').write_text(json.dumps(lay, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+    return lay
+
+
+def cmd_result(a):
+    st = rfl.load(a)
+    kb = json.loads(kb_path(a).read_text(encoding='utf-8'))
+    if a.fill:
+        st['fill'] = json.loads(Path(a.fill).read_text(encoding='utf-8'))
+    rfl.save(a, st)
+    lay = write_result(a, st, kb, a.final)
+    contract = st.get('contract') or {}
+    miss = [k for k in contract if k not in lay]
+    print(f'result.json：status={lay["status"]}；合同字段 {lay["contract_map"]}')
+    issues = (['合同字段缺失 ' + str(miss)] if miss else []) + list(lay.get('status_notes') or [])[:6]
+    print('自查：' + ('通过' if not issues and lay['status'] == 'complete' else '；'.join(issues or ['status partial（未加 --final 或仍有未完成项）'])))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog='kbqa.py', description='source-linked QA over a research file library')
+    ap.add_argument('--case', default=os.environ.get('RFL_CASE', '/input/case.json'))
+    ap.add_argument('--task', default=os.environ.get('RFL_TASK'))
+    ap.add_argument('--materials', default=os.environ.get('RFL_MATERIALS'))
+    ap.add_argument('--work', default=os.environ.get('RFL_WORK', '/app/work'))
+    ap.add_argument('--out', default=os.environ.get('RFL_OUT', '/app/output'))
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('start', help='inventory + versions + duplicates (rfl) and the passage index')
+    p = sub.add_parser('ask', help='evidence for each question: passages with coordinates, coverage, missing terms, conflicts')
+    p.add_argument('questions', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--top', type=int, default=5); p.add_argument('--chars', type=int, default=220)
+    p = sub.add_parser('answer', help='check the citations of answers.json and write answers.md / evidence.csv')
+    p.add_argument('--answers', required=True)
+    p = sub.add_parser('result', help='write result.json (case contract first)')
+    p.add_argument('--fill'); p.add_argument('--final', action='store_true')
+    a = ap.parse_args(argv)
+    {'start': cmd_start, 'ask': cmd_ask, 'answer': cmd_answer, 'result': cmd_result}[a.cmd](a)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,0 +1,9 @@
+[{"id": "Q1", "answer": "36 h according to the current version (perovskite_submitted_final.pdf); the first draft said 48 h.",
+  "claims": [{"text": "The current manuscript reports PbI2 formation after 36 h of damp heat.", "cites": ["F011:p1:¶1.1"], "quote": "PbI2 formation after 36 h"},
+             {"text": "The first draft gave 48 h before the time axis was corrected.", "cites": ["F008:p1:¶1"], "quote": "after 48 h", "about_old_version": true}]},
+ {"id": "Q3", "answer": "项目编号 PV-2023-07，共采集 XRD 谱 48 条。",
+  "claims": [{"text": "项目编号 PV-2023-07", "cites": ["F015:¶1"], "quote": "项目编号 PV-2023-07"}, {"text": "共采集 XRD 谱 48 条", "cites": ["F015:¶3"], "quote": "共采集 XRD 谱 48 条"}]},
+ {"id": "Q4", "answer": "Sample A is 420 nm thick.", "claims": [{"text": "Sample A thickness 420 nm", "cites": ["F018:row2"], "quote": "sample=A; thickness_nm=420"}]},
+ {"id": "Q5", "answer": "No evidence in the library: no file mentions an optical band gap.", "status": "no_evidence", "missing": "optical absorption / UV-vis or Tauc data", "claims": []},
+ {"id": "Q6", "answer": "Unknown: restricted/secret_raw.dat cannot be read (no permission).", "status": "blocked", "missing": "read permission for restricted/secret_raw.dat", "claims": []},
+ {"id": "Q2", "answer": "Rigaku SmartLab; use XRD_2023-05-12_fixed.csv.", "claims": [{"text": "The XRD data were measured on a Rigaku SmartLab", "cites": ["F003:row3"]}, {"text": "use the fixed file", "cites": ["F099:row1"]}]}]

@@ -1,0 +1,1957 @@
+#!/usr/bin/env python3
+"""rfl.py — research file library: inventory, metadata with provenance, duplicates and version chains by content,
+template-driven ingest with post-copy hash checks, operation log + recovery, search, archive, contract-complete result.
+
+记什么 (all under --work and --out):
+  work/state.json        inventory, extracted fields, groups, versions, notes, plan, ingest results (re-used by every command)
+  out/library/...        ingested copies (sources are never moved or modified)
+  out/manifest.csv|json  one row per source file: new path, sha256 before/after, fields + where each came from, version role
+  out/versions.json      version chains: members, order, who supersedes whom, evidence, differences
+  out/ops.jsonl          every operation (copy, skip, conflict, verify, archive) with time, hashes and outcome
+  out/recovery.sh        commands that undo the ingest / restore from the recorded copies
+  out/SHA256SUMS         checksums of everything delivered
+  out/result.json        the case contract first, then summary, then the rest
+怎么用:  R="python3 rfl.py --case /input/case.json --work /app/work --out /app/output"
+         $R start ; $R ingest ; $R ask "..." ; $R archive ; $R result --final
+Python 3.8+, standard library only (pdftotext is used when present, never required).
+"""
+import argparse
+import csv
+import datetime as dt
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+import unicodedata
+import zipfile
+from collections import Counter, defaultdict
+from pathlib import Path
+
+VERSION = '1.0.0'
+NOW = lambda: dt.datetime.now().astimezone().isoformat(timespec='seconds')
+SKIP_NAMES = {'.DS_Store', 'Thumbs.db', 'desktop.ini'}
+
+
+# ============================================================================ low level
+def sha256(p, chunk=1 << 20):
+    h = hashlib.sha256()
+    with open(p, 'rb') as fh:
+        while True:
+            b = fh.read(chunk)
+            if not b:
+                break
+            h.update(b)
+    return h.hexdigest()
+
+
+def read_text(p, limit=4_000_000):
+    raw = Path(p).read_bytes()[:limit]
+    for enc in ('utf-8-sig', 'utf-16', 'gb18030', 'latin-1'):
+        try:
+            t = raw.decode(enc)
+            if enc == 'utf-16' and not raw[:2] in (b'\xff\xfe', b'\xfe\xff'):
+                continue
+            return t, enc
+        except Exception:
+            continue
+    return raw.decode('utf-8', 'replace'), 'utf-8?'
+
+
+def norm_name(s):
+    return unicodedata.normalize('NFC', s)
+
+
+def sniff(p, head):
+    """file type from content, not from the extension"""
+    ext = p.suffix.lower()
+    if head.startswith(b'%PDF'):
+        return 'pdf'
+    if head.startswith(b'PK\x03\x04') or head.startswith(b'PK\x05\x06'):
+        try:
+            with zipfile.ZipFile(p) as z:
+                names = z.namelist()
+            if 'word/document.xml' in names:
+                return 'docx'
+            if 'xl/workbook.xml' in names:
+                return 'xlsx'
+            if 'ppt/presentation.xml' in names:
+                return 'pptx'
+            return 'zip'
+        except Exception:
+            return 'zip-damaged'
+    if head[:3] == b'\x1f\x8b\x08':
+        return 'gzip'
+    if len(head) > 262 and head[257:262] == b'ustar':
+        return 'tar'
+    if head.startswith(b'\x89PNG'):
+        return 'png'
+    if head[:3] == b'\xff\xd8\xff':
+        return 'jpeg'
+    if head[:4] in (b'II*\x00', b'MM\x00*'):
+        return 'tiff'
+    if head.startswith(b'GIF8'):
+        return 'gif'
+    if head.startswith(b'\xd0\xcf\x11\xe0'):
+        return 'ole (old office)'
+    if head.startswith(b'{\\rtf'):
+        return 'rtf'
+    if head.startswith(b'\x89HDF'):
+        return 'hdf5'
+    if head.startswith(b'CDF\x01') or head.startswith(b'CDF\x02'):
+        return 'netcdf'
+    if head.startswith(b'SQLite format 3'):
+        return 'sqlite'
+    if not head:
+        return 'empty'
+    if b'\x00' in head[:4096] and not head.startswith((b'\xff\xfe', b'\xfe\xff')):
+        return 'binary' + (f' ({ext[1:]})' if ext else '')
+    t = head[:4096].decode('utf-8', 'ignore').lstrip()
+    if ext in ('.json', '.jsonl') or t[:1] in '{[':
+        return 'json' if ext != '.jsonl' else 'jsonl'
+    if ext in ('.csv', '.tsv'):
+        return ext[1:]
+    if ext in ('.bib',) or re.match(r'@\w+\{', t):
+        return 'bibtex'
+    if ext in ('.ris',) or re.match(r'TY  - ', t):
+        return 'ris'
+    if ext in ('.md', '.markdown'):
+        return 'markdown'
+    if ext in ('.tex',):
+        return 'latex'
+    if ext in ('.xml', '.html', '.htm') or t.startswith('<'):
+        return 'xml/html'
+    if ext in ('.py', '.r', '.m', '.ipynb', '.sh', '.c', '.cpp', '.jl'):
+        return 'code'
+    return 'text'
+
+
+CATEGORY = [  # (category, words in name/path/title) — used only when the task gives no categories
+    ('manuscript', r'manuscript|draft|稿|paper|论文|article|submission|submitted|revision|修订|preprint'),
+    ('raw_data', r'raw|原始|instrument|仪器|\.raw$|acq|measure|spectr|scan_\d|\.d$|\.fid|data_?\d|数据'),
+    ('analysis', r'analys|分析|(?<![a-z])scripts?(?![a-z])|notebook|\.ipynb|\.py$|\.r$|process|处理|(?<![a-z])results?(?![a-z])|结果'),
+    ('supplement', r'supp|附件|补充|appendix|si_|_si\b'),
+    ('figure', r'fig|图|plot|image|\.png$|\.jpe?g$|\.tiff?$'),
+    ('scan', r'scan|扫描|签字|signed|证明|certificate'),
+    ('admin', r'readme|notes?|说明|变更|change|log|版本|version|index|目录|清单|manifest|catalog|alias|别名'),
+    ('reference', r'\.bib$|\.ris$|refer|文献|citation'),
+]
+
+
+def guess_category(name, ftype):
+    low = name.lower()
+    for cat, rx in CATEGORY:
+        if re.search(rx, low):
+            return cat
+    return {'pdf': 'document', 'docx': 'document', 'xlsx': 'table', 'csv': 'table', 'tsv': 'table', 'png': 'figure', 'jpeg': 'figure',
+            'tiff': 'figure', 'zip': 'archive', 'tar': 'archive', 'gzip': 'archive'}.get(ftype, 'other')
+
+
+# ============================================================================ metadata extractors (each value keeps its source)
+def F(value, source, pointer=None, how=None):
+    d = {'value': value, 'source': source}
+    if pointer:
+        d['pointer'] = pointer
+    if how:
+        d['how'] = how
+    return d
+
+
+def pdf_string(s):
+    s = s.strip()
+    if s.startswith('<') and s.endswith('>'):
+        try:
+            b = bytes.fromhex(re.sub(r'\s', '', s[1:-1]))
+            return b[2:].decode('utf-16-be', 'replace') if b[:2] == b'\xfe\xff' else b.decode('latin-1')
+        except Exception:
+            return s
+    s = s[1:-1] if s.startswith('(') else s
+    s = re.sub(r'\\([nrtbf()\\])', lambda m: {'n': '\n', 'r': '\r', 't': '\t', 'b': '', 'f': ''}.get(m.group(1), m.group(1)), s)
+    s = re.sub(r'\\(\d{1,3})', lambda m: chr(int(m.group(1), 8)), s)
+    b = s.encode('latin-1', 'ignore')
+    if b[:2] == b'\xfe\xff':
+        return b[2:].decode('utf-16-be', 'replace')
+    return s
+
+
+def pdf_meta(p, rel):
+    out, raw = {}, Path(p).read_bytes()
+    for key in ('Title', 'Author', 'Subject', 'Keywords', 'CreationDate', 'ModDate', 'Producer', 'Creator'):
+        m = re.search(rb'/' + key.encode() + rb'\s*(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>)', raw)
+        if m:
+            v = pdf_string(m.group(1).decode('latin-1')).strip()
+            if v:
+                out['pdf_' + key.lower()] = F(v, rel, f'PDF Info /{key}')
+    for tag, name in (('dc:title', 'xmp_title'), ('dc:creator', 'xmp_creator'), ('prism:doi', 'xmp_doi'), ('xmp:CreateDate', 'xmp_created')):
+        m = re.search(rb'<' + tag.encode() + rb'[^>]*>(.*?)</' + tag.encode() + rb'>', raw, re.S)
+        if m:
+            v = re.sub(r'<[^>]+>', ' ', m.group(1).decode('utf-8', 'ignore'))
+            v = re.sub(r'\s+', ' ', v).strip()
+            if v:
+                out[name] = F(v, rel, f'XMP {tag}')
+    out['pages'] = F(len(re.findall(rb'/Type\s*/Page[^s]', raw)) or None, rel, 'count of /Type /Page objects')
+    out['encrypted'] = F(bool(re.search(rb'/Encrypt\b', raw)), rel, 'trailer /Encrypt')
+    return out
+
+
+def pdf_text(p):
+    exe = shutil.which('pdftotext')
+    if not exe:
+        return None, 'pdftotext not installed: no text layer read'
+    try:
+        r = subprocess.run([exe, '-layout', '-l', '6', str(p), '-'], capture_output=True, timeout=60)
+        t = r.stdout.decode('utf-8', 'replace')
+        return (t if t.strip() else None), ('no text layer (scanned? needs OCR)' if not t.strip() else 'pdftotext first 6 pages')
+    except Exception as e:
+        return None, f'pdftotext failed: {e}'
+
+
+def office_meta(p, rel, kind):
+    out, text = {}, None
+    try:
+        with zipfile.ZipFile(p) as z:
+            names = z.namelist()
+            if 'docProps/core.xml' in names:
+                x = z.read('docProps/core.xml').decode('utf-8', 'ignore')
+                for tag, name in (('dc:title', 'office_title'), ('dc:creator', 'office_creator'), ('cp:lastModifiedBy', 'office_last_modified_by'),
+                                  ('dcterms:created', 'office_created'), ('dcterms:modified', 'office_modified'), ('cp:revision', 'office_revision'),
+                                  ('dc:subject', 'office_subject'), ('cp:keywords', 'office_keywords'), ('dc:description', 'office_description')):
+                    m = re.search(r'<' + tag + r'[^>]*>(.*?)</' + tag + '>', x, re.S)
+                    if m and m.group(1).strip():
+                        out[name] = F(m.group(1).strip(), rel, f'docProps/core.xml <{tag}>')
+            if kind == 'docx' and 'word/document.xml' in names:
+                x = z.read('word/document.xml').decode('utf-8', 'ignore')
+                x = re.sub(r'</w:p>', '\n', x)
+                text = re.sub(r'<[^>]+>', '', x)
+            elif kind == 'xlsx':
+                ss = []
+                if 'xl/sharedStrings.xml' in names:
+                    ss = [re.sub(r'<[^>]+>', '', s) for s in re.findall(r'<si>(.*?)</si>', z.read('xl/sharedStrings.xml').decode('utf-8', 'ignore'), re.S)]
+                sheets = re.findall(r'<sheet [^>]*name="([^"]+)"', z.read('xl/workbook.xml').decode('utf-8', 'ignore'))
+                out['sheets'] = F(sheets, rel, 'xl/workbook.xml <sheet name>')
+                text = '\n'.join(ss)
+            elif kind == 'pptx':
+                slides = sorted(n for n in names if re.match(r'ppt/slides/slide\d+\.xml$', n))
+                out['slides'] = F(len(slides), rel, 'ppt/slides/*.xml')
+                text = '\n'.join(re.sub(r'<[^>]+>', ' ', z.read(n).decode('utf-8', 'ignore')) for n in slides)
+    except Exception as e:
+        out['read_error'] = F(str(e)[:200], rel, 'zip container')
+    return out, text
+
+
+def xlsx_rows(p):
+    """first sheet as rows of strings (inline + shared strings), standard library only"""
+    with zipfile.ZipFile(p) as z:
+        names = z.namelist()
+        ss = []
+        if 'xl/sharedStrings.xml' in names:
+            ss = [re.sub(r'<[^>]+>', '', s) for s in re.findall(r'<si>(.*?)</si>', z.read('xl/sharedStrings.xml').decode('utf-8', 'ignore'), re.S)]
+        sheet = sorted(n for n in names if re.match(r'xl/worksheets/sheet\d+\.xml$', n))
+        if not sheet:
+            return []
+        x = z.read(sheet[0]).decode('utf-8', 'ignore')
+    rows = []
+    for r in re.findall(r'<row[^>]*>(.*?)</row>', x, re.S):
+        cells = {}
+        for ref, attrs, body in re.findall(r'<c r="([A-Z]+)\d+"([^>]*)>(.*?)</c>', r, re.S):
+            v = re.search(r'<v>(.*?)</v>', body, re.S)
+            t = re.search(r'<t[^>]*>(.*?)</t>', body, re.S)
+            val = t.group(1) if t else (v.group(1) if v else '')
+            if 't="s"' in attrs and v:
+                try:
+                    val = ss[int(v.group(1))]
+                except Exception:
+                    pass
+            col = 0
+            for ch in ref:
+                col = col * 26 + ord(ch) - 64
+            cells[col - 1] = val
+        if cells:
+            rows.append([cells.get(i, '') for i in range(max(cells) + 1)])
+    return rows
+
+
+def image_meta(p, rel, kind):
+    out = {}
+    b = Path(p).read_bytes()[:65536]
+    try:
+        if kind == 'png' and len(b) > 24:
+            out['pixels'] = F(f'{int.from_bytes(b[16:20], "big")}x{int.from_bytes(b[20:24], "big")}', rel, 'PNG IHDR')
+        elif kind == 'jpeg':
+            i = 2
+            while i < len(b) - 9:
+                if b[i] != 0xFF:
+                    i += 1
+                    continue
+                mk, ln = b[i + 1], int.from_bytes(b[i + 2:i + 4], 'big')
+                if mk in (0xC0, 0xC1, 0xC2):
+                    out['pixels'] = F(f'{int.from_bytes(b[i + 7:i + 9], "big")}x{int.from_bytes(b[i + 5:i + 7], "big")}', rel, 'JPEG SOF')
+                    break
+                i += 2 + ln
+            m = re.search(rb'(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})', b)
+            if m:
+                out['exif_datetime'] = F(m.group(0).decode(), rel, 'EXIF DateTime')
+    except Exception:
+        pass
+    return out
+
+
+DOI_RX = re.compile(r'\b(10\.\d{4,9}/[^\s"<>,;\]\)]+)', re.I)
+YEAR_RX = re.compile(r'(?<![\d.])((?:19|20)\d{2})(?![\d])')
+DATE_RX = re.compile(r'(?<!\d)((?:19|20)\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?!\d)')
+VER_RX = re.compile(r'(?:^|[\s_\-.(（\[])(?:v|ver|version|rev|r|版本|第)\s*(\d+(?:\.\d+)*)(?:版|稿)?(?=$|[\s_\-.)）\]])', re.I)
+FINAL_RX = re.compile(r'final|最终|定稿|终稿|clean|camera[-_ ]?ready|accepted|published', re.I)
+DRAFT_RX = re.compile(r'draft|初稿|草稿|wip|preprint', re.I)
+COPY_RX = re.compile(r'(?:[\s_\-]*(?:copy|副本|拷贝|备份|backup|bak|old|旧|dup)(?:\s*\d+)?|\s*\(\d+\)|\s*（\d+）|\s*-\s*copy)$', re.I)
+PROJECT_RX = re.compile(r'\b([A-Z]{2,6}[-_]?\d{2,6}(?:[-_][A-Z0-9]{1,6})?)\b')
+
+
+def name_fields(rel):
+    """fields readable from the file name and its folders; every value says it came from the name"""
+    p = Path(rel)
+    stem, out = p.stem, {}
+    src = f'file name {rel}'
+    m = DATE_RX.search(stem)
+    if m:
+        out['date_in_name'] = F(f'{m.group(1)}-{m.group(2)}-{m.group(3)}', src, how='YYYY[-_]MM[-_]DD in name')
+    ys = [y for y in YEAR_RX.findall(str(rel)) if 1950 <= int(y) <= 2100]
+    if ys:
+        out['year_in_name'] = F(int(ys[-1]), src, how='4-digit year in path')
+    m = VER_RX.search(stem)
+    if m:
+        out['version_in_name'] = F(m.group(1), src, how='v/ver/rev/版本 N')
+    if FINAL_RX.search(stem):
+        out['final_marker'] = F(FINAL_RX.search(stem).group(0), src)
+    if DRAFT_RX.search(stem):
+        out['draft_marker'] = F(DRAFT_RX.search(stem).group(0), src)
+    if COPY_RX.search(stem):
+        out['copy_marker'] = F(COPY_RX.search(stem).group(0).strip(), src)
+    for m in PROJECT_RX.finditer(str(rel)):
+        code = m.group(1)
+        if re.match(r'^[A-Z]+[-_]?(?:19|20)\d{2}[-_]?(?:0[1-9]|1[0-2])(?:[-_]?\d{2})?$', code) and DATE_RX.search(str(rel)):
+            continue                      # XRD_2023-05(-12): an instrument + date, not a project code
+        out['project_code_in_name'] = F(code, src, how='LETTERS-digits pattern (a guess)')
+        break
+    special = [c for c in p.name if not (c.isalnum() or c in '._-')]
+    if special or any(ord(c) > 127 for c in p.name):
+        out['name_has_special_chars'] = F(''.join(sorted(set(special))) or 'non-ASCII', src)
+    return out
+
+
+def core_stem(name):
+    """the document's name with version, date, copy and final/draft markers removed — a hint for grouping versions"""
+    s = unicodedata.normalize('NFKC', Path(name).stem).lower()
+    for _ in range(3):
+        s = COPY_RX.sub('', s)
+    s = DATE_RX.sub(' ', s)
+    s = VER_RX.sub(' ', s)
+    s = re.sub(r'final|最终版?|定稿|终稿|clean|camera[-_ ]?ready|accepted|published|submitted|submission|投稿|draft|初稿|草稿|wip|修订版?|revised|updated?|'
+               r'new|latest|old|旧版?|broken|damaged|corrupt(?:ed)?|损坏|fixed|corrected|修正|校正', ' ', s)
+    s = re.sub(r'[\s_\-.()（）\[\]【】]+', ' ', s).strip()
+    return s
+
+
+def text_norm(t):
+    t = unicodedata.normalize('NFKC', t or '').lower()
+    return re.sub(r'\s+', ' ', re.sub(r'[^\w\u4e00-\u9fff]+', ' ', t)).strip()
+
+
+def shingles(t, k=5):
+    w = t.split()
+    if len(w) < k:
+        return {t} if t else set()
+    return {' '.join(w[i:i + k]) for i in range(len(w) - k + 1)}
+
+
+def jacc(a, b):
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+# ============================================================================ inventory
+def materials_root(case_path, materials):
+    if materials:
+        return Path(materials)
+    cp = Path(case_path)
+    return cp.parent
+
+
+def list_materials(case, root, case_path, task_path):
+    """every file the case provides: the listed materials if the case lists them (missing ones recorded), else every file
+    under the input folder except the case and task files; folders are walked, symlinks recorded, never followed"""
+    listed = case.get('materials') or case.get('files') or case.get('inputs') or []
+    if isinstance(listed, dict):
+        listed = list(listed.values())
+    names = []
+    for x in listed:
+        if isinstance(x, dict):
+            x = x.get('path') or x.get('file') or x.get('name')
+        if isinstance(x, str):
+            names.append(x)
+    skip = {Path(case_path).resolve(), Path(task_path).resolve() if task_path else None}
+    found, missing, seen = [], [], set()
+    targets = [root / n for n in names] if names else [root]
+    for t in targets:
+        if not os.path.lexists(t):
+            missing.append(str(Path(t).relative_to(root)) if str(t).startswith(str(root)) else str(t))
+            continue
+        if os.path.islink(t) or t.is_file():
+            items = [t]
+        else:
+            items = []
+            for dp, dn, fn in os.walk(t, followlinks=False, onerror=lambda e: missing.append(f'{e.filename} (cannot list: {e.strerror})')):
+                dn.sort()
+                for d in dn:
+                    if os.path.islink(os.path.join(dp, d)):
+                        items.append(Path(dp) / d)
+                for f in sorted(fn):
+                    items.append(Path(dp) / f)
+        for p in items:
+            rp = p.resolve() if not os.path.islink(p) else p
+            if rp in skip or p.name in SKIP_NAMES or p in seen:
+                continue
+            seen.add(p)
+            found.append(p)
+    return found, missing
+
+
+def inventory_one(p, root):
+    rel = norm_name(str(p.relative_to(root)) if str(p).startswith(str(root)) else str(p))
+    rec = {'id': None, 'path': rel, 'name': norm_name(p.name), 'ext': p.suffix.lower(), 'status': 'ok', 'problems': []}
+    try:
+        st = os.lstat(p)
+    except OSError as e:
+        rec.update(status='unreadable', problems=[f'cannot stat: {e.strerror}'])
+        return rec
+    rec['mode'] = stat.filemode(st.st_mode)
+    try:
+        import pwd
+        rec['owner'] = pwd.getpwuid(st.st_uid).pw_name
+    except Exception:
+        rec['owner'] = str(getattr(st, 'st_uid', ''))
+    rec['size'] = st.st_size
+    rec['mtime'] = dt.datetime.fromtimestamp(st.st_mtime).astimezone().isoformat(timespec='seconds')
+    if stat.S_ISLNK(st.st_mode):
+        rec.update(status='symlink', target=os.readlink(p))
+        rec['problems'].append(f'symbolic link to {os.readlink(p)}: recorded, not followed or copied')
+        return rec
+    if not os.access(p, os.R_OK):
+        rec.update(status='no_permission')
+        rec['problems'].append('no read permission: not hashed, not copied')
+        return rec
+    try:
+        rec['sha256'] = sha256(p)
+        with open(p, 'rb') as fh:
+            head = fh.read(8192)
+    except OSError as e:
+        rec.update(status='unreadable', problems=[f'read failed: {e.strerror}'])
+        return rec
+    rec['type'] = sniff(p, head)
+    ext_type = {'.pdf': 'pdf', '.docx': 'docx', '.xlsx': 'xlsx', '.pptx': 'pptx', '.png': 'png', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.zip': 'zip'}.get(rec['ext'])
+    if ext_type and rec['type'] != ext_type and not (ext_type == 'zip' and rec['type'] in ('docx', 'xlsx', 'pptx')):
+        rec['problems'].append(f'extension says {ext_type} but content is {rec["type"]}')
+    if rec['size'] == 0:
+        rec['problems'].append('empty file (0 bytes)')
+    if rec['type'] == 'pdf' and b'%%EOF' not in Path(p).read_bytes()[-2048:]:
+        rec['problems'].append('PDF has no %%EOF trailer: truncated or damaged')
+    if rec['type'] == 'zip-damaged':
+        rec['problems'].append('zip container cannot be opened: damaged')
+    if rec['type'] in ('png', 'jpeg', 'gif'):
+        tail = Path(p).read_bytes()[-64:]
+        if rec['type'] == 'png' and b'IEND' not in tail:
+            rec['problems'].append('PNG has no IEND chunk: truncated or damaged')
+        elif rec['type'] == 'jpeg' and b'\xff\xd9' not in tail:
+            rec['problems'].append('JPEG has no end marker (FFD9): truncated or damaged')
+        elif rec['type'] == 'gif' and not tail.endswith(b';'):
+            rec['problems'].append('GIF has no trailer: truncated or damaged')
+    return rec
+
+
+def extract(p, rec, root):
+    """fields from content + name, and a text body for similarity (kept in state, not in the result)"""
+    rel, kind = rec['path'], rec.get('type')
+    fields, text, note = dict(name_fields(rel)), None, None
+    try:
+        if kind == 'pdf':
+            fields.update(pdf_meta(p, rel))
+            text, note = pdf_text(p)
+        elif kind in ('docx', 'xlsx', 'pptx'):
+            f2, text = office_meta(p, rel, kind)
+            fields.update(f2)
+        elif kind in ('png', 'jpeg'):
+            fields.update(image_meta(p, rel, kind))
+        elif kind and (kind in ('text', 'markdown', 'csv', 'tsv', 'json', 'jsonl', 'bibtex', 'ris', 'latex', 'xml/html', 'code')):
+            text, enc = read_text(p)
+            rec['encoding'] = enc
+            if kind in ('csv', 'tsv'):
+                first = text.splitlines()[0] if text else ''
+                fields['columns'] = F([c.strip() for c in re.split(r'\t' if kind == 'tsv' else r',', first)][:40], rel, 'line 1')
+                fields['rows'] = F(max(0, len(text.splitlines()) - 1), rel, 'line count - 1')
+            m = re.search(r'^\s*(?:title|标题|题目)\s*[:：]\s*(.+)$', text or '', re.I | re.M)
+            if m:
+                fields['text_title'] = F(m.group(1).strip()[:200], rel, 'a "title:" line')
+            m = re.search(r'^\s*(?:author|authors|作者)\s*[:：]\s*(.+)$', text or '', re.I | re.M)
+            if m:
+                fields['text_author'] = F(m.group(1).strip()[:200], rel, 'an "author:" line')
+        elif kind in ('zip', 'tar', 'gzip'):
+            fields['archive_members'] = F(archive_members(p, kind)[:200], rel, 'archive listing')
+    except Exception as e:
+        rec['problems'].append(f'metadata extraction failed: {type(e).__name__}: {str(e)[:120]}')
+    if text:
+        m = DOI_RX.search(text)
+        if m:
+            fields['doi'] = F(m.group(1).rstrip('.').lower(), rel, 'first DOI in the text')
+        if kind == 'pdf' and not any(k in fields for k in ('pdf_title', 'xmp_title')):
+            first = next((l.strip() for l in text.splitlines() if len(l.strip()) > 15), None)
+            if first:
+                fields['first_text_line'] = F(first[:200], rel, 'first long line of page 1 (pdftotext)')
+    if text and 'date_in_name' not in fields:
+        m = re.search(r'(?<!\d)((?:19|20)\d{2})[-/.年](0?[1-9]|1[0-2])[-/.月](0?[1-9]|[12]\d|3[01])', text)
+        if m:
+            line = text[:m.start()].count('\n') + 1
+            fields['date_in_text'] = F(f'{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}', rel, f'text line {line}', 'first date written in the content')
+    for k in ('pdf_doi', 'xmp_doi'):
+        if k in fields and 'doi' not in fields:
+            fields['doi'] = F(str(fields[k]['value']).lower(), rel, fields[k]['pointer'])
+    if note:
+        rec['text_note'] = note
+    return fields, text
+
+
+def archive_members(p, kind):
+    try:
+        if kind == 'zip':
+            with zipfile.ZipFile(p) as z:
+                return [i.filename for i in z.infolist() if not i.is_dir()]
+        if kind in ('tar', 'gzip'):
+            with tarfile.open(p) as t:
+                return [m.name for m in t.getmembers() if m.isfile()]
+    except Exception as e:
+        return [f'(cannot list: {e})']
+    return []
+
+
+def safe_member(name):
+    n = name.replace('\\', '/')
+    return not (n.startswith('/') or '..' in Path(n).parts or re.match(r'^[A-Za-z]:', n))
+
+
+def expand_archive(p, kind, dest):
+    """unpack into dest (path-traversal safe); returns (members unpacked, members refused)"""
+    done, refused = [], []
+    dest.mkdir(parents=True, exist_ok=True)
+    if kind == 'zip':
+        with zipfile.ZipFile(p) as z:
+            for i in z.infolist():
+                if i.is_dir():
+                    continue
+                name = i.filename
+                if not (i.flag_bits & 0x800):          # legacy zips store GBK names as cp437
+                    try:
+                        name = name.encode('cp437').decode('gbk')
+                    except Exception:
+                        pass
+                if not safe_member(name):
+                    refused.append(name)
+                    continue
+                out = dest / name
+                out.parent.mkdir(parents=True, exist_ok=True)
+                with z.open(i) as src, open(out, 'wb') as dst:
+                    shutil.copyfileobj(src, dst)
+                done.append(name)
+    else:
+        with tarfile.open(p) as t:
+            for m in t.getmembers():
+                if not m.isfile():
+                    continue
+                if not safe_member(m.name):
+                    refused.append(m.name)
+                    continue
+                out = dest / m.name
+                out.parent.mkdir(parents=True, exist_ok=True)
+                with t.extractfile(m) as src, open(out, 'wb') as dst:
+                    shutil.copyfileobj(src, dst)
+                done.append(m.name)
+    return done, refused
+
+
+# ============================================================================ companion tables, notes, questions
+FILE_COL = re.compile(r'^(file|filename|file_?name|path|file_?path|name|document|doc|original|源文件|文件|文件名|文件路径|路径|名称|原文件名)$', re.I)
+ALIAS_COL = re.compile(r'alias|old|former|previous|original|旧|别名|曾用名|原名|other', re.I)
+CANON_COL = re.compile(r'canonical|current|new|official|standard|target|规范|标准|新|正式|统一|doc_?id|document_?id|^id$', re.I)
+HASH_COL = re.compile(r'sha-?256|sha-?1|md5|hash|checksum|校验|哈希', re.I)
+VERSION_COL = re.compile(r'version|版本|supersede|replace|替代|取代|change|修改|变更|note|说明|status|状态', re.I)
+
+
+def table_rows(p, kind):
+    """rows of a CSV/TSV/XLSX/JSON table as dicts (header row first); [] when it is not a table"""
+    try:
+        if kind in ('csv', 'tsv', 'text'):
+            t, _ = read_text(p)
+            lines = [l for l in t.splitlines() if l.strip()]
+            if len(lines) < 2:
+                return []
+            dl = '\t' if kind == 'tsv' or lines[0].count('\t') > lines[0].count(',') else ','
+            if lines[0].count(dl) == 0:
+                return []
+            return [dict(r) for r in csv.DictReader(io.StringIO('\n'.join(lines)), delimiter=dl)]
+        if kind == 'xlsx':
+            rows = xlsx_rows(p)
+            if len(rows) < 2:
+                return []
+            hdr = [h.strip() for h in rows[0]]
+            return [{hdr[i]: (r[i] if i < len(r) else '') for i in range(len(hdr)) if hdr[i]} for r in rows[1:]]
+        if kind in ('json', 'jsonl'):
+            t, _ = read_text(p)
+            data = [json.loads(l) for l in t.splitlines() if l.strip()] if kind == 'jsonl' else json.loads(t)
+            if isinstance(data, dict):
+                for v in data.values():
+                    if isinstance(v, list) and v and isinstance(v[0], dict):
+                        data = v
+                        break
+                else:
+                    if all(isinstance(v, dict) for v in data.values()):
+                        data = [{'file': k, **v} for k, v in data.items()]
+            if isinstance(data, list) and data and all(isinstance(x, dict) for x in data):
+                return [{str(k): (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)) for k, v in x.items()} for x in data]
+    except Exception:
+        return []
+    return []
+
+
+class Lookup:
+    """find which inventoried files a piece of text refers to: full name, path, stem, alias or declared id"""
+    def __init__(self, items):
+        self.keys = {}
+        for it in items:
+            for k in {it['name'], it['path'], Path(it['name']).stem}:
+                if k and len(k) >= 3:
+                    self.keys.setdefault(norm_name(k).lower(), set()).add(it['id'])
+
+    def add(self, key, ids):
+        if key and len(key) >= 2:
+            self.keys.setdefault(norm_name(key).lower(), set()).update(ids)
+
+    def exact(self, s):
+        s = norm_name(str(s or '')).strip().lower()
+        if not s:
+            return set()
+        if s in self.keys:
+            return set(self.keys[s])
+        b = Path(s).name
+        return set(self.keys.get(b, ())) or set(self.keys.get(Path(b).stem, ()))
+
+    def mentions(self, text):
+        """(start, end, ids) for every known name in a line, longest first, no overlaps"""
+        low, taken, out = norm_name(text).lower(), [], []
+        for k in sorted(self.keys, key=len, reverse=True):
+            i = low.find(k)
+            while i >= 0:
+                j = i + len(k)
+                ok_edge = (i == 0 or not low[i - 1].isalnum()) and (j == len(low) or not low[j].isalnum())
+                if ok_edge and not any(a < j and i < b for a, b in taken):
+                    taken.append((i, j))
+                    out.append((i, j, self.keys[k], k))
+                i = low.find(k, j)
+        return sorted(out)
+
+
+REL_NEWER_SECOND = re.compile(r'->|→|=>|更新为|改为|升级为|替换为|is superseded by|superseded by|replaced by|被.{0,6}(?:替代|取代|替换|覆盖)|updated to|revised (?:as|to|into)|becomes|成为', re.I)
+REL_NEWER_FIRST = re.compile(r'supersedes|replaces|替代了?|取代了?|替换了?|覆盖了?|is (?:an? )?(?:update|revision|new version) of|是.{0,8}(?:修订|更新|新)版|updates|revises', re.I)
+REL_SAME = re.compile(r'duplicate|same (?:as|file|content)|identical|copy of|副本|重复|相同|一样|拷贝', re.I)
+REL_RENAME = re.compile(r'renamed?|重命名|改名|又名|aka|also called|alias', re.I)
+MARK_CURRENT = re.compile(r'\b(?:final|current|latest|authoritative|use this)\b|最终|当前|最新|定稿|以此为准|正式版', re.I)
+MARK_DEPRECATED = re.compile(r'deprecated|obsolete|superseded|do not use|don\'t use|wrong|withdrawn|retracted|作废|废弃|弃用|撤回|错误|不要用|勿用|过时', re.I)
+MARK_DAMAGED = re.compile(r'corrupt|damaged|broken|truncated|损坏|残缺|打不开|无法打开', re.I)
+
+
+def parse_notes(items, lookup, by_id, root):
+    """administrative notes: every line that names known files becomes a claim (newer/older, same, rename, current,
+    deprecated, damaged) with file + line pointer. Claims are checked against content later, never trusted blindly."""
+    claims = []
+    for it in items:
+        if it.get('type') not in ('text', 'markdown', 'csv', 'tsv', 'json', 'jsonl', 'xml/html') or it['status'] != 'ok':
+            continue
+        if not re.search(r'note|readme|change|log|version|版本|变更|说明|修订|history|记录|index|目录|清单|alias|别名|manifest|catalog', it['name'], re.I) \
+                and it.get('size', 0) > 200000:
+            continue
+        t, _ = read_text(root / it['path'] if not it.get('expanded_from') else it['_abs'])
+        for n, line in enumerate(t.splitlines(), 1):
+            ms = [m for m in lookup.mentions(line) if it['id'] not in m[2] or len(m[2]) > 1]
+            ms = [(a, b, ids - {it['id']}, k) for a, b, ids, k in ms if ids - {it['id']}]
+            if not ms:
+                continue
+            ptr = f'{it["path"]} line {n}'
+            text = line.strip()[:300]
+            if len(ms) >= 2:
+                (a1, b1, f1, k1), (a2, b2, f2, k2) = ms[0], ms[1]
+                between = line[b1:a2] if b1 <= a2 else line
+                after = line[b2:]
+                ctx = between + ' ' + after
+                if REL_NEWER_SECOND.search(ctx) or REL_NEWER_SECOND.search(line[:a1]):
+                    claims.append({'kind': 'newer', 'newer': sorted(f2), 'older': sorted(f1), 'at': ptr, 'text': text})
+                elif REL_NEWER_FIRST.search(between):
+                    claims.append({'kind': 'newer', 'newer': sorted(f1), 'older': sorted(f2), 'at': ptr, 'text': text})
+                elif REL_SAME.search(line):
+                    claims.append({'kind': 'same', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
+                elif REL_RENAME.search(line):
+                    claims.append({'kind': 'rename', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
+                else:
+                    claims.append({'kind': 'mentioned_together', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
+            for a, b, ids, k in ms:
+                window = line[max(0, a - 40): b + 60]
+                for kind, rx in (('current', MARK_CURRENT), ('deprecated', MARK_DEPRECATED), ('damaged', MARK_DAMAGED)):
+                    if rx.search(window) and not (kind == 'deprecated' and len(ms) >= 2 and REL_NEWER_SECOND.search(line)):
+                        claims.append({'kind': kind, 'files': sorted(ids), 'at': ptr, 'text': text})
+                v = re.search(r'(?:v|ver|version|版本)\s*[:：]?\s*(\d+(?:\.\d+)*)', line[b:b + 40], re.I)
+                if v and len(ms) == 1:
+                    claims.append({'kind': 'version_number', 'files': sorted(ids), 'value': v.group(1), 'at': ptr, 'text': text})
+                d = DATE_RX.search(line)
+                if d and len(ms) == 1:
+                    claims.append({'kind': 'date', 'files': sorted(ids), 'value': f'{d.group(1)}-{d.group(2)}-{d.group(3)}', 'at': ptr, 'text': text})
+    seen, out = set(), []
+    for c in claims:
+        key = (c['kind'], json.dumps(c.get('newer') or c.get('files')), json.dumps(c.get('older')), c['at'])
+        if key not in seen:
+            seen.add(key)
+            out.append(c)
+    return out
+
+
+def find_questions(case, task_text, items, root):
+    qs = []
+    for k, v in case.items():
+        if re.search(r'question|quer|search|检索|问题|提问|lookup|retriev', k, re.I):
+            vals = v if isinstance(v, list) else [v]
+            for i, x in enumerate(vals):
+                if isinstance(x, dict):
+                    q = x.get('question') or x.get('query') or x.get('q') or x.get('text') or json.dumps(x, ensure_ascii=False)
+                    qs.append({'id': str(x.get('id') or x.get('qid') or f'{k}[{i}]'), 'question': q, 'from': f'case.json {k}[{i}]'})
+                elif isinstance(x, str) and x.strip():
+                    qs.append({'id': f'{k}[{i}]', 'question': x.strip(), 'from': f'case.json {k}[{i}]'})
+    for it in items:
+        if re.search(r'question|quer|search|检索|问题', it['name'], re.I) and it.get('type') in ('text', 'markdown', 'json', 'jsonl', 'csv'):
+            t, _ = read_text(it['_abs'])
+            for n, l in enumerate(t.splitlines(), 1):
+                l = l.strip().lstrip('-*0123456789.)、 ')
+                if len(l) > 6 and (l.endswith(('?', '？')) or re.match(r'^(find|which|where|what|who|when|list|查|找|哪|列出|检索)', l, re.I)):
+                    qs.append({'id': f'{it["path"]}:{n}', 'question': l, 'from': f'{it["path"]} line {n}'})
+    return qs
+
+
+def find_rules(case, task_text):
+    """the organisation rules the case states: directory template, naming rule, retention, access; with where they were read"""
+    rules = {}
+    for k, v in case.items():
+        lk = k.lower()
+        if re.search(r'template|layout|director|folder|structure|目录|结构|归档规则|organi', lk):
+            rules['layout'] = {'value': v, 'from': f'case.json {k}'}
+        elif re.search(r'nam(e|ing)|命名', lk) and not re.search(r'file', lk):
+            rules['naming'] = {'value': v, 'from': f'case.json {k}'}
+        elif re.search(r'retention|保存期限|保留期|期限', lk):
+            rules['retention'] = {'value': v, 'from': f'case.json {k}'}
+        elif re.search(r'access|permission|权限|scope|密级', lk):
+            rules['access'] = {'value': v, 'from': f'case.json {k}'}
+        elif re.search(r'rule|convention|规范|约定|policy|要求|constraint', lk):
+            rules.setdefault('other', []).append({'value': v, 'from': f'case.json {k}'})
+    for src, txt in (('case.json task', case.get('task') if isinstance(case.get('task'), str) else ''), ('task.md', task_text or '')):
+        m = re.search(r'([\w{}一-鿿]+(?:/\{?[\w一-鿿]+\}?){1,6}/?)', txt or '')
+        if m and '{' in m.group(1) and 'layout' not in rules:
+            rules['layout'] = {'value': m.group(1), 'from': src + ' (pattern with {fields})'}
+    return rules
+
+
+# ============================================================================ identity groups and version chains
+class UF:
+    def __init__(self, ids):
+        self.p = {i: i for i in ids}
+        self.why = defaultdict(list)
+
+    def find(self, x):
+        while self.p[x] != x:
+            self.p[x] = self.p[self.p[x]]
+            x = self.p[x]
+        return x
+
+    def union(self, a, b, why):
+        if a not in self.p or b not in self.p:
+            return
+        ra, rb = self.find(a), self.find(b)
+        self.why[(min(a, b), max(a, b))].append(why)
+        if ra != rb:
+            self.p[max(ra, rb)] = min(ra, rb)
+
+
+def fval(it, *keys):
+    for k in keys:
+        if k in it['fields'] and it['fields'][k].get('value') not in (None, '', []):
+            return it['fields'][k]['value']
+    return None
+
+
+def title_of(it):
+    return fval(it, 'meta_title', 'pdf_title', 'xmp_title', 'office_title', 'text_title', 'first_text_line')
+
+
+def vnum(s):
+    try:
+        return tuple(int(x) for x in str(s).split('.'))
+    except Exception:
+        return None
+
+
+def analyse(st):
+    """duplicates by sha256; same content in different bytes by normalised text; documents (identities) from aliases,
+    notes, DOI, title, name core and text similarity — each link with its evidence; version order inside each document"""
+    items = [it for it in st['items'] if it['status'] == 'ok' and it.get('sha256')]
+    ids = [it['id'] for it in items]
+    by = {it['id']: it for it in items}
+    uf = UF(ids)
+    # exact duplicates
+    byhash = defaultdict(list)
+    for it in items:
+        byhash[it['sha256']].append(it['id'])
+    for h, g in byhash.items():
+        for x in g[1:]:
+            uf.union(g[0], x, f'same sha256 {h[:12]}…')
+    # same text after normalisation (re-saved, converted, metadata-only change)
+    bytext = defaultdict(list)
+    for it in items:
+        if it.get('text_hash'):
+            bytext[it['text_hash']].append(it['id'])
+    for h, g in bytext.items():
+        for x in g[1:]:
+            if by[x]['sha256'] != by[g[0]]['sha256']:
+                uf.union(g[0], x, 'same normalised text, different bytes')
+    # aliases and note claims
+    for a in st.get('aliases', []):
+        g = [i for i in a['files'] if i in by]
+        for x in g[1:]:
+            uf.union(g[0], x, f'alias table {a["at"]}')
+    for c in st.get('claims', []):
+        fs = (c.get('newer') or []) + (c.get('older') or []) if c['kind'] == 'newer' else (c.get('files') or []) if c['kind'] in ('same', 'rename') else []
+        fs = [i for i in fs if i in by]
+        for x in fs[1:]:
+            uf.union(fs[0], x, f'note {c["at"]}: {c["kind"]}')
+    # DOI, title
+    for key, label in (('doi', 'same DOI'), ('title', 'same title')):
+        groups = defaultdict(list)
+        for it in items:
+            v = fval(it, 'doi', 'meta_doi') if key == 'doi' else title_of(it)
+            if v and (key == 'doi' or len(text_norm(v)) > 12):
+                groups[text_norm(v)].append(it['id'])
+        for v, g in groups.items():
+            for x in g[1:]:
+                uf.union(g[0], x, f'{label}: {v[:60]}')
+    # name core + text similarity (only between files of the same kind of content)
+    fam = lambda it: {'pdf': 'doc', 'docx': 'doc', 'markdown': 'doc', 'text': 'doc', 'latex': 'doc', 'rtf': 'doc'}.get(it.get('type'), it.get('type'))
+    sh = {it['id']: shingles(text_norm(it.get('_text'))[:200000]) for it in items if it.get('_text')}
+    for i, a in enumerate(items):
+        for b in items[i + 1:]:
+            if fam(a) != fam(b):
+                continue
+            sim = jacc(sh.get(a['id'], set()), sh.get(b['id'], set())) if a['id'] in sh and b['id'] in sh else None
+            ca, cb = core_stem(a['name']), core_stem(b['name'])
+            if ca and ca == cb and len(ca) >= 4 and (sim is None or sim >= 0.2):
+                uf.union(a['id'], b['id'], f'same name once version/date/copy marks are removed ("{ca}")' + (f'; text overlap {sim:.2f}' if sim is not None else ''))
+            elif sim is not None and sim >= 0.5:
+                uf.union(a['id'], b['id'], f'text overlap {sim:.2f} (5-word shingles)')
+    groups = defaultdict(list)
+    for i in ids:
+        groups[uf.find(i)].append(i)
+    docs = []
+    for gi, (root_id, members) in enumerate(sorted(groups.items(), key=lambda kv: min(kv[1])), 1):
+        members.sort()
+        links = [{'files': list(k), 'evidence': v} for k, v in uf.why.items() if k[0] in members and k[1] in members]
+        docs.append(order_versions(st, gi, members, by, links, sh))
+    return docs
+
+
+def order_versions(st, gi, members, by, links, sh):
+    contents = defaultdict(list)                 # one version per distinct content
+    for m in members:
+        contents[by[m]['sha256']].append(m)
+    claims = [c for c in st.get('claims', []) if set((c.get('newer') or []) + (c.get('older') or []) + (c.get('files') or [])) & set(members)]
+    versions = []
+    for h, fs in contents.items():
+        rep = sorted(fs, key=lambda f: (bool(by[f]['fields'].get('copy_marker')), len(by[f]['name']), f))[0]
+        it = by[rep]
+        ev = {}
+        if fval(it, 'version_in_name'):
+            ev['version_in_name'] = fval(it, 'version_in_name')
+        for c in claims:
+            if c['kind'] == 'version_number' and rep in c['files']:
+                ev['version_in_note'] = c['value']
+            if c['kind'] == 'date' and rep in c['files'] and len(c['files']) == 1:
+                ev['date_in_note'] = c['value']
+        d = fval(it, 'date_in_name')
+        if d:
+            ev['date_in_name'] = d
+        for k in ('meta_date', 'office_modified', 'pdf_moddate', 'pdf_creationdate', 'office_created', 'exif_datetime'):
+            v = fval(it, k)
+            if v:
+                ev['embedded_date'] = f'{k}={v}'
+                break
+        ev['mtime'] = it.get('mtime')
+        if fval(it, 'final_marker'):
+            ev['final_marker'] = fval(it, 'final_marker')
+        versions.append({'sha256': h, 'representative': rep, 'files': sorted(fs), 'evidence': ev})
+    # order, pair by pair: version numbers when both have one, "final" after drafts, dates in names / notes,
+    # embedded dates, modification time last; notes that say which is newer are applied afterwards and win
+    import functools
+    emb = lambda e: re.sub(r'\D', '', str(e.get('embedded_date', '')).split('=')[-1])[:14]
+
+    def cmp(x, y):
+        a, b = x['evidence'], y['evidence']
+        va, vb = vnum(a.get('version_in_note') or a.get('version_in_name') or ''), vnum(b.get('version_in_note') or b.get('version_in_name') or '')
+        if va and vb and va != vb:
+            return -1 if va < vb else 1
+        fa, fb = bool(a.get('final_marker')), bool(b.get('final_marker'))
+        if fa != fb:
+            return 1 if fa else -1
+        for k in ('date_in_note', 'date_in_name'):
+            if a.get(k) and b.get(k) and a[k] != b[k]:
+                return -1 if a[k] < b[k] else 1
+        if emb(a) and emb(b) and emb(a) != emb(b):
+            return -1 if emb(a) < emb(b) else 1
+        if a.get('mtime') and b.get('mtime') and a['mtime'] != b['mtime']:
+            return -1 if a['mtime'] < b['mtime'] else 1
+        return -1 if x['representative'] < y['representative'] else 1
+    versions.sort(key=functools.cmp_to_key(cmp))
+    newer_pairs = []
+    for c in claims:
+        if c['kind'] == 'newer':
+            for o in c['older']:
+                for n in c['newer']:
+                    newer_pairs.append((o, n, c['at']))
+    pos = {f: i for i, v in enumerate(versions) for f in v['files']}
+    order_conflicts = []
+    for _ in range(len(versions)):                # apply note order (bubble until stable), notes win over name/date guesses
+        moved = False
+        for o, n, at in newer_pairs:
+            if o in pos and n in pos and pos[o] > pos[n]:
+                i, j = pos[n], pos[o]
+                versions[i], versions[j] = versions[j], versions[i]
+                pos = {f: k for k, v in enumerate(versions) for f in v['files']}
+                order_conflicts.append(f'{at}: note says {by[n]["name"]} is newer than {by[o]["name"]}; names/dates suggested the opposite — the note wins')
+                moved = True
+        if not moved:
+            break
+    for i, v in enumerate(versions, 1):
+        v['order'] = i
+    deprecated = {f for c in claims if c['kind'] == 'deprecated' for f in c['files']}
+    current_claim = [f for c in claims if c['kind'] == 'current' for f in c['files'] if f in pos]
+    damaged = {f for f in members if any('damaged' in p or 'truncated' in p for p in by[f]['problems'])} | {f for c in claims if c['kind'] == 'damaged' for f in c['files']}
+    cands = [v for v in versions if not (set(v['files']) & (deprecated | damaged))]
+    if current_claim:
+        cur = next(v for v in versions if current_claim[-1] in v['files'])
+        how = 'a note names it as current/final'
+    elif cands:
+        cur = cands[-1]
+        how = 'latest by ' + ('note order' if newer_pairs else 'version number' if cur['evidence'].get('version_in_name') or cur['evidence'].get('version_in_note')
+                              else 'date in name' if cur['evidence'].get('date_in_name') else 'embedded date' if cur['evidence'].get('embedded_date') else 'file modification time')
+    else:
+        cur, how = versions[-1], 'all versions are deprecated or damaged: the latest is kept as current with a warning'
+    supersedes = []
+    for a, b in zip(versions, versions[1:]):
+        supersedes.append({'newer': b['representative'], 'older': a['representative'], 'evidence': explain_order(a, b, newer_pairs, by),
+                           'difference': difference(by[a['representative']], by[b['representative']], sh)})
+    if current_claim and cur is not versions[-1]:
+        order_conflicts.append(f'a note marks {by[cur["representative"]]["name"]} as current, but a later version exists ({by[versions[-1]["representative"]]["name"]})')
+    for v in versions:
+        v['role'] = 'current' if v is cur else ('deprecated' if set(v['files']) & deprecated else 'damaged' if set(v['files']) & damaged else 'older version')
+    rep = by[cur['representative']]
+    return {'doc_id': f'D{gi:03d}', 'label': (title_of(rep) or core_stem(rep['name']) or rep['name'])[:120], 'members': members, 'versions': versions,
+            'current': cur['representative'], 'current_how': how, 'supersedes': supersedes, 'links': links,
+            'duplicates': [{'kept': v['representative'], 'copies': [f for f in v['files'] if f != v['representative']], 'sha256': v['sha256']} for v in versions if len(v['files']) > 1],
+            'conflicts': order_conflicts, 'claims': [c['at'] + ': ' + c['kind'] for c in claims]}
+
+
+def explain_order(a, b, newer_pairs, by):
+    for o, n, at in newer_pairs:
+        if o in a['files'] and n in b['files']:
+            return f'note {at}'
+    ea, eb = a['evidence'], b['evidence']
+    if bool(ea.get('final_marker')) != bool(eb.get('final_marker')):
+        return f'final marker in the name: {eb.get("final_marker") or ea.get("final_marker")}'
+    for k in ('version_in_note', 'version_in_name', 'date_in_note', 'date_in_name', 'embedded_date', 'mtime'):
+        if ea.get(k) and eb.get(k) and ea[k] != eb[k]:
+            return f'{k}: {ea[k]} -> {eb[k]}'
+    return 'no ordering evidence: kept in input order (uncertain)'
+
+
+def difference(a, b, sh):
+    d = {'size_bytes': f'{a.get("size")} -> {b.get("size")}'}
+    if a['id'] in sh and b['id'] in sh:
+        d['text_overlap'] = round(jacc(sh[a['id']], sh[b['id']]), 3)
+        import difflib
+        la = [l.strip() for l in (a.get('_text') or '').splitlines() if l.strip()]
+        lb = [l.strip() for l in (b.get('_text') or '').splitlines() if l.strip()]
+        sm = difflib.SequenceMatcher(None, la, lb, autojunk=False)
+        added = sum(j2 - j1 for t, i1, i2, j1, j2 in sm.get_opcodes() if t in ('insert', 'replace'))
+        removed = sum(i2 - i1 for t, i1, i2, j1, j2 in sm.get_opcodes() if t in ('delete', 'replace'))
+        d['lines_added'], d['lines_removed'] = added, removed
+        first = next(((la[i1:i2][:1], lb[j1:j2][:1]) for t, i1, i2, j1, j2 in sm.get_opcodes() if t != 'equal'), None)
+        if first:
+            d['first_change'] = {'before': (first[0][0] if first[0] else '')[:160], 'after': (first[1][0] if first[1] else '')[:160]}
+    for k in set(a['fields']) | set(b['fields']):
+        if k in ('date_in_name', 'version_in_name', 'year_in_name', 'name_has_special_chars', 'copy_marker', 'pages', 'meta_title', 'pdf_title', 'office_title', 'office_revision'):
+            va, vb = (a['fields'].get(k) or {}).get('value'), (b['fields'].get(k) or {}).get('value')
+            if va != vb and (va or vb):
+                d.setdefault('fields_changed', {})[k] = [va, vb]
+    return d
+
+
+# ============================================================================ start: inventory + fields + analysis
+COLMAP = [('title', r'^(title|标题|题名|名称|document title|doc_title)$'), ('author', r'author|creator|作者|负责人|owner|提交人|contributor'),
+          ('year', r'^(year|年份|年度|yr)$'), ('date', r'date|日期|时间|created|modified|updated'), ('project', r'project|项目|课题|grant|基金'),
+          ('doi', r'^doi$'), ('instrument', r'instrument|仪器|设备|device|model|型号|machine'), ('type', r'^(type|类型|category|类别|data_?type|数据类型|kind|doc_?type)$'),
+          ('version', r'^(version|版本|ver|rev)$'), ('access', r'access|权限|密级|permission|confidential|visibility'), ('retention', r'retention|保存期限|保留|期限'),
+          ('description', r'description|摘要|说明|note|备注|comment|remark'), ('keywords', r'keyword|关键词|tag|标签'), ('source', r'^(source|来源|origin|provenance)$'),
+          ('sample', r'sample|样品|specimen'), ('language', r'language|语言'), ('license', r'license|许可|版权')]
+
+
+def colname(c):
+    for k, rx in COLMAP:
+        if re.search(rx, c.strip(), re.I):
+            return k
+    return re.sub(r'\W+', '_', c.strip().lower())[:30] or 'col'
+
+
+def load_case(a):
+    cp = Path(a.case)
+    case = json.loads(cp.read_text(encoding='utf-8')) if cp.exists() else {}
+    tp = Path(a.task) if a.task else cp.parent / 'task.md'
+    task = tp.read_text(encoding='utf-8', errors='replace') if tp.exists() else ''
+    return case, task, cp, tp
+
+
+def start(a):
+    case, task, cp, tp = load_case(a)
+    if not cp.exists():
+        raise SystemExit(f'找不到案例文件 {cp}：用 --case 指定绝对路径')
+    root = materials_root(cp, a.materials)
+    work = Path(a.work)
+    work.mkdir(parents=True, exist_ok=True)
+    paths, missing = list_materials(case, root, cp, tp)
+    items = []
+    for p in paths:
+        it = inventory_one(p, root)
+        it['_abs'] = str(p)
+        items.append(it)
+    # archives are listed and unpacked into the work folder; members become items of their own (pointer archive!/member)
+    for it in list(items):
+        if it.get('type') in ('zip', 'tar', 'gzip') and it['status'] == 'ok':
+            dest = work / 'expanded' / re.sub(r'[^\w.-]+', '_', it['path'])
+            try:
+                done, refused = expand_archive(Path(it['_abs']), it['type'], dest)
+            except Exception as e:
+                it['problems'].append(f'archive cannot be unpacked: {type(e).__name__}: {str(e)[:120]}')
+                continue
+            it['expanded_to'] = str(dest)
+            if refused:
+                it['problems'].append(f'{len(refused)} member(s) refused (unsafe path): {refused[:5]}')
+            for mname in done:
+                mp = dest / mname
+                sub = inventory_one(mp, dest)
+                sub['path'] = f'{it["path"]}!/{norm_name(mname)}'
+                sub['expanded_from'] = it['path']
+                sub['_abs'] = str(mp)
+                items.append(sub)
+    for i, it in enumerate(items, 1):
+        it['id'] = f'F{i:03d}'
+    for it in items:
+        if it['status'] != 'ok':
+            it['fields'] = name_fields(it['path'])
+            continue
+        fields, text = extract(Path(it['_abs']), it, root)
+        it['fields'] = fields
+        if text:
+            it['_text'] = text[:200000]
+            it['text_hash'] = hashlib.sha256(text_norm(text).encode()).hexdigest() if len(text_norm(text)) > 40 else None
+        it['category'] = guess_category(it['path'], it.get('type'))
+    by_id = {it['id']: it for it in items}
+    lookup = Lookup(items)
+    # companion tables: metadata rows, aliases, existing index/catalog
+    tables, aliases, index_rows, meta_conflicts = [], [], [], []
+    for it in items:
+        if it['status'] != 'ok' or it.get('type') not in ('csv', 'tsv', 'xlsx', 'json', 'jsonl', 'text'):
+            continue
+        rows = table_rows(Path(it['_abs']), it['type'])
+        if not rows:
+            continue
+        cols = list(rows[0].keys())
+        fcols = [c for c in cols if FILE_COL.match(c.strip())] or [c for c in cols if re.search(r'file|path|文件|name|名', c, re.I)]
+        acol = [c for c in cols if ALIAS_COL.search(c) and c not in fcols[:1]]
+        ccol = [c for c in cols if CANON_COL.search(c) and c not in fcols[:1]]
+        if not fcols and not (acol and ccol):
+            continue
+        roles = set()
+        hcol = [c for c in cols if HASH_COL.search(c)]
+        matched = 0
+        for n, r in enumerate(rows, 2):
+            ids = set()
+            for c in fcols:
+                ids |= lookup.exact(r.get(c))
+            for c in acol + ccol:
+                ids |= lookup.exact(r.get(c))
+            ptr = f'{it["path"]} row {n}'
+            names = [str(r.get(c)).strip() for c in fcols + acol + ccol if str(r.get(c) or '').strip()]
+            if hcol and fcols:
+                roles.add('index')
+                index_rows.append({'listed_path': str(r.get(fcols[0]) or '').strip(), 'hash': str(r.get(hcol[0]) or '').strip().lower(), 'hash_col': hcol[0],
+                                   'at': ptr, 'row': {k: v for k, v in r.items() if v not in (None, '')}})
+            if (acol or ccol) and len(set(names)) >= 2:
+                roles.add('aliases')
+                for nm in names:
+                    lookup.add(nm, ids)
+                    lookup.add(Path(nm).stem, ids)
+                if ids:
+                    aliases.append({'names': sorted(set(names)), 'files': sorted(ids), 'at': ptr})
+            if not ids:
+                continue
+            matched += 1
+            for c, v in r.items():
+                if c in fcols or v in (None, '') or HASH_COL.search(c):
+                    continue
+                k = 'meta_' + colname(c)
+                for fid in ids:
+                    prev = by_id[fid]['fields'].get(k)
+                    if prev and str(prev['value']) != str(v):
+                        meta_conflicts.append({'file': fid, 'field': k, 'values': [prev['value'], v], 'at': [prev['source'] + ' ' + str(prev.get('pointer', '')), ptr]})
+                    by_id[fid]['fields'][k] = F(v.strip() if isinstance(v, str) else v, it['path'], f'row {n} column "{c}"')
+        if matched:
+            roles.add('metadata')
+        if roles:
+            tables.append({'file': it['path'], 'id': it['id'], 'rows': len(rows), 'columns': cols, 'rows_matched_to_files': matched, 'roles': sorted(roles)})
+    claims = parse_notes(items, lookup, by_id, root)
+    st = {'tool': f'rfl {VERSION}', 'started': NOW(), 'case_path': str(cp), 'task_path': str(tp), 'root': str(root),
+          'case_id': case.get('case_id') or case.get('id'), 'contract': case.get('output_contract') or {},
+          'items': items, 'missing_materials': missing, 'tables': tables, 'aliases': aliases, 'claims': claims,
+          'index_rows': index_rows, 'meta_conflicts': meta_conflicts, 'questions': find_questions(case, task, items, root),
+          'rules': find_rules(case, task), 'changes': [{'at': NOW(), 'what': 'start: inventory, fields, analysis'}]}
+    st['docs'] = analyse(st)
+    st['reconcile'] = reconcile(st)
+    choose_fields(st)
+    st.setdefault('plan', default_plan(st))
+    save(a, st)
+    build_result(a, st)
+    digest(st)
+
+
+def reconcile(st):
+    """an existing index/catalog (rows with path + hash) against the files actually present: ok, changed, moved/renamed,
+    missing, recoverable from another copy, and files the index does not know"""
+    rows = st.get('index_rows') or []
+    if not rows:
+        return None
+    items = [it for it in st['items'] if it.get('sha256')]
+    byhash = defaultdict(list)
+    md5 = {}
+    for it in items:
+        byhash[it['sha256']].append(it)
+    out, listed = [], set()
+    for r in rows:
+        h = r['hash']
+        algo = 'md5' if re.search(r'md5', r['hash_col'], re.I) or len(h) == 32 else 'sha1' if len(h) == 40 else 'sha256'
+        if algo != 'sha256':
+            for it in items:
+                if it['id'] not in md5:
+                    md5[it['id']] = {'md5': hashlib.md5(Path(it['_abs']).read_bytes()).hexdigest(), 'sha1': hashlib.sha1(Path(it['_abs']).read_bytes()).hexdigest()}
+            hits = [it for it in items if md5[it['id']][algo] == h]
+        else:
+            hits = byhash.get(h, [])
+        lp = r['listed_path']
+        at_path = [it for it in items if it['path'] == lp or it['name'] == Path(lp).name]
+        for it in at_path + hits:
+            listed.add(it['id'])
+        if at_path and any(it in hits for it in at_path):
+            state, detail = 'ok', 'present, hash matches'
+        elif at_path and hits:
+            state, detail = 'changed_recoverable', f'file at the listed path differs; the listed content exists as {", ".join(i["path"] for i in hits)}'
+        elif at_path:
+            state, detail = 'changed', f'file at the listed path has a different hash ({at_path[0].get("sha256", "?")[:12]}…); no copy with the listed hash'
+        elif hits:
+            state, detail = 'moved_or_renamed', f'listed path missing; same content found at {", ".join(i["path"] for i in hits)}'
+        elif not h:
+            state, detail = 'no_hash_in_index', 'listed path missing and the index gives no hash'
+        else:
+            state, detail = 'missing', 'listed path missing and no file has the listed hash'
+        out.append({'listed': lp, 'algo': algo, 'state': state, 'detail': detail, 'at': r['at'], 'found_as': [i['id'] for i in hits]})
+    unindexed = [it['id'] for it in items if it['id'] not in listed and not any(t['id'] == it['id'] for t in st.get('tables', []))]
+    return {'rows': out, 'states': dict(Counter(x['state'] for x in out)), 'files_not_in_index': unindexed}
+
+
+PRIORITY = {  # where a field's value is taken from, best first (a curated table beats embedded metadata beats the name)
+    'title': ['meta_title', 'office_title', 'xmp_title', 'pdf_title', 'text_title', 'first_text_line'],
+    'author': ['meta_author', 'office_creator', 'xmp_creator', 'pdf_author', 'text_author'],
+    'year': ['meta_year', 'meta_date', 'date_in_name', 'year_in_name', 'office_created', 'pdf_creationdate', 'exif_datetime', 'date_in_text'],
+    'date': ['meta_date', 'date_in_name', 'office_modified', 'pdf_moddate', 'office_created', 'pdf_creationdate', 'exif_datetime', 'date_in_text'],
+    'project': ['meta_project', 'batch_project', 'project_code_in_name'],
+    'doi': ['meta_doi', 'doi', 'xmp_doi'],
+    'version': ['meta_version', 'version_in_name', 'office_revision'],
+    'type': ['meta_type'],
+    'instrument': ['meta_instrument'],
+    'access': ['meta_access'],
+}
+
+
+def year_of(v):
+    if v is None:
+        return None
+    m = re.search(r'(19|20)\d{2}', str(v).replace('D:', ''))
+    return int(m.group(0)) if m else None
+
+
+def batch_project(st):
+    case = json.loads(Path(st['case_path']).read_text(encoding='utf-8')) if Path(st['case_path']).exists() else {}
+    task = (Path(st['task_path']).read_text(encoding='utf-8', errors='ignore') if st.get('task_path') and Path(st['task_path']).exists() else '')
+    txt = json.dumps({k: v for k, v in case.items() if k not in ('materials', 'output_contract')}, ensure_ascii=False) + task
+    named = set(PROJECT_RX.findall(txt))
+    in_tables = {str(it['fields']['meta_project']['value']) for it in st['items'] if it.get('fields', {}).get('meta_project')}
+    cands = (named & in_tables) or (named if len(named) == 1 else set()) or (in_tables if len(in_tables) == 1 else set())
+    return sorted(cands)[0] if len(cands) == 1 else None
+
+
+def choose_fields(st):
+    bp = batch_project(st)
+    for it in st['items']:
+        if bp and it.get('fields') is not None and not it['fields'].get('meta_project'):
+            it['fields']['batch_project'] = F(bp, 'case.json / task.md', how='the whole batch belongs to the one project the case names')
+        chosen, missing = {}, []
+        for f, keys in PRIORITY.items():
+            cands = [(k, it.get('fields', {}).get(k)) for k in keys if it.get('fields', {}).get(k) and it['fields'][k].get('value') not in (None, '', [])]
+            if not cands:
+                missing.append(f)
+                continue
+            k, v = cands[0]
+            val = year_of(v['value']) if f == 'year' else v['value']
+            if val in (None, ''):
+                missing.append(f)
+                continue
+            alts = {str(year_of(c[1]['value']) if f == 'year' else c[1]['value']) for c in cands}
+            chosen[f] = {'value': val, 'from': f'{v["source"]} · {v.get("pointer") or v.get("how") or k}', 'field_key': k}
+            if len(alts) > 1 and f in ('year', 'title', 'author', 'doi', 'project', 'version'):
+                chosen[f]['other_values'] = [{'value': year_of(c[1]['value']) if f == 'year' else c[1]['value'], 'from': f'{c[1]["source"]} · {c[1].get("pointer") or c[1].get("how") or c[0]}'} for c in cands[1:]
+                                             if str(year_of(c[1]['value']) if f == 'year' else c[1]['value']) != str(val)][:3]
+        chosen['category'] = {'value': it.get('fields', {}).get('meta_type', {}).get('value') or it.get('category') or 'other',
+                              'from': 'metadata table' if it.get('fields', {}).get('meta_type') else 'rule on name/path/type (guess)'}
+        it['chosen'], it['missing_fields'] = chosen, missing
+
+
+def default_plan(st):
+    r = st.get('rules') or {}
+    layout = r.get('layout', {}).get('value')
+    return {'template': layout if isinstance(layout, str) and '{' in layout else '{category}/{doc}/{name}',
+            'template_from': r.get('layout', {}).get('from') or 'default (no layout rule found in the case)',
+            'old_versions': 'subfolder', 'old_versions_dir': '_versions', 'duplicates': 'record_only', 'expand_archives': True,
+            'name_rule': 'keep', 'retention': (r.get('retention') or {}).get('value'), 'access': (r.get('access') or {}).get('value'),
+            'overrides': {}, 'doc_names': {}}
+
+
+def save(a, st):
+    Path(a.work).mkdir(parents=True, exist_ok=True)
+    (Path(a.work) / 'state.json').write_text(json.dumps(st, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+
+
+def load(a):
+    p = Path(a.work) / 'state.json'
+    if not p.exists():
+        raise SystemExit('先运行 start')
+    return json.loads(p.read_text(encoding='utf-8'))
+
+
+def digest(st):
+    items = st['items']
+    ok = [i for i in items if i['status'] == 'ok']
+    print(f'案例 {st["case_id"]}：输入根目录 {st["root"]}；文件 {len(items)}（可读 {len(ok)}，' + '，'.join(f'{k} {v}' for k, v in Counter(i['status'] for i in items).items() if k != 'ok') + '）')
+    if st['missing_materials']:
+        print(f'  案例列出但找不到：{st["missing_materials"]}')
+    print('  类型：' + '，'.join(f'{k} {v}' for k, v in Counter(i.get('type') for i in ok).most_common()))
+    probs = [(i['path'], p) for i in items for p in i['problems']]
+    if probs:
+        print(f'  问题 {len(probs)}：' + '；'.join(f'{p} — {q}' for p, q in probs[:12]))
+    print(f'  伴随表格 {len(st["tables"])}：' + '；'.join(f'{t["file"]}（{"/".join(t["roles"])}，{t["rows_matched_to_files"]}/{t["rows"]} 行对上文件）' for t in st['tables']))
+    print(f'  说明/日志里的版本陈述 {len(st["claims"])} 条：' + '，'.join(f'{k} {v}' for k, v in Counter(c['kind'] for c in st['claims']).items()))
+    dups = sum(len(d['duplicates']) for d in st['docs'])
+    multi = [d for d in st['docs'] if len(d['versions']) > 1]
+    print(f'  文档（按内容归并）{len(st["docs"])} 个；完全相同的副本组 {dups}；多版本文档 {len(multi)}')
+    for d in multi[:12]:
+        by = {i['id']: i for i in items}
+        print(f'   {d["doc_id"]} {d["label"][:50]}：' + ' → '.join(by[v['representative']]['name'] + ('★' if v['representative'] == d['current'] else '') + (f'({v["role"]})' if v['role'] in ('deprecated', 'damaged') else '') for v in d['versions'])
+              + f'；当前版依据：{d["current_how"]}' + (f'；冲突：{d["conflicts"]}' if d['conflicts'] else ''))
+    if st.get('reconcile'):
+        print(f'  旧索引核对：{st["reconcile"]["states"]}；不在索引里的文件 {len(st["reconcile"]["files_not_in_index"])}')
+    if st['meta_conflicts']:
+        print(f'  元数据冲突 {len(st["meta_conflicts"])} 条（同一字段两个值）')
+    miss = Counter(f for i in ok for f in i.get('missing_fields', []))
+    print('  字段缺失（文件数）：' + '，'.join(f'{k} {v}' for k, v in miss.most_common()))
+    print(f'  规则：{json.dumps(st["rules"], ensure_ascii=False)[:400] or "无"}')
+    print(f'  目录模板：{st["plan"]["template"]}（{st["plan"]["template_from"]}）')
+    if st['questions']:
+        print(f'  检索/问题 {len(st["questions"])} 条：' + '；'.join(q['question'][:80] for q in st['questions'][:8]))
+    print(f'  合同字段：{list(st["contract"])}')
+    if not os.environ.get('RFL_QA'):
+        print(f'下一步：核对规则与模板（必要时写 /app/work/plan.json 再 ingest --plan），然后 ingest')
+
+
+# ============================================================================ ingest: copy by template, verify, log, recovery
+def slug(s, keep_case=True):
+    s = unicodedata.normalize('NFC', str(s)).strip()
+    s = re.sub(r'[\x00-\x1f/\\:*?"<>|]+', '_', s)
+    s = re.sub(r'\s+', '_', s)
+    s = re.sub(r'_+', '_', s).strip('._') or 'unnamed'
+    return s if keep_case else s.lower()
+
+
+def target_for(st, it, doc, ver, plan):
+    cur_it = next(i for i in st['items'] if i['id'] == doc['current'])
+    if it['id'] != cur_it['id'] and plan.get('versions_follow_current', True):
+        # every version of one document lives in the current version's folder: directory from the current, file name its own
+        cur_ver = next(v for v in doc['versions'] if cur_it['id'] in v['files'])
+        cur_path, miss = target_for(st, cur_it, doc, cur_ver, plan)
+        name = it['name'] if plan.get('name_rule', 'keep') == 'keep' else slug(Path(it['name']).stem, False) + it['ext']
+        p = Path(cur_path).parent / slug(name)
+        tag = f'__v{ver["order"]}' + ('_' + ver['role'].split()[0] if ver['role'] in ('deprecated', 'damaged') else '')
+        if ver['role'] != 'current' and doc['current'] not in ver['files']:
+            if plan.get('old_versions') == 'subfolder':
+                p = p.parent / plan.get('old_versions_dir', '_versions') / (p.stem + tag + p.suffix)
+            elif plan.get('old_versions') == 'suffix':
+                p = p.parent / (p.stem + tag + p.suffix)
+        return str(p), miss
+    ch = it.get('chosen', {})
+    docname = plan.get('doc_names', {}).get(doc['doc_id']) or core_stem(cur_it['name']) or doc['label']
+    name = it['name'] if plan.get('name_rule', 'keep') == 'keep' else slug(Path(it['name']).stem, False) + it['ext']
+    vals = {'category': ch.get('category', {}).get('value'), 'doc': docname, 'doc_id': doc['doc_id'], 'name': name, 'stem': Path(name).stem,
+            'ext': it['ext'].lstrip('.') or 'noext', 'year': ch.get('year', {}).get('value'), 'project': ch.get('project', {}).get('value'),
+            'author': (str(ch.get('author', {}).get('value') or '').split(',')[0].split(';')[0].split()[-1:] or [None])[0],
+            'version': f'v{ver["order"]}', 'type': it.get('type'), 'date': ch.get('date', {}).get('value'), 'instrument': ch.get('instrument', {}).get('value')}
+    for k, v in (plan.get('overrides', {}).get(it['id']) or {}).items():
+        vals[k] = v
+    used_missing = []
+
+    def sub(m):
+        k = m.group(1)
+        v = vals.get(k)
+        if v in (None, ''):
+            used_missing.append(k)
+            return f'unknown-{k}'
+        return slug(v)
+    rel = re.sub(r'\{(\w+)\}', sub, plan['template'])
+    if '{name}' not in plan['template'] and '{stem}' not in plan['template'] and not Path(rel).suffix:
+        rel = rel.rstrip('/') + '/' + slug(name)
+    p = Path(rel)
+    if ver['role'] != 'current' and doc['current'] not in ver['files']:
+        tag = f'__v{ver["order"]}' + ('_' + ver['role'].split()[0] if ver['role'] in ('deprecated', 'damaged') else '')
+        if plan.get('old_versions') == 'subfolder':
+            p = p.parent / plan.get('old_versions_dir', '_versions') / (p.stem + tag + p.suffix)
+        elif plan.get('old_versions') == 'suffix':
+            p = p.parent / (p.stem + tag + p.suffix)
+    return str(p), used_missing
+
+
+def log_op(out, op):
+    op = {'at': NOW(), **op}
+    with open(Path(out) / 'ops.jsonl', 'a', encoding='utf-8') as fh:
+        fh.write(json.dumps(op, ensure_ascii=False) + '\n')
+    return op
+
+
+def ingest(a):
+    st = load(a)
+    plan = dict(st['plan'])
+    if a.plan:
+        plan.update(json.loads(Path(a.plan).read_text(encoding='utf-8')))
+        plan['template_from'] = plan.get('template_from') if 'template_from' in json.loads(Path(a.plan).read_text(encoding='utf-8')) else f'{a.plan}'
+    if a.template:
+        plan['template'], plan['template_from'] = a.template, 'ingest --template'
+    for k in ('old_versions', 'duplicates'):
+        if getattr(a, k, None):
+            plan[k] = getattr(a, k)
+    st['plan'] = plan
+    out = Path(a.out)
+    lib = out / 'library'
+    lib.mkdir(parents=True, exist_ok=True)
+    by = {i['id']: i for i in st['items']}
+    total = sum(i.get('size', 0) for i in st['items'] if i['status'] == 'ok')
+    free = shutil.disk_usage(out).free
+    rows, done_targets = [], {}
+    ops = []
+    if free < total * 1.1:
+        ops.append(log_op(out, {'op': 'abort', 'reason': f'not enough space: need ~{total} bytes, free {free}'}))
+        st['ingest'] = {'aborted': f'not enough space: need ~{total} bytes, free {free}', 'rows': []}
+        save(a, st)
+        build_result(a, st)
+        print(st['ingest']['aborted'])
+        return
+    vinfo = {}
+    for d in st['docs']:
+        for v in d['versions']:
+            for f in v['files']:
+                vinfo[f] = (d, v)
+    for it in st['items']:
+        row = {'id': it['id'], 'source': it['path'], 'size': it.get('size'), 'type': it.get('type'), 'sha256_source': it.get('sha256'), 'mtime': it.get('mtime'), 'mode': it.get('mode')}
+        if it['status'] != 'ok':
+            row.update(action='skipped', reason='; '.join(it['problems']) or it['status'], status=it['status'])
+            ops.append(log_op(out, {'op': 'skip', 'file': it['path'], 'reason': row['reason']}))
+            rows.append(row)
+            continue
+        if it.get('type') in ('zip', 'tar', 'gzip') and it.get('expanded_to') and plan.get('expand_archives', True):
+            row['note'] = 'archive: members ingested one by one (see rows with source "' + it['path'] + '!/…"); the archive itself is kept too'
+        d, v = vinfo[it['id']]
+        row.update(doc_id=d['doc_id'], version_order=v['order'], version_role=v['role'], current=(d['current'] in v['files']))
+        if it['id'] != v['representative']:
+            rep = by[v['representative']]
+            row.update(action='not_copied_duplicate' if plan.get('duplicates') == 'record_only' else 'copied_duplicate', duplicate_of=v['representative'],
+                       reason=f'same sha256 as {rep["path"]}')
+            if plan.get('duplicates') != 'record_only':
+                tgt, _ = target_for(st, it, d, v, plan)
+                tgt = str(Path(tgt).parent / '_duplicates' / Path(tgt).name)
+                row.update(_tgt=tgt)
+            else:
+                ops.append(log_op(out, {'op': 'dedupe', 'file': it['path'], 'kept': rep['path'], 'sha256': it['sha256']}))
+                rows.append(row)
+                continue
+        tgt, miss = row.pop('_tgt', None) or target_for(st, it, d, v, plan), []
+        if isinstance(tgt, tuple):
+            tgt, miss = tgt
+        if miss:
+            row['template_fields_missing'] = miss
+        base, n = tgt, 2
+        while tgt in done_targets and done_targets[tgt] != it['sha256']:
+            p = Path(base)
+            tgt = str(p.parent / f'{p.stem}__{n}{p.suffix}')
+            n += 1
+        if tgt != base:
+            row['conflict'] = f'target name {base} already taken by different content in this run: stored as {tgt}'
+            ops.append(log_op(out, {'op': 'conflict', 'file': it['path'], 'wanted': base, 'stored_as': tgt}))
+        dst = lib / tgt
+        if dst.exists():
+            h = sha256(dst)
+            if h == it['sha256']:
+                row.update(action='already_present', target=tgt, sha256_target=h, verified=True)
+                done_targets[tgt] = h
+                ops.append(log_op(out, {'op': 'skip_existing', 'file': it['path'], 'target': tgt, 'sha256': h}))
+                rows.append(row)
+                continue
+            p = Path(tgt)
+            tgt = str(p.parent / f'{p.stem}__new{p.suffix}')
+            row['conflict'] = f'{p} already existed with different content (sha256 {h[:12]}…): kept it, stored this file as {tgt}'
+            dst = lib / tgt
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        ok, err = False, None
+        for attempt in (1, 2):
+            try:
+                shutil.copy2(it['_abs'], dst)
+                h2 = sha256(dst)
+                if h2 == it['sha256']:
+                    ok = True
+                    break
+                err = f'hash after copy {h2[:12]}… differs from source'
+            except OSError as e:
+                err = f'{type(e).__name__}: {e.strerror}'
+        row.update(target=tgt, action='copied' if ok else 'failed', verified=ok, sha256_target=sha256(dst) if dst.exists() else None)
+        if not ok:
+            row['reason'] = err
+        done_targets[tgt] = it['sha256']
+        ops.append(log_op(out, {'op': 'copy', 'file': it['path'], 'target': f'library/{tgt}', 'sha256': it['sha256'], 'verified': ok, 'error': err}))
+        rows.append(row)
+    st['ingest'] = {'rows': rows, 'plan': plan, 'at': NOW(), 'counts': dict(Counter(r['action'] for r in rows))}
+    st['changes'].append({'at': NOW(), 'what': f'ingest with template {plan["template"]}: ' + json.dumps(st['ingest']['counts'], ensure_ascii=False)})
+    write_files(a, st)
+    save(a, st)
+    build_result(a, st)
+    print(f'入库：{st["ingest"]["counts"]}；模板 {plan["template"]}（{plan["template_from"]}）')
+    for r in rows:
+        if r['action'] in ('failed', 'skipped') or r.get('conflict'):
+            print(f'  {r["source"]}: {r["action"]} {r.get("reason") or r.get("conflict")}')
+    print(f'文件：{out}/manifest.csv, versions.json, ops.jsonl, recovery.sh, SHA256SUMS, directory_tree.txt；下一步 verify / ask / archive / result')
+
+
+def tree(root):
+    lines = []
+    for dp, dn, fn in sorted(os.walk(root)):
+        dn.sort()
+        depth = len(Path(dp).relative_to(root).parts)
+        if depth:
+            lines.append('    ' * (depth - 1) + Path(dp).name + '/')
+        for f in sorted(fn):
+            lines.append('    ' * depth + f)
+    return '\n'.join(lines)
+
+
+def write_files(a, st):
+    out = Path(a.out)
+    rows = st['ingest']['rows']
+    by = {i['id']: i for i in st['items']}
+    flat = []
+    for r in rows:
+        it = by[r['id']]
+        ch = it.get('chosen', {})
+        rec = {**r, **{f: ch.get(f, {}).get('value') for f in ('title', 'author', 'year', 'date', 'project', 'doi', 'version', 'category')}}
+        rec['field_sources'] = '; '.join(f'{f}<-{ch[f]["from"]}' for f in ch if ch[f].get('from'))
+        rec['missing_fields'] = ','.join(it.get('missing_fields', []))
+        rec['problems'] = '; '.join(it.get('problems', []))
+        flat.append(rec)
+    cols = ['id', 'source', 'action', 'target', 'sha256_source', 'sha256_target', 'verified', 'size', 'type', 'category', 'doc_id', 'version_order', 'version_role',
+            'current', 'duplicate_of', 'title', 'author', 'year', 'date', 'project', 'doi', 'version', 'field_sources', 'missing_fields', 'mtime', 'mode', 'reason', 'conflict', 'problems']
+    with open(out / 'manifest.csv', 'w', newline='', encoding='utf-8') as fh:
+        w = csv.DictWriter(fh, fieldnames=cols, extrasaction='ignore')
+        w.writeheader()
+        for r in flat:
+            w.writerow({k: ('' if r.get(k) is None else r.get(k)) for k in cols})
+    (out / 'manifest.json').write_text(json.dumps([{**r, 'fields': {k: v for k, v in by[r['id']].get('fields', {}).items()}} for r in rows], ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+    (out / 'versions.json').write_text(json.dumps(compact_docs(st), ensure_ascii=False, indent=1), encoding='utf-8')
+    lib = out / 'library'
+    sums = []
+    for r in rows:
+        if r.get('target') and r.get('verified'):
+            sums.append(f'{r["sha256_target"]}  library/{r["target"]}')
+    (out / 'SHA256SUMS').write_text('\n'.join(sums) + '\n', encoding='utf-8')
+    (out / 'directory_tree.txt').write_text('library/\n' + '\n'.join('    ' + l for l in tree(lib).splitlines()) + '\n', encoding='utf-8')
+    undo = ['#!/bin/sh', '# recovery for this ingest. Sources were only read, never moved or changed.', f'# written {NOW()} by rfl {VERSION}',
+            '# 1) check the delivered copies:   (cd "$(dirname "$0")" && sha256sum -c SHA256SUMS)   # or: shasum -a 256 -c SHA256SUMS',
+            '# 2) restore one damaged/missing copy from its source (lines below, one per file)',
+            '# 3) undo the whole ingest: run this script with "undo"', 'set -e', 'OUT="$(cd "$(dirname "$0")" && pwd)"', 'if [ "$1" = "undo" ]; then']
+    for r in rows:
+        if r.get('action') == 'copied':
+            undo.append(f'  rm -f "$OUT/library/{r["target"]}"')
+    undo += ['  find "$OUT/library" -type d -empty -delete', '  exit 0', 'fi']
+    for r in rows:
+        if r.get('action') in ('copied', 'already_present'):
+            src = by[r['id']]['_abs']
+            undo.append(f'# {r["id"]}: restore library/{r["target"]} (sha256 {r["sha256_source"]})')
+            undo.append(f'[ "$1" = "restore" ] && [ "$2" = "{r["id"]}" ] && cp -p "{src}" "$OUT/library/{r["target"]}" || true')
+    (out / 'recovery.sh').write_text('\n'.join(undo) + '\n', encoding='utf-8')
+    with open(out / 'library_index.csv', 'w', newline='', encoding='utf-8') as fh:
+        w = csv.writer(fh)
+        w.writerow(['path', 'sha256', 'size', 'doc_id', 'version_order', 'version_role', 'current', 'source', 'title', 'year'])
+        for r in flat:
+            if r.get('target'):
+                w.writerow([f'library/{r["target"]}', r['sha256_target'], r['size'], r.get('doc_id'), r.get('version_order'), r.get('version_role'), r.get('current'), r['source'], r.get('title') or '', r.get('year') or ''])
+
+
+def compact_docs(st):
+    by = {i['id']: i for i in st['items']}
+    nm = lambda f: by[f]['path']
+    out = []
+    for d in st['docs']:
+        out.append({'doc_id': d['doc_id'], 'label': d['label'], 'current': nm(d['current']), 'current_because': d['current_how'],
+                    'versions': [{'order': v['order'], 'file': nm(v['representative']), 'role': v['role'], 'sha256': v['sha256'],
+                                  'same_content_copies': [nm(f) for f in v['files'] if f != v['representative']], 'evidence': v['evidence']} for v in d['versions']],
+                    'supersedes': [{'newer': nm(s['newer']), 'older': nm(s['older']), 'because': s['evidence'], 'difference': s['difference']} for s in d['supersedes']],
+                    'grouped_because': sorted({e for l in d['links'] for e in l['evidence']})[:8], 'conflicts': d['conflicts'], 'notes_used': d['claims'][:10]})
+    return out
+
+
+def verify(a):
+    st = load(a)
+    out = Path(a.out)
+    rows = (st.get('ingest') or {}).get('rows') or []
+    res = {'checked': 0, 'ok': 0, 'missing': [], 'changed': [], 'extra': []}
+    known = set()
+    for r in rows:
+        if r.get('target') and r.get('verified'):
+            p = out / 'library' / r['target']
+            known.add(str(p.resolve()))
+            res['checked'] += 1
+            if not p.exists():
+                res['missing'].append(r['target'])
+            elif sha256(p) != r['sha256_source']:
+                res['changed'].append(r['target'])
+            else:
+                res['ok'] += 1
+    for dp, dn, fn in os.walk(out / 'library'):
+        for f in fn:
+            if str((Path(dp) / f).resolve()) not in known:
+                res['extra'].append(str((Path(dp) / f).relative_to(out / 'library')))
+    res['at'] = NOW()
+    st['verify'] = res
+    log_op(out, {'op': 'verify', **{k: (v if isinstance(v, int) else len(v)) for k, v in res.items() if k != 'at'}})
+    save(a, st)
+    build_result(a, st)
+    print(f'校验：{res["ok"]}/{res["checked"]} 一致；缺失 {len(res["missing"])}，内容变了 {len(res["changed"])}，清单外 {len(res["extra"])}')
+    for k in ('missing', 'changed', 'extra'):
+        if res[k]:
+            print(f'  {k}: {res[k][:10]}' + ('（用 recovery.sh restore <id> 从源文件恢复）' if k != 'extra' else ''))
+
+
+# ============================================================================ search
+def terms_of(q):
+    q = unicodedata.normalize('NFKC', q).lower()
+    words = [w for w in re.findall(r'[a-z0-9][a-z0-9._-]*', q) if w not in {'the', 'a', 'an', 'of', 'in', 'on', 'for', 'and', 'or', 'is', 'are', 'which', 'what', 'where', 'who', 'when', 'file', 'files', 'find', 'list', 'with', 'that', 'this', 'to', 'from', 'by', 'does', 'do', 'version', 'versions', 'latest', 'current'}]
+    for run in re.findall(r'[一-鿿]+', q):
+        run = re.sub(r'哪个|哪些|哪份|哪一|什么|找出|列出|检索|文件|的|是|了|和|与|版本|最新|当前|请|中|里', ' ', run)
+        for part in run.split():
+            words += [part[i:i + 2] for i in range(len(part) - 1)] or [part]
+    return list(dict.fromkeys(words))
+
+
+def ask_one(st, q):
+    terms = terms_of(q)
+    hits = []
+    tgt = {r['id']: r.get('target') for r in (st.get('ingest') or {}).get('rows', [])}
+    docs = {f: d for d in st['docs'] for f in d['members']}
+    for it in st['items']:
+        if it['status'] != 'ok':
+            continue
+        score, where = 0, []
+        for f, v in (it.get('fields') or {}).items():
+            sv = str(v.get('value', '')).lower()
+            for t in terms:
+                if t and t in sv:
+                    score += 3
+                    where.append(f'{f}={str(v.get("value"))[:80]} ({v.get("source")} {v.get("pointer", "")})'.strip())
+        for t in terms:
+            if t in it['path'].lower():
+                score += 2
+                where.append(f'path contains "{t}"')
+        txt = it.get('_text') or ''
+        if txt:
+            low = txt.lower()
+            for t in terms:
+                c = low.count(t)
+                if c:
+                    score += min(c, 3)
+                    i = low.find(t)
+                    line_no = txt[:i].count('\n') + 1
+                    where.append(f'text line {line_no}: "{txt[max(0, i - 40): i + 60].strip()}"'.replace('\n', ' '))
+        if score:
+            d = docs.get(it['id'])
+            hits.append({'file': it['path'], 'id': it['id'], 'score': score, 'library_path': tgt.get(it['id']), 'doc_id': d['doc_id'] if d else None,
+                         'is_current': bool(d and d['current'] == it['id']), 'current_version': next((i['path'] for i in st['items'] if d and i['id'] == d['current']), None),
+                         'matched': list(dict.fromkeys(where))[:6]})
+    hits.sort(key=lambda h: (-h['score'], not h['is_current'], h['file']))
+    return {'question': q, 'terms': terms, 'candidates': hits[:6]}
+
+
+def ask(a):
+    st = load(a)
+    qs = [{'id': f'Q{i}', 'question': q, 'from': 'ask command'} for i, q in enumerate(a.questions or [], 1)]
+    if a.all or not qs:
+        qs = st.get('questions') or qs
+    res = []
+    for q in qs:
+        r = ask_one(st, q['question'])
+        r.update(id=q['id'], asked_from=q['from'])
+        res.append(r)
+        print(f'[{q["id"]}] {q["question"]}')
+        for h in r['candidates'][:4]:
+            dest = f'library/{h["library_path"]}' if h['library_path'] else '未单独入库（内容相同的副本，见 manifest duplicate_of）'
+            print(f'   {h["score"]:>3} {h["file"]}{" ★当前版" if h["is_current"] else ""} {h["doc_id"]} -> {dest}；' + ' | '.join(h['matched'][:3]))
+        if not r['candidates']:
+            print('   没有命中：换个说法或换关键词再问；仍无结果就在答案里写“材料中没有”')
+    st['search'] = res
+    save(a, st)
+    build_result(a, st)
+    if not res:
+        print('没有问题：用 ask "问题1" "问题2" 提问')
+
+
+# ============================================================================ archive
+def archive(a):
+    st = load(a)
+    out = Path(a.out)
+    rows = (st.get('ingest') or {}).get('rows') or []
+    if not rows:
+        raise SystemExit('先 ingest')
+    plan = st['plan']
+    (out / 'archive').mkdir(exist_ok=True)
+    name = f'{slug(st.get("case_id") or "library")}_archive.zip'
+    zp = out / 'archive' / name
+    readme = [f'Archive of case {st.get("case_id")}', f'created: {NOW()} by rfl {VERSION}', f'source folder: {st["root"]}',
+              f'files: {sum(1 for r in rows if r.get("verified"))} verified copies; {sum(1 for r in rows if r["action"] == "not_copied_duplicate")} duplicates recorded only; '
+              f'{sum(1 for r in rows if r["action"] in ("skipped", "failed"))} skipped/failed (see manifest.csv)',
+              f'retention: {plan.get("retention") or "not stated in the case (set before hand-over)"}',
+              f'access: {plan.get("access") or "not stated in the case (set before hand-over)"}',
+              'check: unzip, then sha256sum -c SHA256SUMS (or shasum -a 256 -c SHA256SUMS)']
+    members = {}
+    with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED) as z:
+        for r in rows:
+            if r.get('target') and r.get('verified'):
+                arc = f'library/{r["target"]}'
+                z.write(out / 'library' / r['target'], arc)
+                members[arc] = r['sha256_source']
+        for f in ('manifest.csv', 'manifest.json', 'versions.json', 'SHA256SUMS', 'directory_tree.txt', 'library_index.csv', 'ops.jsonl', 'recovery.sh'):
+            if (out / f).exists():
+                z.write(out / f, f)
+        z.writestr('ARCHIVE_README.txt', '\n'.join(readme) + '\n')
+    bad = []
+    with zipfile.ZipFile(zp) as z:
+        for arc, h in members.items():
+            if hashlib.sha256(z.read(arc)).hexdigest() != h:
+                bad.append(arc)
+        test = z.testzip()
+    zh = sha256(zp)
+    (out / 'archive' / (name + '.sha256')).write_text(f'{zh}  {name}\n', encoding='utf-8')
+    st['archive'] = {'file': f'archive/{name}', 'sha256': zh, 'members': len(members), 'members_rechecked_ok': len(members) - len(bad), 'bad': bad,
+                     'zip_test': 'ok' if test is None else f'first bad member {test}', 'retention': plan.get('retention'), 'access': plan.get('access'), 'at': NOW()}
+    log_op(out, {'op': 'archive', 'file': f'archive/{name}', 'sha256': zh, 'members': len(members), 'bad': len(bad)})
+    st['changes'].append({'at': NOW(), 'what': f'archive {name}: {len(members)} files, {len(bad)} bad'})
+    save(a, st)
+    build_result(a, st)
+    print(f'归档包 archive/{name}：{len(members)} 个文件，重读校验不一致 {len(bad)}；sha256 {zh[:16]}…；保存期限 {plan.get("retention") or "案例未给"}，权限 {plan.get("access") or "案例未给"}')
+
+
+# ============================================================================ result.json
+ALIAS = [  # contract field name (any language) -> section; longest match wins; the field's description is tried when the name says nothing
+    ('inventory', 'inventory'), ('盘点', 'inventory'), ('清点', 'inventory'), ('input_files', 'inventory'), ('source_files', 'inventory'),
+    ('manifest', 'manifest'), ('清单', 'manifest'), ('file_list', 'manifest'), ('files', 'manifest'), ('catalog', 'manifest'), ('文件', 'manifest'), ('ingest', 'manifest'), ('入库', 'manifest'), ('落库', 'manifest'),
+    ('director', 'directory'), ('folder', 'directory'), ('tree', 'directory'), ('layout', 'directory'), ('structure', 'directory'), ('目录', 'directory'), ('结构', 'directory'), ('organi', 'directory'), ('归位', 'directory'),
+    ('metadata', 'metadata'), ('元数据', 'metadata'), ('field', 'metadata'), ('字段', 'metadata'), ('属性', 'metadata'),
+    ('version', 'versions'), ('版本', 'versions'), ('lineage', 'versions'), ('chain', 'versions'), ('supersed', 'versions'), ('history', 'versions'),
+    ('duplicat', 'duplicates'), ('dedup', 'duplicates'), ('重复', 'duplicates'), ('去重', 'duplicates'), ('副本', 'duplicates'),
+    ('hash', 'checksums'), ('checksum', 'checksums'), ('哈希', 'checksums'), ('校验', 'checksums'), ('integrity', 'checksums'), ('完整性', 'checksums'), ('verif', 'checksums'),
+    ('operation', 'operations'), ('log', 'operations'), ('日志', 'operations'), ('操作', 'operations'), ('change', 'change_records'), ('变更', 'change_records'), ('修改记录', 'change_records'),
+    ('provenance', 'provenance'), ('source', 'provenance'), ('来源', 'provenance'), ('出处', 'provenance'), ('origin', 'provenance'),
+    ('permission', 'permissions'), ('access', 'permissions'), ('权限', 'permissions'), ('scope', 'permissions'),
+    ('fail', 'failures'), ('skip', 'failures'), ('error', 'failures'), ('失败', 'failures'), ('跳过', 'failures'), ('异常', 'failures'), ('conflict', 'failures'), ('冲突', 'failures'), ('problem', 'failures'), ('issue', 'failures'),
+    ('recover', 'recovery'), ('恢复', 'recovery'), ('restore', 'recovery'), ('repair', 'recovery'), ('修复', 'recovery'), ('rollback', 'recovery'), ('undo', 'recovery'), ('reconcil', 'recovery'),
+    ('index', 'index'), ('索引', 'index'),
+    ('search', 'answers'), ('query', 'answers'), ('quer', 'answers'), ('question', 'answers'), ('answer', 'answers'), ('检索', 'answers'), ('问题', 'answers'), ('查询', 'answers'), ('回答', 'answers'), ('retriev', 'answers'), ('lookup', 'answers'),
+    ('archive', 'archive'), ('归档', 'archive'), ('package', 'archive'), ('打包', 'archive'), ('retention', 'archive'), ('保存期限', 'archive'),
+    ('knowledge', 'knowledge'), ('知识', 'knowledge'),
+    ('uncertain', 'uncertainty'), ('limit', 'uncertainty'), ('不确定', 'uncertainty'), ('局限', 'uncertainty'), ('gap', 'uncertainty'),
+    ('status', 'status'), ('状态', 'status'), ('note', 'status_notes'), ('说明', 'status_notes'), ('summary', 'summary'), ('摘要', 'summary'), ('总结', 'summary'),
+    ('result', 'manifest'), ('结果', 'manifest'), ('alias', 'aliases'), ('别名', 'aliases'), ('rule', 'rules_applied'), ('规则', 'rules_applied'), ('naming', 'rules_applied'), ('命名', 'rules_applied'),
+]
+
+
+def map_contract(contract, res, fill):
+    filled, out = {}, {}
+    for key in contract:
+        if key in (fill or {}):
+            out[key], filled[key] = fill[key], 'written by the agent'
+            continue
+        if key in res:
+            filled[key] = 'same name'
+            continue
+        lk = key.lower()
+        secs = list(dict.fromkeys(v for a2, v in sorted(ALIAS, key=lambda t: -len(t[0])) if a2 in lk and v in res))
+        if not secs:
+            ld = json.dumps(contract.get(key), ensure_ascii=False).lower()
+            secs = list(dict.fromkeys(v for a2, v in sorted(ALIAS, key=lambda t: -len(t[0])) if a2 in ld and len(a2) >= 4 and v in res))[:1]
+        if len(secs) == 1:
+            filled[key] = f'= {secs[0]}'
+        elif len(secs) > 1:              # a compound name (failures_and_recovery, metadata_manifest): all the sections it names
+            filled[key] = '= ' + ' + '.join(secs[:3])
+        else:
+            out[key], filled[key] = {'status': 'not_produced', 'reason': '没有对应的产出；见 status_notes'}, 'not produced'
+    return out, filled
+
+
+def build_result(a, st, answers=None, fill=None, final=False):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    items = st['items']
+    by = {i['id']: i for i in items}
+    ing = st.get('ingest') or {}
+    rows = ing.get('rows') or []
+    rmap = {r['id']: r for r in rows}
+    answers = answers if answers is not None else st.get('answers')
+    fill = fill if fill is not None else st.get('fill')
+    probs = [{'file': i['path'], 'problem': p} for i in items for p in i['problems']]
+    inv = [{'id': i['id'], 'path': i['path'], 'type': i.get('type'), 'size': i.get('size'), 'sha256': i.get('sha256'), 'mtime': i.get('mtime'), 'mode': i.get('mode'), 'owner': i.get('owner'),
+            'status': i['status'], **({'from_archive': i['expanded_from']} if i.get('expanded_from') else {}), **({'problems': i['problems']} if i['problems'] else {})} for i in items]
+    meta = []
+    for i in items:
+        ch = i.get('chosen') or {}
+        m = {'id': i['id'], 'file': i['path']}
+        for f, v in ch.items():
+            m[f] = v['value']
+            m[f + '_from'] = v['from']
+            if v.get('other_values'):
+                m[f + '_other_values'] = v['other_values']
+        if i.get('missing_fields'):
+            m['missing'] = i['missing_fields']
+        meta.append(m)
+    manifest = [{'id': r['id'], 'source': r['source'], 'action': r['action'], 'library_path': ('library/' + r['target']) if r.get('target') else None,
+                 'sha256': r.get('sha256_source'), 'verified_after_copy': r.get('verified'), 'doc_id': r.get('doc_id'), 'version': r.get('version_order'),
+                 'role': r.get('version_role'), 'current': r.get('current'), **({'duplicate_of': by[r['duplicate_of']]['path']} if r.get('duplicate_of') else {}),
+                 **({'reason': r['reason']} if r.get('reason') else {}), **({'conflict': r['conflict']} if r.get('conflict') else {})} for r in rows] or \
+               [{'id': i['id'], 'source': i['path'], 'action': 'not ingested yet', 'sha256': i.get('sha256')} for i in items]
+    docs = compact_docs(st)
+    dups = [{'kept': by[d['kept']]['path'], 'copies': [by[c]['path'] for c in d['copies']], 'sha256': d['sha256'], 'judged_by': 'identical sha256 (content), not by name'}
+            for doc in st['docs'] for d in doc['duplicates']]
+    failures = {'skipped_or_failed': [{'file': r['source'], 'action': r['action'], 'reason': r.get('reason')} for r in rows if r['action'] in ('skipped', 'failed')],
+                'name_conflicts': [{'file': r['source'], 'conflict': r['conflict']} for r in rows if r.get('conflict')],
+                'problems_found': probs, 'missing_materials': st.get('missing_materials') or [],
+                'version_conflicts': [{'doc_id': d['doc_id'], 'conflict': c} for d in st['docs'] for c in d['conflicts']],
+                'metadata_conflicts': st.get('meta_conflicts') or []}
+    if not rows:
+        failures['not_done'] = 'ingest has not run yet: nothing has been copied'
+    ops_counts = ing.get('counts') or {}
+    recovery = {'how': 'recovery.sh: "sh recovery.sh restore F003" copies one file back from its source; "sh recovery.sh undo" removes everything this ingest copied; "sha256sum -c SHA256SUMS" checks the copies',
+                'verify': st.get('verify') or 'not run', 'index_reconciliation': st.get('reconcile'),
+                'damaged_or_unreadable': [p for p in probs if re.search(r'damaged|truncated|empty|cannot|unreadable|permission', p['problem'])]}
+    search = st.get('search') or []
+    ans = {'answers': answers or None, 'search_runs': [{'id': s['id'], 'question': s['question'], 'top': [{k: h[k] for k in ('file', 'library_path', 'doc_id', 'is_current', 'matched')} for h in s['candidates'][:3]]} for s in search],
+           'questions_found_in_case': st.get('questions') or []}
+    verify_ok = isinstance(st.get('verify'), dict) and not st['verify']['missing'] and not st['verify']['changed']
+    answered = {str(x.get('id')) for x in (answers or []) if isinstance(x, dict) and x.get('answer') not in (None, '')}
+    unanswered = [q['id'] for q in (st.get('questions') or []) if q['id'] not in answered]
+    not_done = [r for r in rows if r['action'] in ('failed', 'skipped')]
+    complete = bool(final and rows and verify_ok and not not_done and not unanswered)
+    if complete and isinstance(fill, dict) and str(fill.get('status', '')).lower() in ('partial', 'failed'):
+        complete = False                      # the agent may lower the status (never raise it)
+    notes = []
+    if not rows:
+        notes.append('还没有入库（ingest 未运行）：以下只是盘点和分析')
+    if rows and not verify_ok:
+        notes.append('入库后的校验未运行或有不一致：见 recovery.verify')
+    if unanswered:
+        notes.append(f'{len(unanswered)}/{len(st.get("questions") or [])} 个检索问题还没有答案：{unanswered}（result --answers）')
+    for r in rows:
+        if r['action'] in ('skipped', 'failed'):
+            notes.append(f'{r["source"]}：{r["action"]}（{r.get("reason")}）— 未入库，所以整体状态是 partial')
+    unc = ['重复只按内容（sha256）判定；“同一文档的不同版本”由别名表、说明文件、DOI/题名、去掉版本标记后的文件名和正文相似度共同判断，每组的依据写在 versions[].grouped_because',
+           '版本先后以说明文件为准，其次是版本号、文件名日期、内嵌日期，最后才是修改时间（拷贝会改变修改时间）；依据写在 supersedes[].because']
+    if any(i.get('text_note', '').startswith('no text') for i in items):
+        unc.append('有 PDF 没有文字层（可能是扫描件）：这些文件的正文相似度和 DOI 没有读到')
+    if any(i.get('text_note', '').startswith('pdftotext not') for i in items):
+        unc.append('环境里没有 pdftotext：PDF 只读了元数据，没读正文')
+    miss = Counter(f for i in items for f in i.get('missing_fields', []))
+    if miss:
+        unc.append('字段缺失（文件数）：' + '，'.join(f'{k} {v}' for k, v in miss.most_common()) + '；缺失的字段留空，没有补猜')
+    summary = {'files_found': len(items), 'readable': sum(1 for i in items if i['status'] == 'ok'), 'documents': len(st['docs']),
+               'documents_with_several_versions': sum(1 for d in st['docs'] if len(d['versions']) > 1), 'identical_copies': sum(len(d['copies']) for d in [x for doc in st['docs'] for x in doc['duplicates']]),
+               'ingest': ops_counts or 'not run', 'verified_copies': sum(1 for r in rows if r.get('verified')), 'template': (ing.get('plan') or st['plan'])['template'],
+               'archive': (st.get('archive') or {}).get('file'), 'questions': len(st.get('questions') or []), 'answers': len(answers or [])}
+    res = {
+        'case_id': st.get('case_id'), 'status': 'complete' if complete else 'partial', 'summary': summary,
+        'inventory': inv, 'manifest': manifest, 'directory': {'root': 'library/', 'template': summary['template'], 'template_from': (ing.get('plan') or st['plan']).get('template_from'),
+                                                             'tree_file': 'directory_tree.txt', 'tree': (out / 'directory_tree.txt').read_text(encoding='utf-8').splitlines()[:120] if (out / 'directory_tree.txt').exists() else None},
+        'metadata': meta, 'versions': docs, 'duplicates': dups,
+        'checksums': {'algorithm': 'sha256', 'file': 'SHA256SUMS', 'per_file': 'manifest[].sha256 (source) = sha256 after copy (verified_after_copy)', 'verify': st.get('verify') or 'not run'},
+        'operations': {'counts': ops_counts, 'log': 'ops.jsonl (one JSON line per operation: time, op, file, target, sha256, outcome)', 'files': ['manifest.csv', 'manifest.json', 'versions.json', 'library_index.csv', 'SHA256SUMS', 'recovery.sh', 'directory_tree.txt']},
+        'provenance': {'source_root': st['root'], 'tables_used': st.get('tables'), 'notes_used': [{'kind': c['kind'], 'at': c['at'], 'text': c['text'][:160]} for c in st.get('claims', [])][:60],
+                       'field_sources': 'metadata[].<field>_from: table row/column, embedded document property, text line or file name'},
+        'permissions': {'source_modes': dict(Counter(i.get('mode') for i in items if i.get('mode'))), 'no_permission': [i['path'] for i in items if i['status'] == 'no_permission'],
+                        'access_scope': (ing.get('plan') or st['plan']).get('access') or 'not stated in the case', 'sources_modified': False},
+        'failures': failures, 'recovery': recovery, 'index': {'new_index': 'library_index.csv', 'old_index_check': st.get('reconcile')},
+        'aliases': st.get('aliases') or [], 'answers': ans, 'archive': st.get('archive') or 'not run',
+        'rules_applied': {'rules_found': st.get('rules'), 'plan': ing.get('plan') or st['plan']},
+        'status_notes': notes, 'uncertainty': unc, 'change_records': st.get('changes', []), 'tool': f'rfl {VERSION}', 'generated': NOW(),
+    }
+    res['knowledge'] = {'documents': [{'doc_id': d['doc_id'], 'label': d['label'], 'current': d['current'], 'versions': len(d['versions'])} for d in docs]}
+    extra, filled = map_contract(st.get('contract') or {}, res, fill)
+    # layout: case_id, status, the case's own fields (case order, content written once), contract_map, then the rest
+    lay = {'case_id': res['case_id'], 'status': res['status']}
+    moved = {}
+    for key in st.get('contract') or {}:
+        if key in lay:
+            continue
+        how = filled.get(key, '')
+        srcs = how[2:].split(' + ') if how.startswith('= ') else []
+        if srcs and all(x in moved for x in srcs):
+            lay[key] = f'同 {", ".join(moved[x] for x in srcs)}（同一份内容只写一次）'
+            continue
+        if len(srcs) == 1:
+            moved[srcs[0]] = key
+            lay[key] = res[srcs[0]]
+        elif srcs:
+            lay[key] = {}
+            for x in srcs:
+                lay[key][x] = res[x] if x not in moved else f'见 {moved[x]}'
+                moved.setdefault(x, key)
+        else:
+            lay[key] = extra.get(key, res.get(key))
+    lay['contract_map'] = filled
+    for k, v in res.items():
+        if k not in lay:
+            lay[k] = f'见 {moved[k]}（同一份内容只写一次）' if k in moved else v
+    (out / 'result.json').write_text(json.dumps(lay, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+    md = [f'# 资料入库结果 {res["case_id"]}（{res["status"]}）', '', '## 概况'] + [f'- {k}: {v}' for k, v in summary.items()]
+    md += ['', '## 版本与重复']
+    for d in docs:
+        if len(d['versions']) > 1 or any(v['same_content_copies'] for v in d['versions']):
+            md.append(f'- {d["doc_id"]} {d["label"][:60]}：当前 {d["current"]}（{d["current_because"]}）')
+            for s in d['supersedes']:
+                md.append(f'  - {s["newer"]} 替代 {s["older"]}（{s["because"]}）')
+            for v in d['versions']:
+                if v['same_content_copies']:
+                    md.append(f'  - 内容相同的副本：{v["file"]} = {", ".join(v["same_content_copies"])}')
+    md += ['', '## 跳过/失败/冲突'] + [f'- {x["file"]}: {x["action"]} {x["reason"]}' for x in failures['skipped_or_failed']] + [f'- {x["file"]}: {x["conflict"]}' for x in failures['name_conflicts']]
+    md += ['', '## 状态说明'] + [f'- {n}' for n in notes] + ['', '## 不确定性'] + [f'- {u}' for u in unc]
+    (out / 'result.md').write_text('\n'.join(md) + '\n', encoding='utf-8')
+    return lay
+
+
+def result(a):
+    st = load(a)
+    answers = json.loads(Path(a.answers).read_text(encoding='utf-8')) if a.answers else st.get('answers')
+    fill = json.loads(Path(a.fill).read_text(encoding='utf-8')) if a.fill else st.get('fill')
+    if answers is not None:
+        known = {i['id'] for i in st['items']} | {i['path'] for i in st['items']}
+        for x in answers if isinstance(answers, list) else []:
+            bad = [f for f in (x.get('files') or []) if f not in known]
+            if bad:
+                x['files_not_in_inventory'] = bad
+        st['answers'] = answers
+    if fill is not None:
+        st['fill'] = fill
+    st['changes'].append({'at': NOW(), 'what': 'result' + (' --final' if a.final else '')})
+    save(a, st)
+    lay = build_result(a, st, answers, fill, a.final)
+    problems = check(a, st, lay)
+    print(f'result.json：status={lay["status"]}；合同字段 {lay["contract_map"]}')
+    print('自查：' + ('通过' if not problems else '；'.join(problems)))
+
+
+def check(a, st, lay):
+    p = []
+    for k in st.get('contract') or {}:
+        if k not in lay:
+            p.append(f'合同字段缺失 {k}')
+    if lay.get('case_id') != st.get('case_id'):
+        p.append('case_id 不一致')
+    rows = (st.get('ingest') or {}).get('rows') or []
+    acc = {r['id'] for r in rows}
+    lost = [i['path'] for i in st['items'] if i['id'] not in acc]
+    if rows and lost:
+        p.append(f'{len(lost)} 个文件在清单里没有去向：{lost[:5]}')
+    if not rows:
+        p.append('还没 ingest')
+    answered = {str(x.get('id')) for x in (st.get('answers') or []) if isinstance(x, dict) and x.get('answer')}
+    left = [q['id'] for q in (st.get('questions') or []) if q['id'] not in answered]
+    if left:
+        p.append(f'检索问题未作答：{left}（answers.json 的 id 要和 ask 打印的 [id] 一致）')
+    return p
+
+
+# ============================================================================ CLI
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog='rfl.py', description='research file library: inventory, versions, ingest, archive')
+    ap.add_argument('--case', default=os.environ.get('RFL_CASE', '/input/case.json'))
+    ap.add_argument('--task', default=os.environ.get('RFL_TASK'))
+    ap.add_argument('--materials', default=os.environ.get('RFL_MATERIALS'), help='folder with the files (default: the folder of case.json)')
+    ap.add_argument('--work', default=os.environ.get('RFL_WORK', '/app/work'))
+    ap.add_argument('--out', default=os.environ.get('RFL_OUT', '/app/output'))
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('start', help='inventory, hashes, fields with sources, duplicates, version chains, notes, old index check; partial result.json')
+    p = sub.add_parser('ingest', help='copy every file into out/library by the template (never move/overwrite), verify hashes, write manifest/log/recovery')
+    p.add_argument('--plan', help='plan.json: template, old_versions (subfolder|suffix|same), duplicates (record_only|copy), doc_names {D001: name}, overrides {F001: {field: value}}, retention, access')
+    p.add_argument('--template', help='e.g. "{project}/{year}/{category}/{name}"; fields: category doc doc_id name stem ext year project author version type date instrument')
+    p.add_argument('--old-versions', dest='old_versions', choices=['subfolder', 'suffix', 'same'])
+    p.add_argument('--duplicates', choices=['record_only', 'copy'])
+    sub.add_parser('verify', help='re-hash every delivered copy against the manifest')
+    p = sub.add_parser('ask', help='search the library (fields with sources + text) for each question')
+    p.add_argument('questions', nargs='*')
+    p.add_argument('--all', action='store_true', help='the questions found in the case')
+    sub.add_parser('archive', help='zip library + manifest + checksums, re-read and verify every member')
+    p = sub.add_parser('result', help='write result.json (case contract first) and self-check')
+    p.add_argument('--answers', help='answers.json: [{"id": "Q1", "question": "...", "answer": "...", "files": ["F003"], "evidence": "manifest/version/text line"}]')
+    p.add_argument('--fill', help='fill.json {contract_field: value} for fields that need your own text')
+    p.add_argument('--final', action='store_true')
+    a = ap.parse_args(argv)
+    {'start': start, 'ingest': ingest, 'verify': verify, 'ask': ask, 'archive': archive, 'result': result}[a.cmd](a)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
