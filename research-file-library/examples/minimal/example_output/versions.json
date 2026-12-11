@@ -1,0 +1,441 @@
+[
+ {
+  "doc_id": "D001",
+  "label": "supplement 2023",
+  "current": "materials/supplement_2023.zip",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/supplement_2023.zip",
+    "role": "current",
+    "sha256": "eb4ea7309fb09330543c93e7cf1f2420be1b1d5433f376729d3ace060ee01368",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ },
+ {
+  "doc_id": "D002",
+  "label": "aliases",
+  "current": "materials/admin/aliases.csv",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/admin/aliases.csv",
+    "role": "current",
+    "sha256": "48ac01b3a28c112a539c1698c708745d0ca006a00881aab83bbf45a425b765d6",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ },
+ {
+  "doc_id": "D003",
+  "label": "metadata",
+  "current": "materials/admin/metadata.csv",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/admin/metadata.csv",
+    "role": "current",
+    "sha256": "3e33ef56338eb4ba440ab38711d20608bc715e0a61cf41717ab9fafc42462c34",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ },
+ {
+  "doc_id": "D004",
+  "label": "index",
+  "current": "materials/admin/old_index.csv",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/admin/old_index.csv",
+    "role": "current",
+    "sha256": "69bfd5f8e38d43c8eeec5593065f91acaab95bcdda0caa248034041795ad3a59",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ },
+ {
+  "doc_id": "D005",
+  "label": "version notes",
+  "current": "materials/admin/version_notes.txt",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/admin/version_notes.txt",
+    "role": "current",
+    "sha256": "b3e1733f2ed746d78cccd798e50319b78a5083e1858ba798904f53bd48afd3fa",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ },
+ {
+  "doc_id": "D006",
+  "label": "PV-2023-07 结题报告",
+  "current": "materials/reports/项目结题报告.docx",
+  "current_because": "latest by embedded date",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/reports/项目结题报告.docx",
+    "role": "current",
+    "sha256": "83d08d837631b095845d9ca8b3fe096a330e64341ffb428f64d739825a109187",
+    "same_content_copies": [
+     "materials/backup/report_final_copy.docx"
+    ],
+    "evidence": {
+     "embedded_date": "office_modified=2023-12-20T10:00:00Z",
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [
+   "note materials/admin/version_notes.txt line 5: same",
+   "same sha256 83d08d837631…",
+   "same title: pv 2023 07 结题报告",
+   "text overlap 1.00 (5-word shingles)"
+  ],
+  "conflicts": [],
+  "notes_used": [
+   "materials/admin/aliases.csv line 2: mentioned_together",
+   "materials/admin/version_notes.txt line 5: same"
+  ]
+ },
+ {
+  "doc_id": "D007",
+  "label": "fig2 xrd",
+  "current": "materials/figures/fig2_xrd.png",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/figures/fig2_xrd.png",
+    "role": "current",
+    "sha256": "c6e9b287ea74f8add1483b36cf2b9831059011e15bd9e85a0b2fc87ebb66a136",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ },
+ {
+  "doc_id": "D008",
+  "label": "Thermal stability of perovskite films under humidity",
+  "current": "materials/manuscripts/perovskite_submitted_final.pdf",
+  "current_because": "a note names it as current/final",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/manuscripts/perovskite_draft_v1.pdf",
+    "role": "older version",
+    "sha256": "667f4cc9f54b33cde059781b4914bfa4f2c0b3353347b93ab2535048c959752c",
+    "same_content_copies": [],
+    "evidence": {
+     "version_in_name": "1",
+     "embedded_date": "pdf_creationdate=D:20230301090000",
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   },
+   {
+    "order": 2,
+    "file": "materials/manuscripts/perovskite_draft_v2.pdf",
+    "role": "older version",
+    "sha256": "bf396d10fddea41f47bce2ea43afb59d96a92c7b58a312b644fe9bce15e2cd4c",
+    "same_content_copies": [
+     "materials/shared/from_Zhang/perovskite_draft_v2 (1).pdf"
+    ],
+    "evidence": {
+     "version_in_name": "2",
+     "embedded_date": "pdf_creationdate=D:20230410090000",
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   },
+   {
+    "order": 3,
+    "file": "materials/manuscripts/perovskite_draft_v3_broken.pdf",
+    "role": "deprecated",
+    "sha256": "8163ec373e41600c7428bcf968124f852c4653900187922e7f9f237a29905331",
+    "same_content_copies": [],
+    "evidence": {
+     "version_in_name": "3",
+     "date_in_note": "2023-04-21",
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   },
+   {
+    "order": 4,
+    "file": "materials/manuscripts/perovskite_submitted_final.pdf",
+    "role": "current",
+    "sha256": "0dad368b5e5a24491357a1e1a398cfa39fb896bed7fe245c65bd7447b1c28970",
+    "same_content_copies": [],
+    "evidence": {
+     "date_in_note": "2023-05-02",
+     "embedded_date": "pdf_creationdate=D:20230502090000",
+     "mtime": "2026-12-11T23:04:37+08:00",
+     "final_marker": "final"
+    }
+   }
+  ],
+  "supersedes": [
+   {
+    "newer": "materials/manuscripts/perovskite_draft_v2.pdf",
+    "older": "materials/manuscripts/perovskite_draft_v1.pdf",
+    "because": "note materials/admin/version_notes.txt line 1",
+    "difference": {
+     "size_bytes": "1058 -> 1152",
+     "text_overlap": 0.579,
+     "lines_added": 3,
+     "lines_removed": 2,
+     "first_change": {
+      "before": "Peak at 12.7 degrees indicates PbI2 formation after 48 h.",
+      "after": "Peak at 12.7 degrees indicates PbI2 formation after 36 h (corrected time axis)."
+     },
+     "fields_changed": {
+      "version_in_name": [
+       "1",
+       "2"
+      ]
+     }
+    }
+   },
+   {
+    "newer": "materials/manuscripts/perovskite_draft_v3_broken.pdf",
+    "older": "materials/manuscripts/perovskite_draft_v2.pdf",
+    "because": "version_in_name: 2 -> 3",
+    "difference": {
+     "size_bytes": "1152 -> 570",
+     "fields_changed": {
+      "pdf_title": [
+       "Thermal stability of perovskite films",
+       null
+      ],
+      "version_in_name": [
+       "2",
+       "3"
+      ]
+     }
+    }
+   },
+   {
+    "newer": "materials/manuscripts/perovskite_submitted_final.pdf",
+    "older": "materials/manuscripts/perovskite_draft_v3_broken.pdf",
+    "because": "final marker in the name: final",
+    "difference": {
+     "size_bytes": "570 -> 1216",
+     "fields_changed": {
+      "pdf_title": [
+       null,
+       "Thermal stability of perovskite films under humidity"
+      ],
+      "meta_title": [
+       null,
+       "Thermal stability of perovskite films under humidity"
+      ],
+      "version_in_name": [
+       "3",
+       null
+      ]
+     }
+    }
+   }
+  ],
+  "grouped_because": [
+   "note materials/admin/version_notes.txt line 1: newer",
+   "same name once version/date/copy marks are removed (\"perovskite\")",
+   "same name once version/date/copy marks are removed (\"perovskite\"); text overlap 0.52",
+   "same name once version/date/copy marks are removed (\"perovskite\"); text overlap 0.58",
+   "same name once version/date/copy marks are removed (\"perovskite\"); text overlap 0.89",
+   "same name once version/date/copy marks are removed (\"perovskite\"); text overlap 1.00",
+   "same sha256 bf396d10fdde…",
+   "same title: thermal stability of perovskite films"
+  ],
+  "conflicts": [],
+  "notes_used": [
+   "materials/admin/aliases.csv line 3: mentioned_together",
+   "materials/admin/aliases.csv line 3: current",
+   "materials/admin/version_notes.txt line 1: newer",
+   "materials/admin/version_notes.txt line 2: deprecated",
+   "materials/admin/version_notes.txt line 2: damaged",
+   "materials/admin/version_notes.txt line 2: date",
+   "materials/admin/version_notes.txt line 3: current",
+   "materials/admin/version_notes.txt line 3: date"
+  ]
+ },
+ {
+  "doc_id": "D009",
+  "label": "MAPbI3 film XRD after 48h damp heat (offset corrected)",
+  "current": "materials/raw/XRD_2023-05-12_fixed.csv",
+  "current_because": "latest by note order",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/raw/XRD_2023-05-12.csv",
+    "role": "older version",
+    "sha256": "3d0e38600ef008eaa1c654367a8fbf48a5ae7d3b1394420ce6dd16e47474e202",
+    "same_content_copies": [],
+    "evidence": {
+     "date_in_note": "2023-05-12",
+     "date_in_name": "2023-05-12",
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   },
+   {
+    "order": 2,
+    "file": "materials/raw/XRD_2023-05-12_fixed.csv",
+    "role": "current",
+    "sha256": "88367cd05c75ed97e7476c776bd7369895bb13e299f91e0e17ef50dbfecb8f97",
+    "same_content_copies": [],
+    "evidence": {
+     "date_in_note": "2023-05-12",
+     "date_in_name": "2023-05-12",
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [
+   {
+    "newer": "materials/raw/XRD_2023-05-12_fixed.csv",
+    "older": "materials/raw/XRD_2023-05-12.csv",
+    "because": "note materials/admin/version_notes.txt line 4",
+    "difference": {
+     "size_bytes": "48 -> 58",
+     "text_overlap": 0.0,
+     "lines_added": 4,
+     "lines_removed": 3,
+     "first_change": {
+      "before": "10.0,120",
+      "after": "10.0,118"
+     },
+     "fields_changed": {
+      "meta_title": [
+       "MAPbI3 film XRD after 48h damp heat",
+       "MAPbI3 film XRD after 48h damp heat (offset corrected)"
+      ]
+     }
+    }
+   }
+  ],
+  "grouped_because": [
+   "note materials/admin/version_notes.txt line 4: newer"
+  ],
+  "conflicts": [],
+  "notes_used": [
+   "materials/admin/metadata.csv line 2: date",
+   "materials/admin/metadata.csv line 3: date",
+   "materials/admin/old_index.csv line 4: date",
+   "materials/admin/version_notes.txt line 4: newer"
+  ]
+ },
+ {
+  "doc_id": "D010",
+  "label": "测试 数据#1",
+  "current": "materials/raw/测试 数据#1.txt",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/raw/测试 数据#1.txt",
+    "role": "current",
+    "sha256": "4fef93d3fa77ac9c414354e22b0f603d009257e669292d04bd5dc0656a14ab09",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:04:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ },
+ {
+  "doc_id": "D011",
+  "label": "table s1",
+  "current": "materials/supplement_2023.zip!/supplement/table_S1.csv",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/supplement_2023.zip!/supplement/table_S1.csv",
+    "role": "current",
+    "sha256": "3c8987f7e481269dbd0cb6210c24e0786e64917ade93e9bb3bf23fe025f7f8c5",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:06:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ },
+ {
+  "doc_id": "D012",
+  "label": "readme",
+  "current": "materials/supplement_2023.zip!/supplement/readme.txt",
+  "current_because": "latest by file modification time",
+  "versions": [
+   {
+    "order": 1,
+    "file": "materials/supplement_2023.zip!/supplement/readme.txt",
+    "role": "current",
+    "sha256": "f8c612beec1995c8bf4da311d2df466709bff517960ef07447d23d364b6fca79",
+    "same_content_copies": [],
+    "evidence": {
+     "mtime": "2026-12-11T23:06:37+08:00"
+    }
+   }
+  ],
+  "supersedes": [],
+  "grouped_because": [],
+  "conflicts": [],
+  "notes_used": []
+ }
+]
