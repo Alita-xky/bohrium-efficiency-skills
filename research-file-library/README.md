@@ -1,6 +1,6 @@
 # 科研资料入库、版本管理与归档（research-file-library）
 
-版本 1.0.0（2026-12-11）· Python 3.8+，只用标准库（有 `pdftotext` 时读 PDF 正文，没有也能跑）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.1.0（2026-12-11）· Python 3.8+，只用标准库（有 `pdftotext` 时读 PDF 正文，没有也能跑）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 一批要交接的科研文件（原始数据、稿件各版本、报告、扫描件、补充材料、改过名的备份）交给 Agent 后，它常见的做法是给一份漂亮的分类建议，或者把文件挪来挪去却不留清单；同名的后者覆盖前者，打不开的文件静默跳过，元数据靠文件名猜。本 Skill 让 Agent 用一个脚本完成真正的落库，并让每一步都能被别人核对：
 
@@ -15,7 +15,7 @@
 |---|---|
 | `SKILL.md` | Agent 读的说明：7 步流程、判断规则、诚实状态、输出 |
 | `scripts/rfl.py` | 全部功能（start / ingest / verify / ask / archive / result） |
-| `scripts/test_rfl.py` | 15 项测试（开发案例全流程 + 单元） |
+| `scripts/test_rfl.py` | 17 项测试（开发案例全流程、auto、换模板重入库、任务文字里的问题 + 单元） |
 | `dev/make_dev_case.py` | 生成开发用案例（人为构造的 19 个文件，覆盖题目的六类要素） |
 | `references/field_dictionary.md` | 目录模板字段、元数据字段、清单列、操作日志、版本角色的字典 |
 | `references/measured_gain.md` | 与不加载 Skill 的基础 Agent 的对照记录 |
@@ -25,6 +25,8 @@
 
 ```sh
 R="python3 scripts/rfl.py --case /input/case.json --work /app/work --out /app/output"
+$R auto                          # 一条命令：start → ingest → verify → ask（案例问题）→ archive → result（1.1 新增）
+# 或者分步：
 $R start                         # 盘点 + 哈希 + 类型 + 权限 + 字段（带出处）+ 重复/版本 + 说明文件 + 旧索引核对；写出 partial 的 result.json
 $R ingest [--plan plan.json]     # 按目录模板复制落库（旧版本进 _versions/，重复只记录），复制后校验哈希，写清单/日志/恢复脚本
 $R verify                        # 重新计算所有落库文件的哈希
@@ -46,13 +48,13 @@ $R result --answers answers.json --final
 | 问题 | 做法 |
 |---|---|
 | 文件类型 | 按内容头字节判断（PDF、DOCX/XLSX/PPTX、ZIP、TAR、GZIP、PNG、JPEG、TIFF、HDF5、NetCDF、SQLite、文本类），扩展名不符记为问题 |
-| 元数据 | PDF Info 与 XMP、Office `core.xml`、图片尺寸与 EXIF 时间、文本中的 title/author 行、DOI、正文第一处日期；伴随表格（CSV/TSV/XLSX/JSON）按文件名列对上文件；优先级：表格 > 内嵌属性 > 正文 > 文件名 |
+| 元数据 | PDF Info 与 XMP（有 `pdfinfo` 时用它，能读压缩对象流里的 Info）、Office `core.xml`、图片尺寸与 EXIF 时间、文本中的 title/author 行、DOI、正文第一处日期；伴随表格（CSV/TSV/XLSX/JSON）按文件名列对上文件；优先级：表格 > 内嵌属性 > 正文 > 文件名 |
 | 同一文档 | 别名表、说明文件同一行提到两个文件、同 DOI、同题名、正文规范化后相同、去掉版本/日期/副本/定稿标记后文件名相同（仅同类文件）、正文 5 词片段重合 ≥ 0.5 |
 | 版本先后 | 说明文件里“A 替代 B / B → A / supersedes”优先；其次两边都有的版本号、定稿标记、说明/文件名里的日期、内嵌日期，最后才是修改时间（拷贝会改修改时间）；信号互相矛盾时写进 `conflicts` |
 | 当前版本 | 说明文件指明“最终/当前/以此为准”的；否则是没被标为作废或损坏的最新版本 |
 | 旧索引 | 每行路径 + 哈希：一致 / 内容变了 / 内容变了但别处有原内容（可恢复）/ 路径没了但内容在别处（移动或改名）/ 丢失；以及不在索引里的文件 |
 | 压缩包 | 安全展开到工作目录（拒绝 `../` 和绝对路径成员，旧式 GBK 文件名转码），成员作为独立文件入库，路径写成 `包名!/成员` |
-| 重复运行 | 目标位置已有相同哈希的文件就记为 `already_present`，不重复复制；内容不同则另存 `__new` 并记冲突 |
+| 重复运行 | 同一计划重跑：目标位置已有相同哈希的文件记为 `already_present`，不重复复制；内容不同则另存 `__new` 并记冲突。换了计划（模板等）重跑：先撤回上次由本工具复制、哈希一致的文件，再按新计划入库，日志记 `undo_previous_ingest` |
 
 ## 异常处理
 

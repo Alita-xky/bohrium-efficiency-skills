@@ -1,6 +1,6 @@
 # 带版本和段落引用的科研知识库问答（research-kb-qa）
 
-版本 1.0.0（2026-12-11）· Python 3.8+，只用标准库（有 `pdftotext` 时用它读 PDF，否则读 PDF 内容流）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.1.0（2026-12-11）· Python 3.8+，只用标准库（有 `pdftotext` 时用它读 PDF，否则读 PDF 内容流）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 在一组项目资料里找到一段“看起来相关”的话还不够：它可能出自已被替代的旧版本，可能只是副本，也可能根本不支持当前答案。这个 Skill 让 Agent 的每个关键论断都落到**可回链的段落坐标**上，并由脚本逐条核对：
 
@@ -16,7 +16,7 @@
 | `SKILL.md` | Agent 读的说明：6 步流程、答案格式、等级 |
 | `scripts/kbqa.py` | 段落索引、检索、缺证/冲突判断、答案核对、result.json |
 | `scripts/rfl.py` | 资料盘点、哈希、元数据与出处、重复与版本链（与“科研资料入库”Skill 同一份代码）；需要落库/归档时也可直接用 |
-| `scripts/test_kbqa.py` | 10 项测试 |
+| `scripts/test_kbqa.py` | 11 项测试 |
 | `dev/make_dev_case.py` | 开发用问答案例（人为构造：稿件 4 个版本含损坏版、完全相同的副本、报告、原始数据及修正版、压缩包内的补充表、无权限文件、别名表、版本说明、元数据表、6 个问题：有据、需看当前版本、中文、表格、资料没有、文件读不了） |
 | `references/method.md` | 分块、检索、版本区分、缺证判据、等级定义与边界 |
 | `references/measured_gain.md` | 与不加载 Skill 的基础 Agent 的对照 |
@@ -26,6 +26,8 @@
 
 ```sh
 K="python3 scripts/kbqa.py --case /input/case.json --work /app/work --out /app/output"
+$K auto                                    # 一条命令：start + ask（案例全部问题）+ 答案草稿 answers.draft.json（1.1 新增）
+# 或者分步：
 $K start                                   # 盘点 + 版本链 + 重复 + 段落索引；列出不能检索的文件及原因
 $K ask --all                               # 案例里的问题：证据段落（坐标）、覆盖度、缺词、冲突、建议等级
 $K ask "另一种问法"                          # 覆盖度低时换说法再问（最多再两轮）

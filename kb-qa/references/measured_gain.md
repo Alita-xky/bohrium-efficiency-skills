@@ -1,5 +1,12 @@
 # Side-by-side runs (development case, not the platform cases)
 
+**1.1 (same day).** `auto` = start + ask for every question + `answers.draft.json` (per question: status from
+the suggested level, claims citing the best current passages with a verbatim sentence or the whole table row
+as quote, the older version's sentence when versions disagree). The agent rewrites the draft; an answer still
+marked `"draft": true` never passes the check. Shared `rfl.py` 1.1 (pdfinfo metadata, questions from the task
+text). 11 tests.
+
+
 Case: `dev/make_dev_case.py` (synthetic: 19 files — a manuscript in four versions incl. a damaged v3 and an
 identical copy of v2, a report and its byte-identical backup, raw XRD data and a corrected version, a
 supplementary table inside a zip, a file without read permission, alias table, version notes, metadata table;
@@ -28,7 +35,7 @@ are caught, and gaps carry a level and what is missing. Speed and cost are simil
 benefit is verifiability. The weaker platform model is expected to profit more from the fixed procedure
 (retrieval, coverage, conflict and blocked-file hints are computed, not reasoned).
 
-Tests: `python3 -m unittest scripts/test_kbqa.py` — 10 tests (coordinates of PDF/DOCX/CSV passages,
+Tests: `python3 -m unittest scripts/test_kbqa.py` — 11 tests (1.1 added: auto run and answer draft — an unedited draft fails, the edited draft quotes pass; coordinates of PDF/DOCX/CSV passages,
 identical copy folded, unsearchable files named with the reason, suggested levels incl. insufficient and
 blocked, version conflict found, answer checker catches unknown ids / missing quotes / superseded versions,
 contract-first result with `complete` only when all questions are answered and none is blocked, tokenizer,

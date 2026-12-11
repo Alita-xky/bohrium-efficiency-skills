@@ -9,7 +9,7 @@ Every key claim in an answer must point to **a passage id** that resolves to a f
 (current / older / deprecated / damaged), a page or paragraph and lines — and, when possible, a **verbatim
 quote** that the checker finds in that passage. When the library has no support, say so and say what is
 missing; when versions or files disagree, say which is current and what changed; when a needed file
-cannot be read, say which and why. Budget 64 requests / 900 s: a normal run is **6–9 tool calls**.
+cannot be read, say which and why. Budget 64 requests / 900 s: a normal run is **4–6 tool calls** with `auto`.
 
 ```
 K="python3 /skills/weekly-skill/scripts/kbqa.py --case /input/case.json --work /app/work --out /app/output"
@@ -18,7 +18,21 @@ Absolute paths. Files not next to case.json → add `--materials /path`. `kbqa.p
 The same folder has `rfl.py` (library ingest/versions/archive, same options) for tasks that also ask to
 organise or archive the files.
 
-## Steps
+## Fast path
+
+1. Read `/input/case.json` and the task.
+2. **`$K auto`** — one call: `start` + `ask` for every question of the case + a draft
+   `/app/work/answers.draft.json` (per question: status from the suggested level, claims citing the best
+   current passages with a verbatim sentence as `quote`, the older version's sentence when versions disagree).
+   Read the printed evidence. For a question with low coverage, `$K ask "other wording"` (≤2 more rounds).
+3. Copy the draft to `/app/work/answers.json` and **rewrite every answer**: a direct answer to the question
+   in the question's language, one claim per checkable statement, keep/replace `cites` and `quote` (quote =
+   words copied verbatim from the cited passage), decide the status (rules in step 3 below), and **delete
+   `"draft": true`** — an unedited draft never passes the check.
+4. **`$K answer --answers /app/work/answers.json`**; fix the problems it prints; rerun.
+5. **`$K result --final`**.
+
+## Steps one by one (what `auto` does, and the details)
 
 1. **Read `/input/case.json` and the task, then `$K start`.** Digest: files and types, problems (damaged,
    empty, no permission, extension ≠ content), companion tables (metadata / aliases / old index), version

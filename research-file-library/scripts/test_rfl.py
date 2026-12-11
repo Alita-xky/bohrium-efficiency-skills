@@ -109,6 +109,35 @@ class DevCase(unittest.TestCase):
         self.assertGreater(st['ingest']['counts'].get('already_present', 0), 10)
 
 
+class Auto(unittest.TestCase):
+    def test_auto_then_new_template(self):
+        d = Path(tempfile.mkdtemp(prefix='rfl-auto-'))
+        try:
+            subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
+            A = ['--case', str(d / 'in' / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
+            rfl.main(A + ['auto'])
+            st = json.loads((d / 'w' / 'state.json').read_text())
+            self.assertEqual(st['verify']['ok'], st['verify']['checked'])
+            self.assertEqual(st['archive']['bad'], [])
+            self.assertEqual(len(st['search']), 3)
+            rfl.main(A + ['ingest', '--template', '{category}/{name}'])
+            rfl.main(A + ['verify'])
+            st = json.loads((d / 'w' / 'state.json').read_text())
+            self.assertEqual(st['verify']['extra'], [])                # the old layout was taken back
+            self.assertEqual(st['verify']['ok'], st['verify']['checked'])
+        finally:
+            for q in d.rglob('*'):
+                try:
+                    os.chmod(q, 0o700)
+                except OSError:
+                    pass
+            shutil.rmtree(d, ignore_errors=True)
+
+    def test_questions_from_task_text(self):
+        qs = rfl.find_questions({'task': '请回答：Q1: 最终稿是哪一份？\nQ2: 原始数据用哪个版本？'}, '', [], Path('.'))
+        self.assertEqual([q['id'] for q in qs], ['Q1', 'Q2'])
+
+
 class Units(unittest.TestCase):
     def test_core_stem(self):
         self.assertEqual(rfl.core_stem('Report_v2_final (1).docx'), rfl.core_stem('report_2023-05-01.docx'))

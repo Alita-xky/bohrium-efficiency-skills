@@ -34,7 +34,7 @@ import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 NOW = lambda: dt.datetime.now().astimezone().isoformat(timespec='seconds')
 SKIP_NAMES = {'.DS_Store', 'Thumbs.db', 'desktop.ini'}
 
@@ -180,7 +180,32 @@ def pdf_string(s):
     return s
 
 
+def pdfinfo_meta(p, rel):
+    """pdfinfo reads the Info dictionary also when it sits in a compressed object stream (PDF 1.5+)"""
+    exe = shutil.which('pdfinfo')
+    if not exe:
+        return {}
+    try:
+        r = subprocess.run([exe, '-isodates', str(p)], capture_output=True, timeout=60)
+    except Exception:
+        return {}
+    out = {}
+    for line in r.stdout.decode('utf-8', 'replace').splitlines():
+        m = re.match(r'^(Title|Author|Subject|Keywords|Creator|Producer|CreationDate|ModDate|Pages|Encrypted):\s+(.*)$', line)
+        if m and m.group(2).strip():
+            k, v = m.group(1), m.group(2).strip()
+            name = {'CreationDate': 'pdf_creationdate', 'ModDate': 'pdf_moddate', 'Pages': 'pages', 'Encrypted': 'encrypted'}.get(k, 'pdf_' + k.lower())
+            out[name] = F(int(v) if k == 'Pages' and v.isdigit() else (v.startswith('yes') if k == 'Encrypted' else v), rel, f'pdfinfo {k}')
+    return out
+
+
 def pdf_meta(p, rel):
+    out = pdf_meta_raw(p, rel)
+    out.update(pdfinfo_meta(p, rel))          # pdfinfo wins where it has a value
+    return out
+
+
+def pdf_meta_raw(p, rel):
     out, raw = {}, Path(p).read_bytes()
     for key in ('Title', 'Author', 'Subject', 'Keywords', 'CreationDate', 'ModDate', 'Producer', 'Creator'):
         m = re.search(rb'/' + key.encode() + rb'\s*(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>)', raw)
@@ -395,7 +420,17 @@ def list_materials(case, root, case_path, task_path):
             names.append(x)
     skip = {Path(case_path).resolve(), Path(task_path).resolve() if task_path else None}
     found, missing, seen = [], [], set()
-    targets = [root / n for n in names] if names else [root]
+
+    def locate(n):
+        """a listed material relative to the materials folder, to the case folder, or the materials folder itself
+        (--materials /input/materials with the case listing "materials")"""
+        for c in (root / n, Path(case_path).parent / n, Path(n)):
+            if os.path.lexists(c):
+                return c
+        if Path(n).name == root.name or str(n).rstrip('/') in (str(root), root.name):
+            return root
+        return root / n
+    targets = [locate(n) for n in names] if names else [root]
     for t in targets:
         if not os.path.lexists(t):
             missing.append(str(Path(t).relative_to(root)) if str(t).startswith(str(root)) else str(t))
@@ -734,6 +769,26 @@ def find_questions(case, task_text, items, root):
                     qs.append({'id': str(x.get('id') or x.get('qid') or f'{k}[{i}]'), 'question': q, 'from': f'case.json {k}[{i}]'})
                 elif isinstance(x, str) and x.strip():
                     qs.append({'id': f'{k}[{i}]', 'question': x.strip(), 'from': f'case.json {k}[{i}]'})
+    if not qs:
+        # questions written inside the case's task text, or numbered question lines in task.md (Q1: … ? / 1. … ？)
+        srcs = [('case.json task', case.get('task') if isinstance(case.get('task'), str) else '')]
+        srcs.append(('task.md', task_text or ''))
+        for src, txt in srcs:
+            for m in re.finditer(r'(?<![A-Za-z])(Q\s*\d+|问题\s*\d+)\s*[:：.、]\s*([^\n]{4,300}?[?？])', txt or ''):
+                qid = re.sub(r'\s+', '', m.group(1))
+                if qid not in {q['id'] for q in qs}:
+                    line = (txt or '')[:m.start()].count('\n') + 1
+                    qs.append({'id': qid, 'question': m.group(2).strip(), 'from': f'{src} line {line}'})
+            if qs:
+                continue
+            for n, l in enumerate((txt or '').splitlines(), 1):
+                m = re.match(r'^\s*(?:[-*]\s*)?(Q\s*\d+|问题\s*\d+|\(?\d{1,2}[.)、）])\s*[:：.]?\s*(.{6,300}?[?？])\s*$', l)
+                if m:
+                    qs.append({'id': re.sub(r'\s+', '', m.group(1)).strip('.)、）(') if m.group(1).upper().startswith('Q') else f'{src.split()[0]}:{n}',
+                               'question': m.group(2).strip(), 'from': f'{src} line {n}'})
+            if src.startswith('case') and not qs and txt:
+                for k, part in enumerate(re.findall(r'[^。！？?!\n]{6,200}[?？]', txt), 1):
+                    qs.append({'id': f'task_q{k}', 'question': part.strip(), 'from': f'{src} (sentence ending with a question mark)'})
     for it in items:
         if re.search(r'question|quer|search|检索|问题', it['name'], re.I) and it.get('type') in ('text', 'markdown', 'json', 'jsonl', 'csv'):
             t, _ = read_text(it['_abs'])
@@ -1296,7 +1351,8 @@ def digest(st):
     if st['questions']:
         print(f'  检索/问题 {len(st["questions"])} 条：' + '；'.join(q['question'][:80] for q in st['questions'][:8]))
     print(f'  合同字段：{list(st["contract"])}')
-    print(f'下一步：核对规则与模板（必要时写 /app/work/plan.json 再 ingest --plan），然后 ingest')
+    if not os.environ.get('RFL_QA'):
+        print(f'下一步：核对规则与模板（必要时写 /app/work/plan.json 再 ingest --plan），然后 ingest（或一步到位：auto）')
 
 
 # ============================================================================ ingest: copy by template, verify, log, recovery
@@ -1372,9 +1428,25 @@ def ingest(a):
     for k in ('old_versions', 'duplicates'):
         if getattr(a, k, None):
             plan[k] = getattr(a, k)
-    st['plan'] = plan
     out = Path(a.out)
     lib = out / 'library'
+    prev = (st.get('ingest') or {})
+    if prev.get('rows') and json.dumps(prev.get('plan'), sort_keys=True) != json.dumps(plan, sort_keys=True):
+        # a new plan: take back what the previous ingest copied (only files this tool wrote, hash-checked), then copy again
+        removed = 0
+        for r in prev['rows']:
+            if r.get('action') == 'copied' and r.get('target'):
+                f = lib / r['target']
+                if f.exists() and sha256(f) == r.get('sha256_source'):
+                    f.unlink()
+                    removed += 1
+        for dp, dn, fn in sorted(os.walk(lib), reverse=True):
+            if not dn and not fn and Path(dp) != lib:
+                os.rmdir(dp)
+        log_op(out, {'op': 'undo_previous_ingest', 'removed': removed, 'reason': 'plan changed', 'old_template': prev['plan'].get('template'), 'new_template': plan.get('template')})
+        st['changes'].append({'at': NOW(), 'what': f'plan changed: removed {removed} files of the previous ingest before re-ingesting'})
+        print(f'计划变了：先撤回上次入库的 {removed} 个文件（只删本工具写的、哈希一致的），再按新计划入库')
+    st['plan'] = plan
     lib.mkdir(parents=True, exist_ok=True)
     by = {i['id']: i for i in st['items']}
     total = sum(i.get('size', 0) for i in st['items'] if i['status'] == 'ok')
@@ -1924,6 +1996,28 @@ def check(a, st, lay):
 
 
 # ============================================================================ CLI
+def auto(a):
+    """one call: start -> ingest (case template or default) -> verify -> ask (case questions) -> archive -> result (not final)"""
+    start(a)
+    print('\n===== ingest')
+    a.plan = getattr(a, 'plan', None)
+    a.old_versions = getattr(a, 'old_versions', None)
+    a.duplicates = getattr(a, 'duplicates', None)
+    ingest(a)
+    print('\n===== verify')
+    verify(a)
+    st = load(a)
+    if st.get('questions'):
+        print('\n===== ask (questions of the case)')
+        a.questions, a.all = [], True
+        ask(a)
+    if not a.no_archive:
+        print('\n===== archive')
+        archive(a)
+    print('\n下一步：有问题就写 /app/work/answers.json 再 result --answers /app/work/answers.json --final；'
+          '规则/模板不对就写 plan.json 重跑 ingest --plan（不会重复复制）；没问题直接 result --final')
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='rfl.py', description='research file library: inventory, versions, ingest, archive')
     ap.add_argument('--case', default=os.environ.get('RFL_CASE', '/input/case.json'))
@@ -1933,6 +2027,9 @@ def main(argv=None):
     ap.add_argument('--out', default=os.environ.get('RFL_OUT', '/app/output'))
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('start', help='inventory, hashes, fields with sources, duplicates, version chains, notes, old index check; partial result.json')
+    p = sub.add_parser('auto', help='one call: start + ingest + verify + ask (case questions) + archive + result')
+    p.add_argument('--template', help='directory template (default: the case rule, else {category}/{doc}/{name})')
+    p.add_argument('--no-archive', dest='no_archive', action='store_true')
     p = sub.add_parser('ingest', help='copy every file into out/library by the template (never move/overwrite), verify hashes, write manifest/log/recovery')
     p.add_argument('--plan', help='plan.json: template, old_versions (subfolder|suffix|same), duplicates (record_only|copy), doc_names {D001: name}, overrides {F001: {field: value}}, retention, access')
     p.add_argument('--template', help='e.g. "{project}/{year}/{category}/{name}"; fields: category doc doc_id name stem ext year project author version type date instrument')
@@ -1948,7 +2045,7 @@ def main(argv=None):
     p.add_argument('--fill', help='fill.json {contract_field: value} for fields that need your own text')
     p.add_argument('--final', action='store_true')
     a = ap.parse_args(argv)
-    {'start': start, 'ingest': ingest, 'verify': verify, 'ask': ask, 'archive': archive, 'result': result}[a.cmd](a)
+    {'start': start, 'auto': auto, 'ingest': ingest, 'verify': verify, 'ask': ask, 'archive': archive, 'result': result}[a.cmd](a)
     return 0
 
 

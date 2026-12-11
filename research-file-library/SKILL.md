@@ -9,8 +9,8 @@ Deliver a library that someone else can check file by file: **every input file h
 (copied and hash-verified, recorded as a duplicate of another file, or skipped with the reason), **every
 metadata value says where it was read**, and **every duplicate/version decision rests on content or a
 note, never on the file name alone**. Sources are only read — never moved, renamed or overwritten.
-Budget 64 requests / 900 s: a normal run is **7–10 tool calls**. `start` already writes a partial
-`result.json`; every later command updates it.
+Budget 64 requests / 900 s: a normal run is **3–5 tool calls** with `auto`. Every command updates
+`result.json`, so a usable partial result exists from the first call.
 
 ```
 R="python3 /skills/weekly-skill/scripts/rfl.py --case /input/case.json --work /app/work --out /app/output"
@@ -18,7 +18,19 @@ R="python3 /skills/weekly-skill/scripts/rfl.py --case /input/case.json --work /a
 Use absolute paths. If the files are not next to case.json, add `--materials /path/to/folder`.
 `rfl.py <command> --help` lists the options; there is no need to read the code.
 
-## Steps
+## Fast path (use this unless the task needs something special)
+
+1. Read `/input/case.json` and the task.
+2. **`$R auto`** — one call: `start` → `ingest` (layout from the case, else `{category}/{doc}/{name}`) →
+   `verify` → `ask` for the case's questions → `archive` → result. Read the whole digest it prints.
+3. If the layout, naming, categories or a version decision is not what the task asks: write
+   `/app/work/plan.json` (below) and run `$R ingest --plan /app/work/plan.json` then `$R verify` — the copies
+   of the previous ingest are taken back first, nothing is duplicated.
+4. If the case has questions: write `/app/work/answers.json` (step 5 below) from the `ask` output.
+5. **`$R result --answers /app/work/answers.json --final`** (without `--answers` when there are no questions).
+   Read the self-check line; fix what it names.
+
+## Steps one by one (what `auto` does, and how to redo a part)
 
 1. **Read `/input/case.json` and the task**, then **`$R start`**. Read its digest: files and types,
    problems (damaged, empty, no permission, extension ≠ content, symlinks, unsafe archive members),

@@ -1,6 +1,6 @@
 # 科研资料入库、版本管理与归档 Skill（research-file-library）
 
-作者 邢轲越 · 版本 1.0.0 · GitHub：见 `GITHUB_URL.txt`
+作者 邢轲越 · 版本 1.1.0 · GitHub：见 `GITHUB_URL.txt`
 
 ## 好任务：解决什么真实问题
 
@@ -31,4 +31,4 @@
 | 版本链、重复、旧索引、三个问题 | 正确 | 正确，每步附决定它的说明行或哈希 |
 | 复制后校验、恢复脚本、校验和文件、归档成员复核 | 部分（日志里有哈希） | 全部（`verify` 16/16、`recovery.sh`、`SHA256SUMS`、归档逐个复核） |
 
-对照中基础 Agent 发现了一个我们漏掉的检查（只有文件头的 PNG）；加载 Skill 的 Agent 自己指出“有文件被跳过时状态仍写 complete”不妥。两处都已修复并加入测试。详细记录见 `references/measured_gain.md`；15 项测试见 `scripts/test_rfl.py`。
+对照中基础 Agent 发现了一个我们漏掉的检查（只有文件头的 PNG）；加载 Skill 的 Agent 自己指出“有文件被跳过时状态仍写 complete”不妥。两处都已修复并加入测试。详细记录见 `references/measured_gain.md`；17 项测试见 `scripts/test_rfl.py`。

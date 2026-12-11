@@ -1,6 +1,6 @@
 # 带版本和段落引用的科研知识库问答 Skill（research-kb-qa）
 
-作者 邢轲越 · 版本 1.0.0 · GitHub：见 `GITHUB_URL.txt`
+作者 邢轲越 · 版本 1.1.0 · GitHub：见 `GITHUB_URL.txt`
 
 ## 好任务：解决什么真实问题
 
@@ -31,4 +31,4 @@
 | 复核材料 | 只有 result.json | result.json + answers.md + evidence.csv + passages.jsonl |
 | 缺证/受阻 | 文字说明 | 等级 + 缺什么 + 点名读不了的文件 |
 
-两边答案都合理；Skill 的增益在可核验性：任何人拿段落 id 就能在 `passages.jsonl` 和原文里找到依据。详细记录见 `references/measured_gain.md`；10 项测试见 `scripts/test_kbqa.py`。
+两边答案都合理；Skill 的增益在可核验性：任何人拿段落 id 就能在 `passages.jsonl` 和原文里找到依据。详细记录见 `references/measured_gain.md`；11 项测试见 `scripts/test_kbqa.py`。

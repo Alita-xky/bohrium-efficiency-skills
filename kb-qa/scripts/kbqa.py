@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rfl  # noqa: E402
 
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
            'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
            'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
@@ -342,6 +342,58 @@ def analyse_question(st, kb, qid, q):
                           'text': p['text'][:400], 'matched': [t for t in dict.fromkeys(qt) if t in p['tokens']]} for s0, s, p in hits]}
 
 
+# ============================================================================ draft answers from the evidence
+def best_sentence(text, terms, pid=''):
+    if re.search(r':row\d+$', pid):              # a table row is quoted whole (cells only mean something together)
+        return text[:240]
+    sents = [s.strip() for s in re.split(r'(?<=[.!?。！？；;])\s+|(?<=[。！？；])|;\s', text) if s.strip()]
+    if not sents:
+        return text[:200]
+    ts = set(terms)
+    best = max(sents, key=lambda s: (len(ts & set(toks(s))), -len(s)))
+    return best[:240]
+
+
+def draft(ev):
+    """a starting answers.json built from the evidence: status from the suggested level, claims citing the best current
+    passages with a verbatim sentence as quote, the older version's sentence when versions disagree. Marked draft: true —
+    the agent rewrites the answer and the claims, then removes the flag."""
+    out = []
+    for e in ev:
+        lvl = e['suggested_level']
+        d = {'id': e['id'], 'question': e['question'], 'draft': True,
+             'status': {'insufficient': 'no_evidence', 'blocked': 'blocked', 'conflicting': 'conflicting'}.get(lvl, 'answered'), 'claims': []}
+        if d['status'] == 'blocked':
+            d['answer'] = 'Cannot be answered from the readable files.'
+            d['missing'] = 'unreadable file(s): ' + ', '.join(e.get('blocked_files_named_by_question') or e.get('blocked_files') or [])
+        elif d['status'] == 'no_evidence':
+            d['answer'] = 'The library has no passage that answers this.'
+            d['missing'] = 'no passage contains: ' + ', '.join(e['missing_terms'][:8])
+        else:
+            used_docs = set()
+            for x in e['evidence'][:4]:
+                if x['role'] not in ('current', None) or x['score'] < 0.5 * e['evidence'][0]['score']:
+                    continue
+                q = best_sentence(x['text'], x['matched'], x['pid'])
+                d['claims'].append({'text': q, 'cites': [x['pid']], 'quote': q})
+                used_docs.add(x['pid'].split(':')[0])
+                if len(d['claims']) == 2:
+                    break
+            for c in e['conflicts'][:2]:
+                if c['same_document']:
+                    old = c['b'] if c['b_role'] != 'current' else c['a']
+                    oldx = next((x for x in e['evidence'] if x['pid'] == old), None)
+                    if oldx:
+                        q = best_sentence(oldx['text'], oldx['matched'], old)
+                        d['claims'].append({'text': f'An earlier version said: {q}', 'cites': [old], 'quote': q, 'about_old_version': True})
+                        break
+            d['answer'] = ' '.join(c['quote'] for c in d['claims'][:2]) or 'No passage found.'
+            if lvl == 'partial':
+                d['caveats'] = 'some words of the question were not found: ' + ', '.join(e['missing_terms'][:6])
+        out.append(d)
+    return out
+
+
 # ============================================================================ checking an answer
 def norm(s):
     return re.sub(r'\s+', ' ', rfl.unicodedata.normalize('NFKC', s or '').lower()).strip()
@@ -390,8 +442,10 @@ def check_answers(st, kb, answers):
                              'role': p.get('role'), 'page': p.get('page'), 'para': p.get('para'), 'row': p.get('row'), 'lines': p.get('lines'),
                              'sha256': p.get('sha256'), 'quote_found': cite.get('quote_found'), 'text': p['text'][:300]})
             checked.append(res)
-        ok = all(not r['problems'] for r in checked) and bool(checked)
-        level = (qstat if qstat in ('no_evidence', 'insufficient', 'conflicting', 'blocked') else
+        if a.get('draft'):
+            checked.append({'claim': '(whole answer)', 'cites': [], 'problems': ['still the automatic draft: rewrite the answer/claims from the passages and remove "draft": true']})
+        ok = all(not r['problems'] for r in checked) and bool([r for r in checked if r['cites']])
+        level = ('supported_with_problems' if a.get('draft') else qstat if qstat in ('no_evidence', 'insufficient', 'conflicting', 'blocked') else
                  'supported' if ok else 'supported_with_problems' if checked else 'unanswered')
         out.append({'id': a.get('id'), 'question': a.get('question'), 'answer': a.get('answer'), 'level': level, 'claims': checked,
                     'missing': a.get('missing'), 'caveats': a.get('caveats'),
@@ -434,6 +488,10 @@ def cmd_ask(a):
     st['qa_evidence'] = list(old.values())
     rfl.save(a, st)
     (Path(a.work) / 'ask.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
+    dp = Path(a.work) / 'answers.draft.json'
+    old_d = {x['id']: x for x in (json.loads(dp.read_text(encoding='utf-8')) if dp.exists() else [])}
+    old_d.update({x['id']: x for x in draft(res)})
+    dp.write_text(json.dumps(list(old_d.values()), ensure_ascii=False, indent=1), encoding='utf-8')
     for r in res:
         print(f'\n[{r["id"]}] {r["question"]}')
         print(f'  覆盖 {r["coverage"]}（缺：{r["missing_terms"][:8]}）；建议等级 {r["suggested_level"]}' + (f'；不能检索的文件 {len(r["blocked_files"])}' if r['blocked_files'] else '')
@@ -444,7 +502,16 @@ def cmd_ask(a):
         for c in r['conflicts']:
             print(f'  冲突：{c["a"]} ({c["a_role"]}) vs {c["b"]} ({c["b_role"]})：数字 {c["numbers_only_in_a"]} vs {c["numbers_only_in_b"]} — {c["note"]}')
     write_result(a, st, kb)
-    print('\n写 /app/work/answers.json（格式见 SKILL.md），引用写段落 id（如 F005:p1:¶3），能抄原文就填 quote；然后 answer')
+    print(f'\n草稿：{Path(a.work) / "answers.draft.json"}（每题按建议等级预填了状态、引用段落和逐字引文）。复制成 /app/work/answers.json，'
+          '逐题改写答案和论断、删掉 "draft": true，然后 answer --answers /app/work/answers.json')
+
+
+def cmd_auto(a):
+    """one call: start (inventory, versions, passage index) + ask for every question of the case + answer draft"""
+    cmd_start(a)
+    a.questions, a.all, a.top, a.chars = [], True, a.top, a.chars
+    print('\n===== ask')
+    cmd_ask(a)
 
 
 def cmd_answer(a):
@@ -679,6 +746,8 @@ def main(argv=None):
     ap.add_argument('--out', default=os.environ.get('RFL_OUT', '/app/output'))
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('start', help='inventory + versions + duplicates (rfl) and the passage index')
+    p = sub.add_parser('auto', help='one call: start + ask for every question of the case + /app/work/answers.draft.json')
+    p.add_argument('--top', type=int, default=4); p.add_argument('--chars', type=int, default=200)
     p = sub.add_parser('ask', help='evidence for each question: passages with coordinates, coverage, missing terms, conflicts')
     p.add_argument('questions', nargs='*'); p.add_argument('--all', action='store_true'); p.add_argument('--top', type=int, default=5); p.add_argument('--chars', type=int, default=220)
     p = sub.add_parser('answer', help='check the citations of answers.json and write answers.md / evidence.csv')
@@ -686,7 +755,7 @@ def main(argv=None):
     p = sub.add_parser('result', help='write result.json (case contract first)')
     p.add_argument('--fill'); p.add_argument('--final', action='store_true')
     a = ap.parse_args(argv)
-    {'start': cmd_start, 'ask': cmd_ask, 'answer': cmd_answer, 'result': cmd_result}[a.cmd](a)
+    {'start': cmd_start, 'auto': cmd_auto, 'ask': cmd_ask, 'answer': cmd_answer, 'result': cmd_result}[a.cmd](a)
     return 0
 
 

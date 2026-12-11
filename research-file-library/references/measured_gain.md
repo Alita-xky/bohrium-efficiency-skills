@@ -1,5 +1,11 @@
 # Side-by-side runs (development case, not the platform cases)
 
+**1.1 (same day).** `auto` runs start → ingest → verify → ask → archive → result in one call (3–5 tool calls
+instead of 7–10, for the 64-request platform budget); re-ingesting with a changed plan first takes back the
+copies of the previous ingest; PDF metadata through `pdfinfo` (Info dictionaries inside compressed object
+streams); questions are also read from the case's task text (`Q1: …?`). 17 tests.
+
+
 Case: `dev/make_dev_case.py` (synthetic, 19 files covering the six elements of the task: file types, metadata
 fields, directory levels, duplicates, version differences, permissions and sources — plus an alias table,
 administrative version notes, a metadata table, a partly stale old index and three questions).
@@ -29,7 +35,7 @@ columns, version evidence, operation log, recovery script, verified archive). Th
 missing check (image integrity); the agent using the Skill itself objected that the status said `complete`
 although a file had been skipped. Both were fixed the same day and the tests now cover them.
 
-Deterministic tests: `python3 -m unittest scripts/test_rfl.py` — 15 tests on the development case (every
+Deterministic tests: `python3 -m unittest scripts/test_rfl.py` — 17 tests on the development case (1.1 added the one-call auto run, re-ingest with a new template, questions in the task text; every
 file has a fate, duplicates by content, version chain and current version, damaged PDF, template paths
 and `_versions/`, metadata sources, archive members, old-index states, search ranks the current
 manuscript first, contract-first result with `partial` status, idempotent re-run) plus unit tests.

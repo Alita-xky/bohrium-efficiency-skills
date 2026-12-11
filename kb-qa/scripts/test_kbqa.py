@@ -96,6 +96,37 @@ class QA(unittest.TestCase):
         self.assertTrue((self.d / 'o' / 'passages.jsonl').exists() and (self.d / 'o' / 'evidence.csv').exists())
 
 
+class Draft(unittest.TestCase):
+    def test_auto_writes_a_checkable_draft(self):
+        d = Path(tempfile.mkdtemp(prefix='kbqa-auto-'))
+        try:
+            subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
+            A = ['--case', str(d / 'in' / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
+            kbqa.main(A + ['auto'])
+            dr = {x['id']: x for x in json.loads((d / 'w' / 'answers.draft.json').read_text())}
+            self.assertEqual((dr['Q5']['status'], dr['Q6']['status']), ('no_evidence', 'blocked'))
+            self.assertTrue(dr['Q4']['claims'][0]['quote'].startswith('sample=A'))
+            self.assertTrue(any(c.get('about_old_version') for c in dr['Q1']['claims']))     # 48 h of the first draft
+            kbqa.main(A + ['answer', '--answers', str(d / 'w' / 'answers.draft.json')])
+            st = json.loads((d / 'w' / 'state.json').read_text())
+            lv = {x['id']: x for x in st['qa_answers']}
+            self.assertEqual(lv['Q4']['level'], 'supported_with_problems')               # an unedited draft never passes
+            for x in dr.values():
+                x.pop('draft')
+            (d / 'a.json').write_text(json.dumps(list(dr.values())))
+            kbqa.main(A + ['answer', '--answers', str(d / 'a.json')])
+            st = json.loads((d / 'w' / 'state.json').read_text())
+            lv = {x['id']: x for x in st['qa_answers']}
+            self.assertEqual(lv['Q4']['level'], 'supported')                              # draft quotes are verbatim
+        finally:
+            for q in d.rglob('*'):
+                try:
+                    os.chmod(q, 0o700)
+                except OSError:
+                    pass
+            shutil.rmtree(d, ignore_errors=True)
+
+
 class Units(unittest.TestCase):
     def test_tokens(self):
         self.assertIn('formation'[:4], ' '.join(kbqa.toks('PbI2 formation after 36 h')))
