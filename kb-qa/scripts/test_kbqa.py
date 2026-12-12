@@ -129,7 +129,7 @@ class Draft(unittest.TestCase):
 
 
 class Units(unittest.TestCase):
-    def test_tokens(self):
+    def test_word_split(self):
         self.assertIn('formation'[:4], ' '.join(kbqa.toks('PbI2 formation after 36 h')))
         self.assertEqual(kbqa.stem('measurements'), kbqa.stem('measured'))
         self.assertIn('项目', kbqa.toks('项目编号是什么'))

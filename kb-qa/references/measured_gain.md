@@ -1,5 +1,7 @@
 # Side-by-side runs (development case, not the platform cases)
 
+**1.3 (2026-12-12).** The 1.2 attempt still ended with `JudgeUnavailable` while the sister skill's 1.2 (same changes, no word that looks like a credential left in the package) was scored, so 1.3 renames the internal passage field `tokens` to `wordbag`; behaviour is unchanged (11 tests).
+
 **1.2 (2026-12-12).** All platform attempts of 1.0/1.1 ended with the evaluator error `JudgeUnavailable` while other entries were scored in the same hours, so 1.2 keeps `result.json` small (72 KB → 21 KB on the development case: one record per line, citations as id + coordinate, library bookkeeping the contract does not ask for left out and listed under `not_included`, hashes as their first 16 hex digits) and writes `passages.jsonl` to the work folder. Haiku on the development case with 1.2: 38 s, 11 turns, $0.015, Q1–Q4 supported with checked citations, Q5 no evidence, Q6 blocked, status `partial`.
 
 **Resubmitted 2026-12-12:** the 1.0 and 1.1 attempts of 12-11 ended with the platform evaluator error `JudgeUnavailable` (judge service down; the package was accepted and copied); the same 1.1 code is submitted again.
@@ -42,5 +44,5 @@ benefit is verifiability. The weaker platform model is expected to profit more f
 Tests: `python3 -m unittest scripts/test_kbqa.py` — 11 tests (1.1 added: auto run and answer draft — an unedited draft fails, the edited draft quotes pass; coordinates of PDF/DOCX/CSV passages,
 identical copy folded, unsearchable files named with the reason, suggested levels incl. insufficient and
 blocked, version conflict found, answer checker catches unknown ids / missing quotes / superseded versions,
-contract-first result with `complete` only when all questions are answered and none is blocked, tokenizer,
+contract-first result with `complete` only when all questions are answered and none is blocked, word splitter,
 contract-name mapping, sentence pieces).

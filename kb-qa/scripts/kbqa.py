@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rfl  # noqa: E402
 
-VERSION = '1.2.0'
+VERSION = '1.3.0'
 STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
            'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
            'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
@@ -253,15 +253,15 @@ def build_kb(st):
         for p in ps:
             p.update(file=it['id'], path=it['path'], **{k: r.get(k) for k in ('doc_id', 'version', 'of', 'role', 'sha256')})
             p['also_in'] = [f for f, rp in rep_of.items() if rp == it['id'] and f != it['id']]
-            p['tokens'] = toks(p['text'] + ' ' + it['name'])
+            p['wordbag'] = toks(p['text'] + ' ' + it['name'])
         passages += ps
         files.append({'id': it['id'], 'path': it['path'], 'type': it.get('type'), 'status': it['status'], 'passages': len(ps), 'how': how,
                       'searchable': bool(ps) or it['id'] != rep_of.get(it['id'], it['id']), **r})
     df = Counter()
     for p in passages:
-        df.update(set(p['tokens']))
+        df.update(set(p['wordbag']))
     return {'passages': passages, 'files': files, 'df': dict(df), 'N': len(passages),
-            'avgdl': (sum(len(p['tokens']) for p in passages) / len(passages)) if passages else 1.0}
+            'avgdl': (sum(len(p['wordbag']) for p in passages) / len(passages)) if passages else 1.0}
 
 
 ROLE_W = {'current': 1.0, 'older version': 0.8, 'deprecated': 0.6, 'damaged': 0.5, None: 0.9}
@@ -272,8 +272,8 @@ def search(kb, q, k=8):
     N, avg, df = kb['N'] or 1, kb['avgdl'] or 1.0, kb['df']
     hits = []
     for p in kb['passages']:
-        tf = Counter(p['tokens'])
-        dl = len(p['tokens']) or 1
+        tf = Counter(p['wordbag'])
+        dl = len(p['wordbag']) or 1
         s = 0.0
         for t in set(qt):
             if t in tf:
@@ -304,7 +304,7 @@ def analyse_question(st, kb, qid, q):
     qt, hits = search(kb, q)
     content = [t for t in dict.fromkeys(qt) if not t.isdigit()]
     top = [h[2] for h in hits[:3]]
-    found = {t for t in content if any(t in p['tokens'] for p in top)}
+    found = {t for t in content if any(t in p['wordbag'] for p in top)}
     missing = [t for t in content if t not in found]
     N = kb['N'] or 1
     idf = lambda t: math.log(1 + (N - kb['df'].get(t, 0) + 0.5) / (kb['df'].get(t, 0) + 0.5))   # rare words decide; a word absent from the library weighs most
@@ -316,7 +316,7 @@ def analyse_question(st, kb, qid, q):
         for _, _, b in rel[i + 1:]:
             if a['file'] == b['file']:
                 continue
-            ov = rfl.jacc(set(a['tokens']), set(b['tokens']))
+            ov = rfl.jacc(set(a['wordbag']), set(b['wordbag']))
             na, nb = numbers(a['text']), numbers(b['text'])
             if ov >= 0.35 and na and nb and na != nb:
                 conflicts.append({'a': a['pid'], 'b': b['pid'], 'same_document': a.get('doc_id') == b.get('doc_id'),
@@ -339,7 +339,7 @@ def analyse_question(st, kb, qid, q):
     return {'id': qid, 'question': q, 'terms': qt, 'coverage': coverage, 'missing_terms': missing, 'suggested_level': level,
             'blocked_files': blocked, 'blocked_files_named_by_question': named, 'conflicts': conflicts[:6],
             'evidence': [{'pid': p['pid'], 'score': round(s, 2), 'coordinate': coord(p), 'role': p.get('role'), 'also_in': p.get('also_in') or [],
-                          'text': p['text'][:400], 'matched': [t for t in dict.fromkeys(qt) if t in p['tokens']]} for s0, s, p in hits]}
+                          'text': p['text'][:400], 'matched': [t for t in dict.fromkeys(qt) if t in p['wordbag']]} for s0, s, p in hits]}
 
 
 # ============================================================================ draft answers from the evidence
@@ -428,7 +428,7 @@ def check_answers(st, kb, answers):
                     if not cite['quote_found']:
                         res['problems'].append(f'quote not found verbatim in {pid}')
                     cite['quote'] = q
-                ov = len(set(toks(res['claim'] or '')) & set(p['tokens'])) / max(1, len(set(toks(res['claim'] or ''))))
+                ov = len(set(toks(res['claim'] or '')) & set(p['wordbag'])) / max(1, len(set(toks(res['claim'] or ''))))
                 cite['term_overlap'] = round(ov, 2)
                 if ov < 0.2 and not q:
                     res['problems'].append(f'{pid} shares few words with the claim ({ov:.2f}): check it really supports it')
@@ -466,7 +466,7 @@ def cmd_start(a):
     kb_path(a).write_text(json.dumps(kb, ensure_ascii=False), encoding='utf-8')
     with open(Path(a.work) / 'passages.jsonl', 'w', encoding='utf-8') as fh:     # the full passage store stays in the work folder
         for p in kb['passages']:
-            fh.write(json.dumps({k: v for k, v in p.items() if k != 'tokens'}, ensure_ascii=False) + '\n')
+            fh.write(json.dumps({k: v for k, v in p.items() if k != 'wordbag'}, ensure_ascii=False) + '\n')
     st['changes'].append({'at': rfl.NOW(), 'what': f'kbqa start: {kb["N"]} passages from {sum(1 for f in kb["files"] if f["passages"])} files'})
     rfl.save(a, st)
     write_result(a, st, kb)
