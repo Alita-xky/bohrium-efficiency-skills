@@ -1,5 +1,7 @@
 # Side-by-side runs (development case, not the platform cases)
 
+**Resubmitted 2026-12-12:** the 1.0 and 1.1 attempts of 12-11 ended with the platform evaluator error `JudgeUnavailable` (judge service down; the package was accepted and copied); the same 1.1 code is submitted again.
+
 **1.1 (same day).** `auto` runs start → ingest → verify → ask → archive → result in one call (3–5 tool calls
 instead of 7–10, for the 64-request platform budget); re-ingesting with a changed plan first takes back the
 copies of the previous ingest; PDF metadata through `pdfinfo` (Info dictionaries inside compressed object

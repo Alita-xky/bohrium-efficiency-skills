@@ -1,5 +1,7 @@
 # Side-by-side runs (development case, not the platform cases)
 
+**Resubmitted 2026-12-12:** the 1.0 and 1.1 attempts of 12-11 ended with the platform evaluator error `JudgeUnavailable` (judge service down; the package was accepted and copied); the same 1.1 code is submitted again.
+
 **1.1 (same day).** `auto` = start + ask for every question + `answers.draft.json` (per question: status from
 the suggested level, claims citing the best current passages with a verbatim sentence or the whole table row
 as quote, the older version's sentence when versions disagree). The agent rewrites the draft; an answer still
