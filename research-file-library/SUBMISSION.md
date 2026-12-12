@@ -1,6 +1,6 @@
 # 科研资料入库、版本管理与归档 Skill（research-file-library）
 
-作者 邢轲越 · 版本 1.1.0 · GitHub：见 `GITHUB_URL.txt`
+作者 邢轲越 · 版本 1.2.0 · GitHub：见 `GITHUB_URL.txt`
 
 ## 好任务：解决什么真实问题
 

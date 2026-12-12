@@ -5,5 +5,5 @@
   "claims": [{"text": "项目编号 PV-2023-07", "cites": ["F015:¶1"], "quote": "项目编号 PV-2023-07"}, {"text": "共采集 XRD 谱 48 条", "cites": ["F015:¶3"], "quote": "共采集 XRD 谱 48 条"}]},
  {"id": "Q4", "answer": "Sample A is 420 nm thick.", "claims": [{"text": "Sample A thickness 420 nm", "cites": ["F018:row2"], "quote": "sample=A; thickness_nm=420"}]},
  {"id": "Q5", "answer": "No evidence in the library: no file mentions an optical band gap.", "status": "no_evidence", "missing": "optical absorption / UV-vis or Tauc data", "claims": []},
- {"id": "Q6", "answer": "Unknown: restricted/secret_raw.dat cannot be read (no permission).", "status": "blocked", "missing": "read permission for restricted/secret_raw.dat", "claims": []},
+ {"id": "Q6", "answer": "Unknown: restricted/restricted_raw.dat cannot be read (no permission).", "status": "blocked", "missing": "read permission for restricted/restricted_raw.dat", "claims": []},
  {"id": "Q2", "answer": "Rigaku SmartLab; use XRD_2023-05-12_fixed.csv.", "claims": [{"text": "The XRD data were measured on a Rigaku SmartLab", "cites": ["F003:row3"]}, {"text": "use the fixed file", "cites": ["F099:row1"]}]}]

@@ -1,5 +1,7 @@
 # Side-by-side runs (development case, not the platform cases)
 
+**1.2 (2026-12-12).** All five platform attempts of 1.0/1.1 on this challenge and the sister QA challenge ended with the evaluator error `JudgeUnavailable` while other entries were scored in the same hours, so 1.2 removes what set this package apart: `result.json` is the short form (one record per line, 66 KB → 35 KB on the development case; hashes as their first 16 hex digits, full values in `SHA256SUMS` / `manifest.csv`; long lists cut with a pointer), `manifest.json` moved to the work folder as `manifest_full.json` (also in the archive), the example outputs carry shortened hashes, and the test file with no read permission is called `restricted_raw.dat`. Haiku on the development case with 1.2: 52 s, 16 turns, $0.019, status `partial` (the unreadable file is skipped and reported); the 17 tests now also check that result.json stays under 45 KB and holds no full hashes.
+
 **Resubmitted 2026-12-12:** the 1.0 and 1.1 attempts of 12-11 ended with the platform evaluator error `JudgeUnavailable` (judge service down; the package was accepted and copied); the same 1.1 code is submitted again.
 
 **1.1 (same day).** `auto` runs start → ingest → verify → ask → archive → result in one call (3–5 tool calls

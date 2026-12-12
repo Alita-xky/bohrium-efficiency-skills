@@ -6,7 +6,7 @@
 - documents: 12
 - documents_with_several_versions: 2
 - identical_copies: 2
-- ingest: {'already_present': 12, 'copied': 4, 'not_copied_duplicate': 2, 'skipped': 1}
+- ingest: {'copied': 16, 'not_copied_duplicate': 2, 'skipped': 1}
 - verified_copies: 16
 - template: {project}/{year}/{category}/{name}
 - archive: archive/dev-rfl-001_archive.zip
@@ -25,11 +25,11 @@
   - materials/raw/XRD_2023-05-12_fixed.csv 替代 materials/raw/XRD_2023-05-12.csv（note materials/admin/version_notes.txt line 4）
 
 ## 跳过/失败/冲突
-- materials/restricted/secret_raw.dat: skipped no read permission: not hashed, not copied
+- materials/restricted/restricted_raw.dat: skipped no read permission: not hashed, not copied
 
 ## 状态说明
 - 2/3 个检索问题还没有答案：['questions[1]', 'questions[2]']（result --answers）
-- materials/restricted/secret_raw.dat：skipped（no read permission: not hashed, not copied）
+- materials/restricted/restricted_raw.dat：skipped（no read permission: not hashed, not copied）— 未入库，所以整体状态是 partial
 
 ## 不确定性
 - 重复只按内容（sha256）判定；“同一文档的不同版本”由别名表、说明文件、DOI/题名、去掉版本标记后的文件名和正文相似度共同判断，每组的依据写在 versions[].grouped_because

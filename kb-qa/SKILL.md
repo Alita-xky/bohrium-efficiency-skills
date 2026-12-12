@@ -44,7 +44,7 @@ organise or archive the files.
    folded into it (`= F017`), coverage of the question's words (rare words weigh most), the words found
    nowhere, conflicts (`a vs b: numbers 36 vs 48`), and a suggested level. If coverage is low, ask again
    with other words (synonyms, the other language, a name/number from a passage) — at most two more rounds.
-   Read `/app/output/passages.jsonl` or the file itself when a passage needs context.
+   Read `/app/work/passages.jsonl` or the file itself when a passage needs context.
 3. **Write `/app/work/answers.json`** — one object per question (keep the ids `ask` printed):
    ```json
    [{"id": "Q1", "question": "...", "answer": "36 h in the current version; the first draft said 48 h.",
@@ -54,8 +54,8 @@ organise or archive the files.
      "caveats": "v3 draft is damaged and was not read"},
     {"id": "Q5", "answer": "No file in the library reports a band gap.", "status": "no_evidence",
      "missing": "UV-vis / Tauc data for the films", "claims": []},
-    {"id": "Q6", "answer": "Cannot tell: restricted/secret_raw.dat has no read permission.", "status": "blocked",
-     "missing": "read access to restricted/secret_raw.dat", "claims": []}]
+    {"id": "Q6", "answer": "Cannot tell: restricted/restricted_raw.dat has no read permission.", "status": "blocked",
+     "missing": "read access to restricted/restricted_raw.dat", "claims": []}]
    ```
    - one claim = one checkable statement; every claim has ≥1 `cites` (passage ids exactly as printed);
      `quote` = words copied **verbatim** from that passage (the checker looks for them);
@@ -90,8 +90,10 @@ organise or archive the files.
 `contract_map`), then `summary`, `answers` (claims with citations: pid, coordinate, quote, quote_found,
 version warning, sha256), `evidence` (every citation), `gaps` (questions not fully supported and what is
 missing), `retrieval` (terms, coverage, top passages per question), `uncertainty`, `conflicts`, `catalog`
-(every file: sha256, type, size, permissions, owner), `index` (passages per file, why a file is not
-searchable), `metadata`, `versions`, `duplicates`, `provenance`, `permissions`, `failures`, `recovery`,
-`status_notes`, `change_records`. Next to it: `answers.md` (readable answers with coordinates),
-`evidence.csv` (one row per citation), `passages.jsonl` (every passage with its id and coordinates, so
-anyone can re-check a citation). Never edit `result.json` by hand.
+(every file: type, size, first 16 hex digits of sha256, problems), `index` (passages per file, why a file
+is not searchable), `versions`, `duplicates`, `permissions`, `failures`, `status_notes`, `change_records`.
+Library bookkeeping the contract does not ask for (metadata sources, recovery, operations…) is left out and
+listed under `not_included`; result.json stays small (one record per line, about 20 KB). Next to it:
+`answers.md` (readable answers with coordinates), `evidence.csv` (one row per citation, with the passage
+text and the full file hash); `/app/work/passages.jsonl` has every passage with its id and coordinates, so
+anyone can re-check a citation. Never edit `result.json` by hand.

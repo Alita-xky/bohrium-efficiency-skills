@@ -1,10 +1,10 @@
 # 带版本和段落引用的科研知识库问答（research-kb-qa）
 
-版本 1.1.0（2026-12-11）· Python 3.8+，只用标准库（有 `pdftotext` 时用它读 PDF，否则读 PDF 内容流）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.2.0（2026-12-12）· Python 3.8+，只用标准库（有 `pdftotext` 时用它读 PDF，否则读 PDF 内容流）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 在一组项目资料里找到一段“看起来相关”的话还不够：它可能出自已被替代的旧版本，可能只是副本，也可能根本不支持当前答案。这个 Skill 让 Agent 的每个关键论断都落到**可回链的段落坐标**上，并由脚本逐条核对：
 
-- **坐标**：`文件 · 文档编号 版本序号/版本总数（当前/旧版/作废/损坏）· 页码 · 段落（长段落再分句段 ¶3.2）· 行号`；表格到行；每段一个稳定的段落 id（如 `F011:p1:¶1.1`），全部段落写在 `passages.jsonl`，任何人都能按 id 回到原文。
+- **坐标**：`文件 · 文档编号 版本序号/版本总数（当前/旧版/作废/损坏）· 页码 · 段落（长段落再分句段 ¶3.2）· 行号`；表格到行；每段一个稳定的段落 id（如 `F011:p1:¶1.1`），全部段落写在工作目录的 `passages.jsonl`，任何人都能按 id 回到原文。
 - **版本感知检索**：BM25（英文词干 + 中文二字片段），当前版本权重 1.0、旧版 0.8、作废 0.6、损坏 0.5；完全相同的副本合并为同一组段落（`= F017`），不会把同一句话当成两条证据。
 - **缺证与冲突**：每个问题给出覆盖度（按稀有程度加权，资料里根本没有的词权重最高）、哪些词找不到、版本之间或文件之间数字不一致的段落对、以及问题点名却读不了的文件（无权限、损坏、无文字层）。
 - **答案核对**：Agent 写好的每个论断的引用逐条检查——段落 id 是否存在、引文是否逐字出现在该段、论断与段落是否有共同词、是否引用了已被替代的旧版本；不通过的写入 `problems`，状态保持 `partial`。
@@ -40,7 +40,7 @@ $K result --final
 
 ## 输出
 
-`result.json`：`case_id`、`status`、案例的 `output_contract` 字段（按字段名和说明逐词匹配；`a_and_b`、`A与B` 这类复合名放入两部分；映射写在 `contract_map`），然后 `summary`、`answers`（论断 + 引用 + 逐字引文核对 + 版本提醒）、`evidence`、`gaps`（没有完全支持的问题与缺什么）、`retrieval`、`uncertainty`、`conflicts`、`catalog`（每个文件的 sha256、类型、大小、权限、属主）、`index`（每个文件的段落数、不能检索的原因）、`metadata`、`versions`、`duplicates`、`provenance`、`permissions`、`failures`、`recovery`、`status_notes`、`change_records`。另有 `answers.md`、`evidence.csv`、`passages.jsonl`。
+`result.json`：`case_id`、`status`、案例的 `output_contract` 字段（按字段名和说明逐词匹配；`a_and_b`、`A与B` 这类复合名放入两部分；映射写在 `contract_map`），然后 `summary`、`answers`（论断 + 引用 + 逐字引文核对 + 版本提醒）、`evidence`、`gaps`（没有完全支持的问题与缺什么）、`retrieval`、`uncertainty`、`conflicts`、`catalog`（每个文件的类型、大小、sha256 前 16 位、问题）、`index`（每个文件的段落数、不能检索的原因）、`versions`、`duplicates`、`permissions`、`failures`、`status_notes`、`change_records`；合同没要的库管理部分（元数据出处、恢复、操作日志…）不写进去，列在 `not_included`。result.json 一条记录一行，约 20 KB。另有 `answers.md`、`evidence.csv`（含段落原文和完整文件哈希），工作目录里 `passages.jsonl`（全部段落）。
 
 ## 异常处理
 

@@ -43,9 +43,9 @@ No evidence in the library: no file mentions an optical band gap.
 
 **等级：blocked**
 
-Unknown: restricted/secret_raw.dat cannot be read (no permission).
+Unknown: restricted/restricted_raw.dat cannot be read (no permission).
 
-- 缺什么：read permission for restricted/secret_raw.dat
+- 缺什么：read permission for restricted/restricted_raw.dat
 
 ## Q2 
 

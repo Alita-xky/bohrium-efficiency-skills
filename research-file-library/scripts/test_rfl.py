@@ -1,5 +1,6 @@
 """rfl.py tests on the synthetic development case (dev/make_dev_case.py): every planted situation must be handled
 and written down. Run: python3 -m unittest scripts/test_rfl.py"""
+import re
 import json
 import os
 import shutil
@@ -37,8 +38,8 @@ class DevCase(unittest.TestCase):
 
     def test_every_file_has_a_fate(self):
         self.assertEqual(len(self.rows), len(self.st['items']))
-        self.assertEqual(self.rows['restricted/secret_raw.dat']['action'], 'skipped')
-        self.assertIn('permission', self.rows['restricted/secret_raw.dat']['reason'])
+        self.assertEqual(self.rows['restricted/restricted_raw.dat']['action'], 'skipped')
+        self.assertIn('permission', self.rows['restricted/restricted_raw.dat']['reason'])
 
     def test_duplicates_by_content_not_name(self):
         r = self.rows['shared/from_Zhang/perovskite_draft_v2 (1).pdf']
@@ -66,8 +67,8 @@ class DevCase(unittest.TestCase):
         (self.d / 'ans.json').write_text(json.dumps(ans))
         rfl.main(self.A + ['result', '--answers', str(self.d / 'ans.json'), '--final'])
         res = json.loads((self.d / 'o' / 'result.json').read_text())
-        self.assertEqual(res['status'], 'partial')                # secret_raw.dat could not be ingested
-        self.assertTrue(any('secret_raw.dat' in n for n in res['status_notes']))
+        self.assertEqual(res['status'], 'partial')                # restricted_raw.dat could not be ingested
+        self.assertTrue(any('restricted_raw.dat' in n for n in res['status_notes']))
 
     def test_template_and_versions_folder(self):
         self.assertEqual(self.rows['manuscripts/perovskite_submitted_final.pdf']['target'], 'PV-2023-07/2023/manuscript/perovskite_submitted_final.pdf')
@@ -101,6 +102,8 @@ class DevCase(unittest.TestCase):
         self.assertEqual(res['status'], 'partial')              # no answers yet -> never "complete"
         self.assertIn('recovery', res['failures_and_recovery'])
         self.assertIn('failures', res['failures_and_recovery'])
+        self.assertLess((self.d / 'o' / 'result.json').stat().st_size, 45000)   # 1.2: small enough to be read whole
+        self.assertFalse(re.search(r'[0-9a-f]{40}', (self.d / 'o' / 'result.json').read_text()))  # full hashes only in the side files
 
     def test_rerun_is_idempotent(self):
         rfl.main(self.A + ['ingest'])

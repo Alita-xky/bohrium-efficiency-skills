@@ -26,11 +26,5 @@ library/
         unknown-year/
             admin/
                 aliases.csv
-                old_index.csv
-                version_notes.txt
             figure/
                 fig2_xrd.png
-            raw_data/
-                测试_数据#1.txt
-            table/
-                metadata.csv

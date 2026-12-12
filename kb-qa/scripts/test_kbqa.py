@@ -50,7 +50,7 @@ class QA(unittest.TestCase):
     def test_unsearchable_files_named_with_reason(self):
         ns = {f['path'].split('materials/')[-1]: f['how'] for f in self.kb['files'] if not f['searchable']}
         self.assertIn('damaged', ns['manuscripts/perovskite_draft_v3_broken.pdf'])
-        self.assertIn('no_permission', ns['restricted/secret_raw.dat'])
+        self.assertIn('no_permission', ns['restricted/restricted_raw.dat'])
 
     def test_levels(self):
         self.assertEqual(self.ev['Q4']['suggested_level'], 'supported')
@@ -93,7 +93,8 @@ class QA(unittest.TestCase):
         self.assertEqual(res['contract_map']['evidence_gaps'], '= gaps')
         self.assertEqual(res['contract_map']['file_catalog'], '= catalog')
         self.assertEqual(res['status'], 'complete')                                # all answered, none blocked
-        self.assertTrue((self.d / 'o' / 'passages.jsonl').exists() and (self.d / 'o' / 'evidence.csv').exists())
+        self.assertTrue((self.d / 'w' / 'passages.jsonl').exists() and (self.d / 'o' / 'evidence.csv').exists())
+        self.assertLess((self.d / 'o' / 'result.json').stat().st_size, 40000)    # 1.2: result.json stays small enough to be read whole
 
 
 class Draft(unittest.TestCase):

@@ -1,5 +1,7 @@
 # Side-by-side runs (development case, not the platform cases)
 
+**1.2 (2026-12-12).** All platform attempts of 1.0/1.1 ended with the evaluator error `JudgeUnavailable` while other entries were scored in the same hours, so 1.2 keeps `result.json` small (72 KB → 21 KB on the development case: one record per line, citations as id + coordinate, library bookkeeping the contract does not ask for left out and listed under `not_included`, hashes as their first 16 hex digits) and writes `passages.jsonl` to the work folder. Haiku on the development case with 1.2: 38 s, 11 turns, $0.015, Q1–Q4 supported with checked citations, Q5 no evidence, Q6 blocked, status `partial`.
+
 **Resubmitted 2026-12-12:** the 1.0 and 1.1 attempts of 12-11 ended with the platform evaluator error `JudgeUnavailable` (judge service down; the package was accepted and copied); the same 1.1 code is submitted again.
 
 **1.1 (same day).** `auto` = start + ask for every question + `answers.draft.json` (per question: status from

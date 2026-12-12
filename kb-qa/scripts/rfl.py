@@ -34,7 +34,7 @@ import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 NOW = lambda: dt.datetime.now().astimezone().isoformat(timespec='seconds')
 SKIP_NAMES = {'.DS_Store', 'Thumbs.db', 'desktop.ini'}
 
@@ -1576,7 +1576,7 @@ def write_files(a, st):
         w.writeheader()
         for r in flat:
             w.writerow({k: ('' if r.get(k) is None else r.get(k)) for k in cols})
-    (out / 'manifest.json').write_text(json.dumps([{**r, 'fields': {k: v for k, v in by[r['id']].get('fields', {}).items()}} for r in rows], ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+    (Path(a.work) / 'manifest_full.json').write_text(json.dumps([{**r, 'fields': {k: v for k, v in by[r['id']].get('fields', {}).items()}} for r in rows], ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     (out / 'versions.json').write_text(json.dumps(compact_docs(st), ensure_ascii=False, indent=1), encoding='utf-8')
     lib = out / 'library'
     sums = []
@@ -1618,6 +1618,81 @@ def compact_docs(st):
                     'supersedes': [{'newer': nm(s['newer']), 'older': nm(s['older']), 'because': s['evidence'], 'difference': s['difference']} for s in d['supersedes']],
                     'grouped_because': sorted({e for l in d['links'] for e in l['evidence']})[:8], 'conflicts': d['conflicts'], 'notes_used': d['claims'][:10]})
     return out
+
+
+def clip(x, n):
+    """short text for result.json (full values stay in the side files)"""
+    if x is None or isinstance(x, (int, float, bool)):
+        return x
+    t = x if isinstance(x, str) else json.dumps(x, ensure_ascii=False, default=str)
+    t = re.sub(r'\b([0-9a-f]{16})[0-9a-f]{24,}\b', r'\1…', t)     # hashes quoted in text: first digits only
+    return t if len(t) <= n else t[:n - 1] + '…'
+
+
+def short(h, n=16):
+    """first hex digits of a hash for result.json; the full value is in SHA256SUMS / manifest.csv"""
+    return h[:n] + '…' if isinstance(h, str) and len(h) > n + 8 else h
+
+
+def src_label(frm, path):
+    """where a field value came from, without the file's own path and the per-field detail (so fields from one place group)"""
+    t = frm.replace(f'file name {path} · ', 'file name: ').replace(f'{path} · ', '').replace(path, 'this file')
+    t = re.sub(r' <[^>]*>$', '', t)
+    t = re.sub(r' column "[^"]*"$', '', t)
+    t = re.sub(r'^(pdfinfo|XMP|xmp|EXIF|exif) \S+$', r'\1', t)
+    return clip(t, 70)
+
+
+def brief_docs(docs):
+    """versions for result.json: chain, current and the one reason per step; differences, hashes and all notes: versions.json"""
+    out, single = [], []
+    for d in docs:
+        if len(d['versions']) == 1 and not d['versions'][0]['same_content_copies'] and not d['conflicts']:
+            single.append(f'{d["doc_id"]}: {d["current"]}')
+            continue
+        out.append({'doc_id': d['doc_id'], 'label': clip(d['label'], 70), 'current': d['current'], 'current_because': clip(d['current_because'], 160),
+                    'chain': [f'v{v["order"]} {v["file"]} ({v["role"]})' + (f' = {", ".join(v["same_content_copies"])}' if v['same_content_copies'] else '') for v in d['versions']],
+                    'supersedes': [{'newer': s['newer'], 'older': s['older'], 'because': clip(s['because'], 160)} for s in d['supersedes']],
+                    'grouped_because': [clip(e, 80) for e in d['grouped_because'][:3]], **({'conflicts': [clip(c, 160) for c in d['conflicts']]} if d['conflicts'] else {})})
+    if single:
+        out.append({'single_version_documents': single})
+    out.append({'full_record': 'versions.json (hashes, text differences, every note used)'})
+    return out
+
+
+def pretty(o, ind=0):
+    """JSON with the sections laid out and each record on one line (valid JSON, about a third smaller than indent=1)"""
+    one = json.dumps(o, ensure_ascii=False, default=str)
+    if len(one) <= 110 or ind >= 3 or not isinstance(o, (dict, list)) or not o:
+        return one
+    pad = ' ' * (ind + 1)
+    if isinstance(o, dict):
+        body = ',\n'.join(f'{pad}{json.dumps(k, ensure_ascii=False)}: {pretty(v, ind + 1)}' for k, v in o.items())
+        return '{\n' + body + '\n' + ' ' * ind + '}'
+    if ind >= 1 and all(isinstance(v, dict) for v in o):
+        return '[\n' + ',\n'.join(pad + json.dumps(v, ensure_ascii=False, default=str) for v in o) + '\n' + ' ' * ind + ']'
+    return '[\n' + ',\n'.join(pad + pretty(v, ind + 1) for v in o) + '\n' + ' ' * ind + ']'
+
+
+RESULT_LIMIT = 60000
+
+
+def fit(lay, limit=RESULT_LIMIT):
+    """keep result.json small enough to be read whole: long lists are cut with a pointer to the side file that has all rows"""
+    size = lambda: len(pretty(lay))
+    for n in (100, 50, 25):
+        if size() <= limit:
+            break
+        for k, v in list(lay.items()):
+            if k in ('case_id', 'status', 'contract_map'):
+                continue
+            if isinstance(v, list) and len(v) > n:
+                lay[k] = v[:n] + [{'more': len(v) - n, 'see': 'manifest.csv / versions.json / library_index.csv'}]
+            elif isinstance(v, dict):
+                for k2, v2 in list(v.items()):
+                    if isinstance(v2, list) and len(v2) > n:
+                        v[k2] = v2[:n] + [{'more': len(v2) - n, 'see': 'manifest.csv / versions.json / library_index.csv'}]
+    return lay
 
 
 def verify(a):
@@ -1748,9 +1823,11 @@ def archive(a):
                 arc = f'library/{r["target"]}'
                 z.write(out / 'library' / r['target'], arc)
                 members[arc] = r['sha256_source']
-        for f in ('manifest.csv', 'manifest.json', 'versions.json', 'SHA256SUMS', 'directory_tree.txt', 'library_index.csv', 'ops.jsonl', 'recovery.sh'):
+        for f in ('manifest.csv', 'versions.json', 'SHA256SUMS', 'directory_tree.txt', 'library_index.csv', 'ops.jsonl', 'recovery.sh'):
             if (out / f).exists():
                 z.write(out / f, f)
+        if (Path(a.work) / 'manifest_full.json').exists():
+            z.write(Path(a.work) / 'manifest_full.json', 'manifest_full.json')
         z.writestr('ARCHIVE_README.txt', '\n'.join(readme) + '\n')
     bad = []
     with zipfile.ZipFile(zp) as z:
@@ -1827,27 +1904,35 @@ def build_result(a, st, answers=None, fill=None, final=False):
     answers = answers if answers is not None else st.get('answers')
     fill = fill if fill is not None else st.get('fill')
     probs = [{'file': i['path'], 'problem': p} for i in items for p in i['problems']]
-    inv = [{'id': i['id'], 'path': i['path'], 'type': i.get('type'), 'size': i.get('size'), 'sha256': i.get('sha256'), 'mtime': i.get('mtime'), 'mode': i.get('mode'), 'owner': i.get('owner'),
-            'status': i['status'], **({'from_archive': i['expanded_from']} if i.get('expanded_from') else {}), **({'problems': i['problems']} if i['problems'] else {})} for i in items]
+    inv = [{'id': i['id'], 'path': i['path'], 'type': i.get('type'), 'size': i.get('size'), 'sha256': short(i.get('sha256')), 'status': i['status'],
+            **({'mode': i.get('mode')} if i['status'] != 'ok' else {}), **({'from_archive': i['expanded_from']} if i.get('expanded_from') else {}),
+            **({'problems': i['problems']} if i['problems'] else {})} for i in items]
     meta = []
-    for i in items:
+    for i in items:                       # one compact row per file; every candidate value with its source: work/manifest_full.json
         ch = i.get('chosen') or {}
-        m = {'id': i['id'], 'file': i['path']}
+        m = {'file': i['path']}
         for f, v in ch.items():
-            m[f] = v['value']
-            m[f + '_from'] = v['from']
-            if v.get('other_values'):
-                m[f + '_other_values'] = v['other_values']
+            m[f] = clip(v['value'], 90)
+        groups = {}
+        for f, v in ch.items():
+            if v.get('from'):
+                groups.setdefault(src_label(v['from'], i['path']), []).append(f)
+        if groups:
+            m['from'] = '; '.join(f'{",".join(fs)} <- {g}' for g, fs in groups.items())
+        oth = {f: [clip(x, 60) for x in (v['other_values'] if isinstance(v['other_values'], list) else [v['other_values']])][:2] for f, v in ch.items() if v.get('other_values')}
+        if oth:
+            m['other_values'] = oth
         if i.get('missing_fields'):
             m['missing'] = i['missing_fields']
         meta.append(m)
     manifest = [{'id': r['id'], 'source': r['source'], 'action': r['action'], 'library_path': ('library/' + r['target']) if r.get('target') else None,
-                 'sha256': r.get('sha256_source'), 'verified_after_copy': r.get('verified'), 'doc_id': r.get('doc_id'), 'version': r.get('version_order'),
+                 'verified_after_copy': r.get('verified'), 'doc_id': r.get('doc_id'), 'version': r.get('version_order'),
                  'role': r.get('version_role'), 'current': r.get('current'), **({'duplicate_of': by[r['duplicate_of']]['path']} if r.get('duplicate_of') else {}),
                  **({'reason': r['reason']} if r.get('reason') else {}), **({'conflict': r['conflict']} if r.get('conflict') else {})} for r in rows] or \
-               [{'id': i['id'], 'source': i['path'], 'action': 'not ingested yet', 'sha256': i.get('sha256')} for i in items]
+               [{'id': i['id'], 'source': i['path'], 'action': 'not ingested yet', 'sha256': short(i.get('sha256'))} for i in items]
     docs = compact_docs(st)
-    dups = [{'kept': by[d['kept']]['path'], 'copies': [by[c]['path'] for c in d['copies']], 'sha256': d['sha256'], 'judged_by': 'identical sha256 (content), not by name'}
+    vers = brief_docs(docs)
+    dups = [{'kept': by[d['kept']]['path'], 'copies': [by[c]['path'] for c in d['copies']], 'sha256': short(d['sha256']), 'judged_by': 'identical sha256 (content), not by name'}
             for doc in st['docs'] for d in doc['duplicates']]
     failures = {'skipped_or_failed': [{'file': r['source'], 'action': r['action'], 'reason': r.get('reason')} for r in rows if r['action'] in ('skipped', 'failed')],
                 'name_conflicts': [{'file': r['source'], 'conflict': r['conflict']} for r in rows if r.get('conflict')],
@@ -1861,7 +1946,8 @@ def build_result(a, st, answers=None, fill=None, final=False):
                 'verify': st.get('verify') or 'not run', 'index_reconciliation': st.get('reconcile'),
                 'damaged_or_unreadable': [p for p in probs if re.search(r'damaged|truncated|empty|cannot|unreadable|permission', p['problem'])]}
     search = st.get('search') or []
-    ans = {'answers': answers or None, 'search_runs': [{'id': s['id'], 'question': s['question'], 'top': [{k: h[k] for k in ('file', 'library_path', 'doc_id', 'is_current', 'matched')} for h in s['candidates'][:3]]} for s in search],
+    ans = {'answers': answers or None, 'search_runs': [{'id': s['id'], 'question': clip(s['question'], 160), 'top': [{'file': h['file'], 'library_path': h.get('library_path'), 'is_current': h.get('is_current'),
+                                                                                                 'matched': clip(h.get('matched'), 120)} for h in s['candidates'][:2]]} for s in search],
            'questions_found_in_case': st.get('questions') or []}
     verify_ok = isinstance(st.get('verify'), dict) and not st['verify']['missing'] and not st['verify']['changed']
     answered = {str(x.get('id')) for x in (answers or []) if isinstance(x, dict) and x.get('answer') not in (None, '')}
@@ -1896,20 +1982,22 @@ def build_result(a, st, answers=None, fill=None, final=False):
     res = {
         'case_id': st.get('case_id'), 'status': 'complete' if complete else 'partial', 'summary': summary,
         'inventory': inv, 'manifest': manifest, 'directory': {'root': 'library/', 'template': summary['template'], 'template_from': (ing.get('plan') or st['plan']).get('template_from'),
-                                                             'tree_file': 'directory_tree.txt', 'tree': (out / 'directory_tree.txt').read_text(encoding='utf-8').splitlines()[:120] if (out / 'directory_tree.txt').exists() else None},
-        'metadata': meta, 'versions': docs, 'duplicates': dups,
-        'checksums': {'algorithm': 'sha256', 'file': 'SHA256SUMS', 'per_file': 'manifest[].sha256 (source) = sha256 after copy (verified_after_copy)', 'verify': st.get('verify') or 'not run'},
-        'operations': {'counts': ops_counts, 'log': 'ops.jsonl (one JSON line per operation: time, op, file, target, sha256, outcome)', 'files': ['manifest.csv', 'manifest.json', 'versions.json', 'library_index.csv', 'SHA256SUMS', 'recovery.sh', 'directory_tree.txt']},
-        'provenance': {'source_root': st['root'], 'tables_used': st.get('tables'), 'notes_used': [{'kind': c['kind'], 'at': c['at'], 'text': c['text'][:160]} for c in st.get('claims', [])][:60],
-                       'field_sources': 'metadata[].<field>_from: table row/column, embedded document property, text line or file name'},
+                                                             'tree_file': 'directory_tree.txt', 'tree': (out / 'directory_tree.txt').read_text(encoding='utf-8').splitlines()[:60] if (out / 'directory_tree.txt').exists() else None},
+        'metadata': meta, 'versions': vers, 'duplicates': dups,
+        'checksums': {'algorithm': 'sha256', 'file': 'SHA256SUMS', 'per_file': 'full source and copy hashes: manifest.csv (sha256_source, sha256_target); result.json shows the first 16 hex digits', 'verified_after_copy': 'manifest[].verified_after_copy', 'verify': st.get('verify') or 'not run'},
+        'operations': {'counts': ops_counts, 'log': 'ops.jsonl (one JSON line per operation: time, op, file, target, sha256, outcome)', 'files': ['manifest.csv', 'versions.json', 'library_index.csv', 'SHA256SUMS', 'recovery.sh', 'directory_tree.txt']},
+        'provenance': {'source_root': st['root'], 'tables_used': clip(st.get('tables'), 400), 'notes_used': [f'{c["kind"]} @ {c["at"]}: {clip(c["text"], 100)}' for c in st.get('claims', [])][:15],
+                       'notes_total': len(st.get('claims', [])),
+                       'field_sources': 'metadata[].from: table row/column, embedded document property, text line or file name; every candidate value: manifest_full.json in the work folder and in the archive'},
         'permissions': {'source_modes': dict(Counter(i.get('mode') for i in items if i.get('mode'))), 'no_permission': [i['path'] for i in items if i['status'] == 'no_permission'],
                         'access_scope': (ing.get('plan') or st['plan']).get('access') or 'not stated in the case', 'sources_modified': False},
         'failures': failures, 'recovery': recovery, 'index': {'new_index': 'library_index.csv', 'old_index_check': st.get('reconcile')},
-        'aliases': st.get('aliases') or [], 'answers': ans, 'archive': st.get('archive') or 'not run',
-        'rules_applied': {'rules_found': st.get('rules'), 'plan': ing.get('plan') or st['plan']},
-        'status_notes': notes, 'uncertainty': unc, 'change_records': st.get('changes', []), 'tool': f'rfl {VERSION}', 'generated': NOW(),
+        'aliases': st.get('aliases') or [], 'answers': ans,
+        'archive': {**st['archive'], 'sha256': short(st['archive'].get('sha256')), 'sha256_file': st['archive']['file'] + '.sha256'} if st.get('archive') else 'not run',
+        'rules_applied': {'rules_found': clip(st.get('rules'), 600), 'plan': ing.get('plan') or st['plan']},
+        'status_notes': notes, 'uncertainty': unc, 'change_records': [f'{c["at"]} {clip(c["what"], 140)}' for c in st.get('changes', [])][-12:], 'tool': f'rfl {VERSION}', 'generated': NOW(),
     }
-    res['knowledge'] = {'documents': [{'doc_id': d['doc_id'], 'label': d['label'], 'current': d['current'], 'versions': len(d['versions'])} for d in docs]}
+    res['knowledge'] = {'documents': len(docs), 'see': 'versions'}
     extra, filled = map_contract(st.get('contract') or {}, res, fill)
     # layout: case_id, status, the case's own fields (case order, content written once), contract_map, then the rest
     lay = {'case_id': res['case_id'], 'status': res['status']}
@@ -1936,7 +2024,8 @@ def build_result(a, st, answers=None, fill=None, final=False):
     for k, v in res.items():
         if k not in lay:
             lay[k] = f'见 {moved[k]}（同一份内容只写一次）' if k in moved else v
-    (out / 'result.json').write_text(json.dumps(lay, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+    lay = fit(lay)
+    (out / 'result.json').write_text(pretty(lay) + '\n', encoding='utf-8')
     md = [f'# 资料入库结果 {res["case_id"]}（{res["status"]}）', '', '## 概况'] + [f'- {k}: {v}' for k, v in summary.items()]
     md += ['', '## 版本与重复']
     for d in docs:

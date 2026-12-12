@@ -9,4 +9,4 @@ $R start && $R ingest && $R verify && $R ask --all && $R archive
 $R result --answers examples/minimal/answers.example.json --final
 ```
 
-`example_output/` 是这样跑出来的示意输出（路径已换成 `<input>`、`<run>`）：`result.json`、`manifest.csv`、`versions.json`、`directory_tree.txt`、`SHA256SUMS.txt`、`library_index.csv`、`ops_head.txt`（操作日志 ops.jsonl 的前 12 行）、`result.md`。`answers.example.json` 只答了 1 个问题，所以示例的 `status` 是 `partial`，`status_notes` 写明另外 2 个未答。
+`example_output/` 是这样跑出来的示意输出（路径已换成 `<input>`、`<run>`；哈希在示例里只留前 16 位）：`result.json`、`manifest.csv`、`versions.json`、`directory_tree.txt`、`result.md`。`answers.example.json` 只答了 1 个问题，所以示例的 `status` 是 `partial`，`status_notes` 写明另外 2 个未答。

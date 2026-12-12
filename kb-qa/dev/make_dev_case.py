@@ -45,7 +45,7 @@ files = {
  'raw/XRD_2023-05-12.csv': 'two_theta,intensity\n10.0,120\n12.7,980\n14.1,4300\n',
  'raw/XRD_2023-05-12_fixed.csv': 'two_theta,intensity\n10.0,118\n12.7,975\n14.1,4310\n28.4,2200\n',
  'raw/测试 数据#1.txt': '湿度箱温度记录 2023-05-11\n85%RH 85C\n',
- 'figures/fig2_xrd.png': bytes.fromhex('89504e470d0a1a0a0000000d4948445200000280000001e00806000000') + b'\x00' * 64,
+ 'figures/fig2_xrd.png': bytes.fromhex('89504e470d0a1a0a' '0000000d49484452' '00000280000001e0' '0806000000') + b'\x00' * 64,
  'manuscripts/perovskite_draft_v3_broken.pdf': pdf('Thermal stability of perovskite films', 'Li Wei', '20230420090000', body2, truncated=True),
  'admin/version_notes.txt': ('2023-04-10 perovskite_draft_v2.pdf 替代 perovskite_draft_v1.pdf（修正了时间轴）\n'
                              '2023-04-21 perovskite_draft_v3_broken.pdf 文件损坏，打不开，作废\n'
@@ -59,7 +59,7 @@ files = {
                         'perovskite_submitted_final.pdf,Thermal stability of perovskite films under humidity,Li Wei; Zhang Min,2023,PV-2023-07,,manuscript\n'
                         '项目结题报告.docx,PV-2023-07 结题报告,Zhang Min,2023,PV-2023-07,,report\n'),
  'admin/old_index.csv': None,
- 'restricted/secret_raw.dat': b'\x00\x01instrument dump',
+ 'restricted/restricted_raw.dat': b'\x00\x01instrument dump',
 }
 data = {}
 for k, v in files.items():
@@ -80,7 +80,7 @@ data['admin/old_index.csv'] = ('path,sha256\n'
     f'raw/XRD_2023-05-13.csv,{sha(b"lost file")}\n').encode()
 for k, b in data.items():
     p = m / k; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(b)
-os.chmod(m / 'restricted/secret_raw.dat', 0)
+os.chmod(m / 'restricted/restricted_raw.dat', 0)
 case = {'case_id': 'dev-rfl-001',
         'task': '课题 PV-2023-07 的项目资料库问答：在 materials/ 下的全部文件（含历史版本、副本、表格、压缩包）中检索，回答 questions 中的问题；每个关键论断给出文件、版本、页码或段落；资料没有依据的问题要说明缺什么；注意版本差异、证据冲突和无法读取的文件。不要修改原文件。',
         'materials': ['materials'],

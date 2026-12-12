@@ -8,7 +8,7 @@ coverage of the question's terms, conflicts between versions/files and missing t
 each cited passage and quote of the agent's answer; a contract-complete result.json.
 
 记什么: work/kb.json (passages + index), work/ask.json (evidence per question), out/result.json, out/answers.md,
-        out/evidence.csv (one row per citation), out/passages.jsonl (every passage with coordinates, for re-checking)
+        out/evidence.csv (one row per citation), work/passages.jsonl (every passage with coordinates, for re-checking)
 怎么用:  K="python3 kbqa.py --case /input/case.json --work /app/work --out /app/output"
          $K start ; $K ask --all ; (write answers.json) ; $K answer --answers answers.json ; $K result --final
 """
@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rfl  # noqa: E402
 
-VERSION = '1.1.0'
+VERSION = '1.2.0'
 STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
            'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
            'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
@@ -464,8 +464,7 @@ def cmd_start(a):
     st = rfl.load(a)
     kb = build_kb(st)
     kb_path(a).write_text(json.dumps(kb, ensure_ascii=False), encoding='utf-8')
-    out = Path(a.out)
-    with open(out / 'passages.jsonl', 'w', encoding='utf-8') as fh:
+    with open(Path(a.work) / 'passages.jsonl', 'w', encoding='utf-8') as fh:     # the full passage store stays in the work folder
         for p in kb['passages']:
             fh.write(json.dumps({k: v for k, v in p.items() if k != 'tokens'}, ensure_ascii=False) + '\n')
     st['changes'].append({'at': rfl.NOW(), 'what': f'kbqa start: {kb["N"]} passages from {sum(1 for f in kb["files"] if f["passages"])} files'})
@@ -614,6 +613,10 @@ def pick_sections(key, desc, res):
     return ranked[:1]
 
 
+QA_KEEP = {'summary', 'answers', 'evidence', 'gaps', 'retrieval', 'uncertainty', 'conflicts', 'catalog', 'index', 'versions', 'duplicates',
+           'permissions', 'failures', 'status_notes', 'change_records', 'tool', 'generated'}
+
+
 def write_result(a, st, kb, final=False):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -641,7 +644,7 @@ def write_result(a, st, kb, final=False):
     qa = st.get('qa_answers') or []
     ev = st.get('qa_evidence') or []
     ans = [{'id': c['id'], 'question': c.get('question') or next((e['question'] for e in ev if e['id'] == c['id']), None), 'answer': c.get('answer'), 'level': c['level'],
-            'claims': [{'claim': r['claim'], 'citations': [{k: v for k, v in ct.items() if k in ('pid', 'coordinate', 'quote', 'quote_found', 'version_warning', 'sha256')} for ct in r['cites']],
+            'claims': [{'claim': r['claim'], 'citations': [{k: v for k, v in ct.items() if k in ('pid', 'coordinate', 'quote', 'quote_found', 'version_warning', 'sha256')} for ct in [{**c0, 'sha256': rfl.short(c0.get('sha256'))} for c0 in r['cites']]],
                         **({'problems': r['problems']} if r['problems'] else {})} for r in c['claims']],
             **({'missing': c['missing']} if c.get('missing') else {}), **({'caveats': c['caveats']} if c.get('caveats') else {})} for c in qa]
     answered = {c['id'] for c in qa}
@@ -651,12 +654,13 @@ def write_result(a, st, kb, final=False):
     for q in st.get('questions') or []:
         if q['id'] not in answered and q['id'] not in {e['id'] for e in ev}:
             ans.append({'id': q['id'], 'question': q['question'], 'answer': None, 'level': 'not answered yet'})
-    evidence = {'citations': [{k: v for k, v in r.items() if v not in (None, '')} for r in (st.get('qa_rows') or [])], 'file': 'evidence.csv',
-                'passages_file': 'passages.jsonl (every passage with its id, file, version, page, paragraph, lines)',
+    evidence = {'citations': [{k: r[k] for k in ('question', 'pid', 'file', 'page', 'para', 'row', 'lines', 'role', 'quote_found') if r.get(k) not in (None, '')}
+                              for r in (st.get('qa_rows') or [])], 'file': 'evidence.csv (one row per citation with the passage text and the file hash)',
+                'passages_file': 'passages.jsonl in the work folder (every passage with its id, file, version, page, paragraph, lines)',
                 'coordinate_format': 'file · document vN/M (role) · p.page · ¶paragraph · lines a-b (rows for tables)'}
     retrieval = {'method': 'BM25 over passages (English words, Chinese character bigrams), current versions weighted 1.0, older 0.8, deprecated 0.6, damaged 0.5; identical copies folded into one passage set',
-                 'per_question': [{'id': e['id'], 'terms': e['terms'], 'coverage': e['coverage'], 'missing_terms': e['missing_terms'], 'suggested_level': e['suggested_level'],
-                                   'top': [{k: x[k] for k in ('pid', 'score', 'coordinate')} for x in e['evidence'][:5]]} for e in ev]}
+                 'per_question': [{'id': e['id'], 'terms': e['terms'][:12], 'coverage': e['coverage'], 'missing_terms': e['missing_terms'][:8], 'suggested_level': e['suggested_level'],
+                                   'top': [f'{x["pid"]} ({x["score"]})' for x in e['evidence'][:3]]} for e in ev]}
     conflicts = [{'question': e['id'], **c} for e in ev for c in e['conflicts']]
     levels = Counter(x['level'] for x in ans)
     unc = ['等级：supported = 每个论断都引到当前版本的段落且核对无误；supported_with_problems = 有引用问题（见 problems）；partial / insufficient / no_evidence = 资料不足，写明缺什么；conflicting = 来源互相矛盾；blocked = 相关文件不可读/无权限/无文字层',
@@ -686,7 +690,9 @@ def write_result(a, st, kb, final=False):
            'summary': {'questions': len(ans), 'levels': dict(levels), 'passages_indexed': kb['N'], 'files': len(kb['files']),
                        'files_not_searchable': len(nos), 'documents': len(st['docs']), 'citations': len(st.get('qa_rows') or []), **(sec['summary'] or {})},
            'answers': ans, 'evidence': evidence, 'gaps': gaps, 'retrieval': retrieval, 'uncertainty': unc, 'conflicts': conflicts,
-           'catalog': inv, 'index': {'passages': kb['N'], 'per_file': [{k: f.get(k) for k in ('id', 'path', 'type', 'status', 'passages', 'how', 'doc_id', 'version', 'role')} for f in kb['files']]},
+           'catalog': inv, 'index': {'passages': kb['N'], 'files_with_passages': sum(1 for f in kb['files'] if f['passages']),
+                                     'passages_per_file': {f['path']: f['passages'] for f in kb['files'] if f['passages']},
+                                     'not_searchable': [{k: f.get(k) for k in ('path', 'status', 'how')} for f in nos]},
            **{k: v for k, v in sec.items() if k != 'summary'}, 'status_notes': notes, 'tool': f'kbqa {VERSION} + rfl {rfl.VERSION}', 'generated': rfl.NOW()}
     contract = st.get('contract') or {}
     fill = st.get('fill') or {}
@@ -716,10 +722,20 @@ def write_result(a, st, kb, final=False):
             for s in secs[:3]:
                 moved.setdefault(s, key)
     lay['contract_map'] = filled
+    other = []
     for k, v in res.items():
-        if k not in lay:
-            lay[k] = f'见 {moved[k]}（同一份内容只写一次）' if k in moved else v
-    (out / 'result.json').write_text(json.dumps(lay, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+        if k in lay:
+            continue
+        if k in moved:
+            lay[k] = f'见 {moved[k]}（同一份内容只写一次）'
+        elif k in QA_KEEP:
+            lay[k] = v
+        else:
+            other.append(k)               # library bookkeeping the case did not ask for: kept out of result.json
+    if other:
+        lay['not_included'] = {'sections': other, 'why': 'the case contract does not ask for them; the questions are answered from the files in place'}
+    lay = rfl.fit(lay)
+    (out / 'result.json').write_text(rfl.pretty(lay) + '\n', encoding='utf-8')
     return lay
 
 

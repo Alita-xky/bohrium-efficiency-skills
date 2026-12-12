@@ -9,10 +9,10 @@
     "order": 1,
     "file": "materials/supplement_2023.zip",
     "role": "current",
-    "sha256": "eb4ea7309fb09330543c93e7cf1f2420be1b1d5433f376729d3ace060ee01368",
+    "sha256": "94ec86cb79a59c98…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
@@ -31,10 +31,10 @@
     "order": 1,
     "file": "materials/admin/aliases.csv",
     "role": "current",
-    "sha256": "48ac01b3a28c112a539c1698c708745d0ca006a00881aab83bbf45a425b765d6",
+    "sha256": "48ac01b3a28c112a…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
@@ -53,10 +53,10 @@
     "order": 1,
     "file": "materials/admin/metadata.csv",
     "role": "current",
-    "sha256": "3e33ef56338eb4ba440ab38711d20608bc715e0a61cf41717ab9fafc42462c34",
+    "sha256": "3e33ef56338eb4ba…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
@@ -75,10 +75,10 @@
     "order": 1,
     "file": "materials/admin/old_index.csv",
     "role": "current",
-    "sha256": "69bfd5f8e38d43c8eeec5593065f91acaab95bcdda0caa248034041795ad3a59",
+    "sha256": "69bfd5f8e38d43c8…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
@@ -97,10 +97,10 @@
     "order": 1,
     "file": "materials/admin/version_notes.txt",
     "role": "current",
-    "sha256": "b3e1733f2ed746d78cccd798e50319b78a5083e1858ba798904f53bd48afd3fa",
+    "sha256": "b3e1733f2ed746d7…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
@@ -119,20 +119,20 @@
     "order": 1,
     "file": "materials/reports/项目结题报告.docx",
     "role": "current",
-    "sha256": "83d08d837631b095845d9ca8b3fe096a330e64341ffb428f64d739825a109187",
+    "sha256": "ba305ef8f971a310…",
     "same_content_copies": [
      "materials/backup/report_final_copy.docx"
     ],
     "evidence": {
      "embedded_date": "office_modified=2023-12-20T10:00:00Z",
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
   "supersedes": [],
   "grouped_because": [
    "note materials/admin/version_notes.txt line 5: same",
-   "same sha256 83d08d837631…",
+   "same sha256 ba305ef8f971…",
    "same title: pv 2023 07 结题报告",
    "text overlap 1.00 (5-word shingles)"
   ],
@@ -146,16 +146,16 @@
   "doc_id": "D007",
   "label": "fig2 xrd",
   "current": "materials/figures/fig2_xrd.png",
-  "current_because": "latest by file modification time",
+  "current_because": "all versions are deprecated or damaged: the latest is kept as current with a warning",
   "versions": [
    {
     "order": 1,
     "file": "materials/figures/fig2_xrd.png",
     "role": "current",
-    "sha256": "c6e9b287ea74f8add1483b36cf2b9831059011e15bd9e85a0b2fc87ebb66a136",
+    "sha256": "c6e9b287ea74f8ad…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
@@ -174,50 +174,50 @@
     "order": 1,
     "file": "materials/manuscripts/perovskite_draft_v1.pdf",
     "role": "older version",
-    "sha256": "667f4cc9f54b33cde059781b4914bfa4f2c0b3353347b93ab2535048c959752c",
+    "sha256": "667f4cc9f54b33cd…",
     "same_content_copies": [],
     "evidence": {
      "version_in_name": "1",
-     "embedded_date": "pdf_creationdate=D:20230301090000",
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "embedded_date": "pdf_creationdate=2023-03-01T09:00:00Z",
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    },
    {
     "order": 2,
     "file": "materials/manuscripts/perovskite_draft_v2.pdf",
     "role": "older version",
-    "sha256": "bf396d10fddea41f47bce2ea43afb59d96a92c7b58a312b644fe9bce15e2cd4c",
+    "sha256": "bf396d10fddea41f…",
     "same_content_copies": [
      "materials/shared/from_Zhang/perovskite_draft_v2 (1).pdf"
     ],
     "evidence": {
      "version_in_name": "2",
-     "embedded_date": "pdf_creationdate=D:20230410090000",
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "embedded_date": "pdf_creationdate=2023-04-10T09:00:00Z",
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    },
    {
     "order": 3,
     "file": "materials/manuscripts/perovskite_draft_v3_broken.pdf",
     "role": "deprecated",
-    "sha256": "8163ec373e41600c7428bcf968124f852c4653900187922e7f9f237a29905331",
+    "sha256": "8163ec373e41600c…",
     "same_content_copies": [],
     "evidence": {
      "version_in_name": "3",
      "date_in_note": "2023-04-21",
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    },
    {
     "order": 4,
     "file": "materials/manuscripts/perovskite_submitted_final.pdf",
     "role": "current",
-    "sha256": "0dad368b5e5a24491357a1e1a398cfa39fb896bed7fe245c65bd7447b1c28970",
+    "sha256": "0dad368b5e5a2449…",
     "same_content_copies": [],
     "evidence": {
      "date_in_note": "2023-05-02",
-     "embedded_date": "pdf_creationdate=D:20230502090000",
-     "mtime": "2026-12-11T23:04:37+08:00",
+     "embedded_date": "pdf_creationdate=2023-05-02T09:00:00Z",
+     "mtime": "2026-12-12T13:49:54+08:00",
      "final_marker": "final"
     }
    }
@@ -317,24 +317,24 @@
     "order": 1,
     "file": "materials/raw/XRD_2023-05-12.csv",
     "role": "older version",
-    "sha256": "3d0e38600ef008eaa1c654367a8fbf48a5ae7d3b1394420ce6dd16e47474e202",
+    "sha256": "3d0e38600ef008ea…",
     "same_content_copies": [],
     "evidence": {
      "date_in_note": "2023-05-12",
      "date_in_name": "2023-05-12",
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    },
    {
     "order": 2,
     "file": "materials/raw/XRD_2023-05-12_fixed.csv",
     "role": "current",
-    "sha256": "88367cd05c75ed97e7476c776bd7369895bb13e299f91e0e17ef50dbfecb8f97",
+    "sha256": "88367cd05c75ed97…",
     "same_content_copies": [],
     "evidence": {
      "date_in_note": "2023-05-12",
      "date_in_name": "2023-05-12",
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
@@ -382,10 +382,10 @@
     "order": 1,
     "file": "materials/raw/测试 数据#1.txt",
     "role": "current",
-    "sha256": "4fef93d3fa77ac9c414354e22b0f603d009257e669292d04bd5dc0656a14ab09",
+    "sha256": "4fef93d3fa77ac9c…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:04:37+08:00"
+     "mtime": "2026-12-12T13:49:54+08:00"
     }
    }
   ],
@@ -404,10 +404,10 @@
     "order": 1,
     "file": "materials/supplement_2023.zip!/supplement/table_S1.csv",
     "role": "current",
-    "sha256": "3c8987f7e481269dbd0cb6210c24e0786e64917ade93e9bb3bf23fe025f7f8c5",
+    "sha256": "3c8987f7e481269d…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:06:37+08:00"
+     "mtime": "2026-12-12T13:49:55+08:00"
     }
    }
   ],
@@ -426,10 +426,10 @@
     "order": 1,
     "file": "materials/supplement_2023.zip!/supplement/readme.txt",
     "role": "current",
-    "sha256": "f8c612beec1995c8bf4da311d2df466709bff517960ef07447d23d364b6fca79",
+    "sha256": "f8c612beec1995c8…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-11T23:06:37+08:00"
+     "mtime": "2026-12-12T13:49:55+08:00"
     }
    }
   ],

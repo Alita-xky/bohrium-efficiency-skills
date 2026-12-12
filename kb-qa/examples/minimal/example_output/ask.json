@@ -22,7 +22,7 @@
    "materials/supplement_2023.zip",
    "materials/figures/fig2_xrd.png",
    "materials/manuscripts/perovskite_draft_v3_broken.pdf",
-   "materials/restricted/secret_raw.dat"
+   "materials/restricted/restricted_raw.dat"
   ],
   "blocked_files_named_by_question": [],
   "conflicts": [
@@ -148,7 +148,7 @@
     "coordinate": "materials/admin/old_index.csv · D004 v1/1 (current) · row 2",
     "role": "current",
     "also_in": [],
-    "text": "path=manuscripts/perovskite_draft_v1.pdf; sha256=667f4cc9f54b33cde059781b4914bfa4f2c0b3353347b93ab2535048c959752c",
+    "text": "path=manuscripts/perovskite_draft_v1.pdf; sha256=667f4cc9f54b33cd…",
     "matched": [
      "perovskit",
      "manuscript"
@@ -188,7 +188,7 @@
    "materials/supplement_2023.zip",
    "materials/figures/fig2_xrd.png",
    "materials/manuscripts/perovskite_draft_v3_broken.pdf",
-   "materials/restricted/secret_raw.dat"
+   "materials/restricted/restricted_raw.dat"
   ],
   "blocked_files_named_by_question": [],
   "conflicts": [],
@@ -240,7 +240,7 @@
     "coordinate": "materials/admin/old_index.csv · D004 v1/1 (current) · row 4",
     "role": "current",
     "also_in": [],
-    "text": "path=raw/XRD_2023-05-12.csv; sha256=f41f3fa625ff120ddca7ef456bf66371ecea23c129f4e4c32367101edb516cf8",
+    "text": "path=raw/XRD_2023-05-12.csv; sha256=f41f3fa625ff120d…",
     "matched": [
      "raw",
      "xrd"
@@ -252,7 +252,7 @@
     "coordinate": "materials/admin/old_index.csv · D004 v1/1 (current) · row 5",
     "role": "current",
     "also_in": [],
-    "text": "path=raw/XRD_2023-05-13.csv; sha256=a011f4d78eb3ae720411641fa652e4115279a1cbc2d84a9d8dc0da253f09f606",
+    "text": "path=raw/XRD_2023-05-13.csv; sha256=a011f4d78eb3ae72…",
     "matched": [
      "raw",
      "xrd"
@@ -326,7 +326,7 @@
    "materials/supplement_2023.zip",
    "materials/figures/fig2_xrd.png",
    "materials/manuscripts/perovskite_draft_v3_broken.pdf",
-   "materials/restricted/secret_raw.dat"
+   "materials/restricted/restricted_raw.dat"
   ],
   "blocked_files_named_by_question": [],
   "conflicts": [],
@@ -468,7 +468,7 @@
    "materials/supplement_2023.zip",
    "materials/figures/fig2_xrd.png",
    "materials/manuscripts/perovskite_draft_v3_broken.pdf",
-   "materials/restricted/secret_raw.dat"
+   "materials/restricted/restricted_raw.dat"
   ],
   "blocked_files_named_by_question": [],
   "conflicts": [],
@@ -592,7 +592,7 @@
    "materials/supplement_2023.zip",
    "materials/figures/fig2_xrd.png",
    "materials/manuscripts/perovskite_draft_v3_broken.pdf",
-   "materials/restricted/secret_raw.dat"
+   "materials/restricted/restricted_raw.dat"
   ],
   "blocked_files_named_by_question": [],
   "conflicts": [
@@ -707,7 +707,7 @@
     "coordinate": "materials/admin/old_index.csv · D004 v1/1 (current) · row 2",
     "role": "current",
     "also_in": [],
-    "text": "path=manuscripts/perovskite_draft_v1.pdf; sha256=667f4cc9f54b33cde059781b4914bfa4f2c0b3353347b93ab2535048c959752c",
+    "text": "path=manuscripts/perovskite_draft_v1.pdf; sha256=667f4cc9f54b33cd…",
     "matched": [
      "perovskit"
     ]
@@ -745,10 +745,10 @@
    "materials/supplement_2023.zip",
    "materials/figures/fig2_xrd.png",
    "materials/manuscripts/perovskite_draft_v3_broken.pdf",
-   "materials/restricted/secret_raw.dat"
+   "materials/restricted/restricted_raw.dat"
   ],
   "blocked_files_named_by_question": [
-   "materials/restricted/secret_raw.dat"
+   "materials/restricted/restricted_raw.dat"
   ],
   "conflicts": [],
   "evidence": [

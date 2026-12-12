@@ -10,4 +10,4 @@ $K answer --answers examples/minimal/answers.example.json
 $K result --final
 ```
 
-`answers.example.json` 故意在 Q2 写了一个不存在的段落 id（`F099:row1`），用来展示核对：`example_output/answers.md` 里 Q2 的等级是 `supported_with_problems`，`result.json` 的 `status` 因此是 `partial`。`example_output/` 里：`result.json`、`answers.md`、`evidence.csv`、`ask.json`（每个问题的证据、覆盖度、缺词、冲突、建议等级）、`passages_head.txt`（`passages.jsonl` 的前 25 行）。路径已换成 `<input>`、`<run>`。
+`answers.example.json` 故意在 Q2 写了一个不存在的段落 id（`F099:row1`），用来展示核对：`example_output/answers.md` 里 Q2 的等级是 `supported_with_problems`，`result.json` 的 `status` 因此是 `partial`。`example_output/` 里：`result.json`、`answers.md`、`evidence.csv`、`ask.json`（每个问题的证据、覆盖度、缺词、冲突、建议等级）、`passages_head.txt`（工作目录里 `passages.jsonl` 的前 25 行）。路径已换成 `<input>`、`<run>`，哈希在示例里只留前 16 位。

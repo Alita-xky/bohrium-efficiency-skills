@@ -1,6 +1,6 @@
 # 科研资料入库、版本管理与归档（research-file-library）
 
-版本 1.1.0（2026-12-11）· Python 3.8+，只用标准库（有 `pdftotext` 时读 PDF 正文，没有也能跑）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.2.0（2026-12-12）· Python 3.8+，只用标准库（有 `pdftotext` 时读 PDF 正文，没有也能跑）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 一批要交接的科研文件（原始数据、稿件各版本、报告、扫描件、补充材料、改过名的备份）交给 Agent 后，它常见的做法是给一份漂亮的分类建议，或者把文件挪来挪去却不留清单；同名的后者覆盖前者，打不开的文件静默跳过，元数据靠文件名猜。本 Skill 让 Agent 用一个脚本完成真正的落库，并让每一步都能被别人核对：
 
@@ -39,9 +39,9 @@ $R result --answers answers.json --final
 
 ## 输出
 
-`/app/output/` 下：`library/`（落库结果）、`manifest.csv`/`manifest.json`（每个源文件一行：去向、源哈希、复制后哈希、版本角色、字段及出处）、`versions.json`（每份文档的版本链：谁替代谁、依据、差异）、`ops.jsonl`（每个操作一行）、`recovery.sh`（`restore <id>` 恢复单个文件，`undo` 撤销整次入库）、`SHA256SUMS`、`library_index.csv`（新索引）、`directory_tree.txt`、`archive/<case>_archive.zip` 与其 `.sha256`、`result.json`、`result.md`。
+`/app/output/` 下：`library/`（落库结果）、`manifest.csv`（每个源文件一行：去向、源哈希、复制后哈希、版本角色、字段及出处）、`versions.json`（每份文档的版本链：谁替代谁、依据、差异）、`ops.jsonl`（每个操作一行）、`recovery.sh`（`restore <id>` 恢复单个文件，`undo` 撤销整次入库）、`SHA256SUMS`、`library_index.csv`（新索引）、`directory_tree.txt`、`archive/<case>_archive.zip` 与其 `.sha256`、`result.json`、`result.md`。
 
-`result.json` 先写 `case_id`、`status`，然后是案例自己的 `output_contract` 字段（中英文字段名都能对上；`failures_and_recovery` 这类复合名同时放入两部分），再是 `summary`、`inventory`、`manifest`、`directory`、`metadata`、`versions`、`duplicates`、`checksums`、`operations`、`provenance`、`permissions`、`failures`、`recovery`、`index`、`answers`、`archive`、`rules_applied`、`status_notes`、`uncertainty`、`change_records`。同一份内容只写一次，另一个名字下留“见 …”。
+`result.json` 先写 `case_id`、`status`，然后是案例自己的 `output_contract` 字段（中英文字段名都能对上；`failures_and_recovery` 这类复合名同时放入两部分），再是 `summary`、`inventory`、`manifest`、`directory`、`metadata`、`versions`、`duplicates`、`checksums`、`operations`、`provenance`、`permissions`、`failures`、`recovery`、`index`、`answers`、`archive`、`rules_applied`、`status_notes`、`uncertainty`、`change_records`。同一份内容只写一次，另一个名字下留“见 …”。1.2 起 result.json 是简表（一条记录一行，19 个文件约 35 KB；哈希只写前 16 位，长列表截断并指向旁边的文件），完整记录在 `manifest.csv`、`versions.json`、`SHA256SUMS`、`ops.jsonl`；每个字段的全部候选值在工作目录的 `manifest_full.json`（也打进归档包）。
 
 ## 关键做法
 
