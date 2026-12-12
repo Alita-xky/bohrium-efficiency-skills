@@ -1,6 +1,6 @@
 # 带版本和段落引用的科研知识库问答（research-kb-qa）
 
-版本 1.3.0（2026-12-12）· Python 3.8+，只用标准库（有 `pdftotext` 时用它读 PDF，否则读 PDF 内容流）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.4.0（2026-12-12）· Python 3.8+，只用标准库（有 `pdftotext` 时用它读 PDF，否则读 PDF 内容流）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 在一组项目资料里找到一段“看起来相关”的话还不够：它可能出自已被替代的旧版本，可能只是副本，也可能根本不支持当前答案。这个 Skill 让 Agent 的每个关键论断都落到**可回链的段落坐标**上，并由脚本逐条核对：
 

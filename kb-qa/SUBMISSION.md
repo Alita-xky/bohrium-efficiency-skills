@@ -1,6 +1,6 @@
 # 带版本和段落引用的科研知识库问答 Skill（research-kb-qa）
 
-作者 邢轲越 · 版本 1.3.0 · GitHub：见 `GITHUB_URL.txt`
+作者 邢轲越 · 版本 1.4.0 · GitHub：见 `GITHUB_URL.txt`
 
 ## 好任务：解决什么真实问题
 
