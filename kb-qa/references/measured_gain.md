@@ -1,5 +1,7 @@
 # Side-by-side runs (development case, not the platform cases)
 
+**1.4.1 (2026-12-13).** The bundled `rfl.py` is now this skill's own copy: question-only mode is a flag kbqa sets (`rfl.QA_MODE`) instead of an environment variable. Haiku on the development case with 1.4: 47 s, 15 turns, $0.020, Q1–Q4 supported with checked citations, Q5 no evidence, Q6 blocked by file permission, status `partial`; 11 tests.
+
 **1.4 (2026-12-12).** 1.3 also ended with `JudgeUnavailable`, so the cause is not one word. The size of what the evaluator reads now fits every attempt: the scored sister package was 272 KB with its run record, every unscored one (both skills) 296 KB or more. 1.4 keeps the example output to `result.json`, `answers.md` and `evidence.csv` (the per-question evidence `ask.json` and the passage list are written by every run, see `examples/minimal/README.md`); code and behaviour unchanged (11 tests).
 
 **1.3 (2026-12-12).** The internal passage field that holds the word list is renamed `wordbag`; behaviour unchanged.

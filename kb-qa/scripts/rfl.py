@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rfl.py — research file library: inventory, metadata with provenance, duplicates and version chains by content,
+"""rfl.py (kb-qa copy) — library layer under kbqa.py; kbqa sets QA_MODE. Research file library: inventory, metadata with provenance, duplicates and version chains by content,
 template-driven ingest with post-copy hash checks, operation log + recovery, search, archive, contract-complete result.
 
 记什么 (all under --work and --out):
@@ -34,7 +34,8 @@ import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-VERSION = '1.2.0'
+VERSION = '1.2.0-qa'
+QA_MODE = False                      # set by kbqa.py: questions only, no ingest hint
 NOW = lambda: dt.datetime.now().astimezone().isoformat(timespec='seconds')
 SKIP_NAMES = {'.DS_Store', 'Thumbs.db', 'desktop.ini'}
 
@@ -1351,7 +1352,7 @@ def digest(st):
     if st['questions']:
         print(f'  检索/问题 {len(st["questions"])} 条：' + '；'.join(q['question'][:80] for q in st['questions'][:8]))
     print(f'  合同字段：{list(st["contract"])}')
-    if not os.environ.get('RFL_QA'):
+    if not QA_MODE:
         print(f'下一步：核对规则与模板（必要时写 /app/work/plan.json 再 ingest --plan），然后 ingest（或一步到位：auto）')
 
 

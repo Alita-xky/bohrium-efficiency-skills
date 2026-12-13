@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rfl  # noqa: E402
 
-VERSION = '1.3.0'
+VERSION = '1.4.1'
 STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
            'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
            'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
@@ -459,7 +459,7 @@ def kb_path(a):
 
 
 def cmd_start(a):
-    os.environ['RFL_QA'] = '1'
+    rfl.QA_MODE = True
     rfl.start(a)                          # inventory, fields, versions, duplicates, notes, questions (rfl digest printed)
     st = rfl.load(a)
     kb = build_kb(st)
