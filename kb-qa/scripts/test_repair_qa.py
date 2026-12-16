@@ -75,6 +75,10 @@ class RepairThenAnswer(unittest.TestCase):
         self.assertEqual([(e['newer'], e['older']) for e in res['version_graph']['edges']], [('DOC-02', 'DOC-01')])
         self.assertEqual([x['document'] for x in res['version_graph']['replaced_wrong_content']], ['DOC-06'])
         self.assertEqual(len(res['alias_map']), 4)
+        self.assertEqual([x['doc_id'] for x in res['library_index']['documents']], [f'DOC-0{i}' for i in range(1, 10)] + ['DOC-99'])
+        s3 = res['search_results'][2]
+        self.assertIn({'doc_id': 'DOC-06', 'path': 'library/reports/humidity_report.md'}, s3['documents'])
+        self.assertIn('DOC-06 v1/1 (current)', json.dumps(s3, ensure_ascii=False))                     # the stub is no version of it
         self.assertEqual([x['id'] for x in res['search_results']], ['S1', 'S2', 'S3', 'S4'])          # the answers, not the ranking
         self.assertTrue(res['search_results'][0]['claims'] and len(res['catalog']) == 12)
         self.assertEqual(json.loads((self.d / 'w' / 'ops.json').read_text())[0]['op_id'], 'W8')        # the to-do list for the agent

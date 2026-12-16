@@ -1,6 +1,8 @@
 # 科研资料入库、版本管理与归档（research-file-library）
 
-版本 1.3.0（2026-12-16）· Python 3.8+，只用标准库（有 `pdftotext` 时读 PDF 正文，没有也能跑）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.3.1（2026-12-16）· Python 3.8+，只用标准库（PDF：有 `pdftotext` 就用它，没有就用自带的读取程序 `pdftext.py`；读不出的文件会写明原因）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+
+> **1.3.0 有错，请用本版。** 1.3.0 的 `rfl.py` 有一行写法只有 Python 3.12 以上认识，更早的 Python 一运行就报错；另外，没有 `pdftotext` 的机器上，PDF 正文完全不读（有说明，但标题、版本比较只能靠文件名和元数据）。前者已修复，后者改为自带的读取程序：在 Python 3.8、3.9、3.10、3.11、3.12、3.14（macOS）和 3.11（Linux）上跑通全部测试和四个案例，有无 `pdftotext` 都测过。
 
 一批要交接的科研文件（原始数据、稿件各版本、报告、扫描件、补充材料、改过名的备份）交给 Agent 后，它常见的做法是给一份漂亮的分类建议，或者把文件挪来挪去却不留清单；同名的后者覆盖前者，打不开的文件静默跳过，元数据靠文件名猜。本 Skill 让 Agent 用一个脚本完成真正的落库，并让每一步都能被别人核对：
 
@@ -17,8 +19,9 @@
 | `SKILL.md` | Agent 读的说明：7 步流程、判断规则、诚实状态、输出 |
 | `scripts/rfl.py` | 全部功能（start / ingest / verify / ask / archive / result） |
 | `scripts/repair.py` | 由 rfl.py 调用：案例自己声明了什么、每份登记文档的状态、工单、索引重建、版本关系图、恢复演练（1.3 新增） |
-| `scripts/test_repair.py` | 14 项测试（修库案例和它的其他写法） |
-| `scripts/test_rfl.py` | 17 项测试（开发案例全流程、auto、换模板重入库、任务文字里的问题 + 单元） |
+| `scripts/pdftext.py`、`scripts/test_pdftext.py` | 没有 PDF 工具时读 PDF 正文（1.3.1 新增）；9 项测试 |
+| `scripts/test_repair.py` | 15 项测试（修库案例和它的其他写法） |
+| `scripts/test_rfl.py` | 18 项测试（开发案例全流程、auto、换模板重入库、任务文字里的问题、旧版 Python 语法 + 单元） |
 | `dev/make_dev_case.py` | 生成开发用案例（人为构造的 19 个文件，覆盖题目的六类要素） |
 | `dev/make_repair_case.py` | 生成修库案例（人为构造：9 份文档、别名、版本说明、4 个检索、8 条工单） |
 | `references/field_dictionary.md` | 目录模板字段、元数据字段、清单列、操作日志、版本角色的字典 |
@@ -82,4 +85,4 @@ $R result --answers answers.json --final
 
 ## 维护
 
-作者 邢轲越。问题与改进通过 GitHub 仓库提交。修改脚本后运行 `python3 -m unittest scripts/test_rfl.py scripts/test_repair.py`。
+作者 邢轲越。问题与改进通过 GitHub 仓库提交。修改脚本后运行 `python3 -m unittest scripts/test_rfl.py scripts/test_repair.py scripts/test_pdftext.py`。

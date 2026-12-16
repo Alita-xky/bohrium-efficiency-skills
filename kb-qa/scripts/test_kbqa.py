@@ -6,7 +6,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -147,6 +149,68 @@ class Units(unittest.TestCase):
         pieces = kbqa.split_sentences(t)
         self.assertGreater(len(pieces), 3)
         self.assertTrue(all(len(p) <= 700 for p in pieces))
+
+
+
+class Formats(unittest.TestCase):
+    """text of office and web files as the reader sees it; PDF: scripts/test_pdftext.py"""
+    def passages(self, name, kind, files):
+        p = Path(tempfile.mkdtemp(prefix='kbqa-')) / name
+        if isinstance(files, dict):
+            with zipfile.ZipFile(p, 'w') as z:
+                for n, x in files.items():
+                    z.writestr(n, x)
+        else:
+            p.write_text(files, encoding='utf-8')
+        return [x['text'] for x in kbqa.passages_of({'_abs': str(p), 'type': kind, 'id': 'F1', 'status': 'ok'})[0]]
+
+    def test_docx_tabs_and_entities(self):
+        x = '<w:body><w:p><w:pPr><w:tabs><w:tab w:val="left"/></w:tabs></w:pPr><w:r><w:t>T</w:t><w:tab/><w:t xml:space="preserve">&lt; 85 &amp;</w:t><w:br/><w:t>RH</w:t></w:r></w:p></w:body>'
+        self.assertEqual(self.passages('a.docx', 'docx', {'word/document.xml': x}), ['T < 85 & RH'])
+
+    def test_xlsx_empty_cell_keeps_the_columns(self):
+        x = ('<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>id</t></is></c><c r="B1" t="inlineStr"><is><t>temp</t></is></c><c r="C1" t="inlineStr"><is><t>hours</t></is></c></row>'
+             '<row r="2"><c r="A2" t="inlineStr"><is><t>S1</t></is></c><c r="B2" s="3"/><c r="C2"><v>36</v></c></row></sheetData>')
+        self.assertEqual(self.passages('a.xlsx', 'xlsx', {'xl/worksheets/sheet1.xml': x}), ['id=S1; hours=36'])
+
+    def test_html_without_scripts(self):
+        t = self.passages('a.html', 'xml/html', '<html><style>p {x: 1}</style>\n<p>T &lt; 85</p>\n<script>var hours = 48;</script></html>')
+        self.assertEqual([' '.join(x.split()) for x in t], ['T < 85'])
+
+
+class NoPdftotext(unittest.TestCase):
+    def test_current_value_found_first(self):
+        """1.0-1.5.0 lost the line "... after 36 h (corrected time axis)" on machines without pdftotext and offered the old 48 h"""
+        d = Path(tempfile.mkdtemp(prefix='kbqa-'))
+        subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
+        A = ['--case', str(d / 'in' / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
+        with mock.patch.object(kbqa.rfl.pdftext.shutil, 'which', lambda *a, **k: None):
+            kbqa.main(A + ['start'])
+            kbqa.main(A + ['ask', '--all'])
+        ev = {e['id']: e for e in json.loads((d / 'w' / 'ask.json').read_text(encoding='utf-8'))}
+        self.assertIn('36 h (corrected time axis)', ev['Q1']['evidence'][0]['text'])
+        os.chmod(d / 'in', 0o700)
+
+
+class OldPython(unittest.TestCase):
+    def test_no_nested_same_quotes_in_f_strings(self):
+        """Python < 3.12 cannot read f'..{x['k']}..': 1.3.0 / kb-qa 1.5.0 were released with one such line"""
+        import io
+        import tokenize
+        if not hasattr(tokenize, 'FSTRING_START'):
+            return                                     # an old Python would have failed at import already
+        for p in sorted(HERE.glob('*.py')) + sorted((HERE.parent / 'dev').glob('*.py')):
+            stack = []
+            for t in tokenize.generate_tokens(io.StringIO(p.read_text(encoding='utf-8')).readline):
+                if t.type == tokenize.FSTRING_START:
+                    q = t.string.lstrip('rRfFbB')
+                    self.assertNotIn(q, stack, f'{p.name} line {t.start[0]}')
+                    stack.append(q)
+                elif t.type == tokenize.FSTRING_END:
+                    stack.pop()
+                elif t.type == tokenize.STRING and stack:
+                    self.assertNotIn(t.string.lstrip('rRbBuU')[0], [x[0] for x in stack if len(x) == 1], f'{p.name} line {t.start[0]}')
+                    self.assertNotIn('\\', t.string, f'{p.name} line {t.start[0]}: backslash inside an f-string expression')
 
 
 if __name__ == '__main__':

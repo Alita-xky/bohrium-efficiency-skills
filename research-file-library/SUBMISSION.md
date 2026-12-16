@@ -1,6 +1,6 @@
 # 科研资料入库、版本管理与归档 Skill（research-file-library）
 
-作者 邢轲越 · 版本 1.3.0 · GitHub：见 `GITHUB_URL.txt`
+作者 邢轲越 · 版本 1.3.1 · GitHub：见 `GITHUB_URL.txt`
 
 ## 好任务：解决什么真实问题
 
@@ -41,4 +41,6 @@
 | 版本链、重复、旧索引、三个问题 | 正确 | 正确，每步附决定它的说明行或哈希 |
 | 复制后校验、恢复脚本、校验和文件、归档成员复核 | 部分（日志里有哈希） | 全部（`verify` 16/16、`recovery.sh`、`SHA256SUMS`、归档逐个复核） |
 
-试跑也改进了工具：基础 Agent 发现了一个我们漏掉的检查（只有文件头的 PNG）；加载 Skill 的 Agent 指出“有文件被跳过时状态仍写 complete”不妥，修库试跑时又指出一处依据写错（把哈希核对的结论写成了“案例里的说明”）。这些都已修复并加入测试。详细记录见 `references/measured_gain.md`；31 项测试见 `scripts/test_rfl.py`、`scripts/test_repair.py`。
+试跑也改进了工具：基础 Agent 发现了一个我们漏掉的检查（只有文件头的 PNG）；加载 Skill 的 Agent 指出“有文件被跳过时状态仍写 complete”不妥，修库试跑时又指出一处依据写错（把哈希核对的结论写成了“案例里的说明”）。这些都已修复并加入测试。详细记录见 `references/measured_gain.md`；42 项测试见 `scripts/test_*.py`。
+
+**1.3.1 修了 1.3.0 的两个问题**：`rfl.py` 有一行语法只在 Python 3.12 以上有效，更早的 Python 无法运行；没有 `pdftotext` 时，PDF 正文完全不读，现在用自带的读取程序。试跑还发现 `library_index.csv` 用的是内部编号，并把隔离的错误文件也列成文档；现在按案例自己的编号每份文档一条，缺失的也列出。现在在 Python 3.8–3.14 和 Linux 上、有无 `pdftotext` 都跑通了全部测试和案例。

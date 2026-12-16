@@ -1,6 +1,8 @@
 # 带版本和段落引用的科研知识库问答（research-kb-qa）
 
-版本 1.5.0（2026-12-16）· Python 3.8+，只用标准库（有 `pdftotext` 时用它读 PDF，否则读 PDF 内容流）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.5.1（2026-12-16）· Python 3.8+，只用标准库（PDF：有 `pdftotext` 就用它，没有就用自带的读取程序 `pdftext.py`；读不出的文件会写明原因）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+
+> **1.5.0 有错，请用本版。** 1.5.0 的 `rfl.py` 有一行写法只有 Python 3.12 以上认识，更早的 Python 一运行就报错；另外，没有 `pdftotext` 的机器上，PDF 里带括号的整行文字会被漏读且不提示。两处都已修复：在 Python 3.8、3.9、3.10、3.11、3.12、3.14（macOS）和 3.11（Linux）上跑通全部测试和四个案例，有无 `pdftotext` 都测过。
 
 在一组项目资料里找到一段“看起来相关”的话还不够：它可能出自已被替代的旧版本，可能只是副本，也可能根本不支持当前答案。这个 Skill 让 Agent 的每个关键论断都落到**可回链的段落坐标**上，并由脚本逐条核对：
 
@@ -17,9 +19,10 @@
 |---|---|
 | `SKILL.md` | Agent 读的说明：6 步流程、答案格式、等级 |
 | `scripts/kbqa.py` | 段落索引、检索、缺证/冲突判断、答案核对、result.json |
-| `scripts/rfl.py` | 资料盘点、哈希、元数据与出处、重复与版本链（“科研资料入库”Skill 的 rfl 1.3，问答模式由 kbqa 打开）；需要落库/归档时也可直接用 |
+| `scripts/rfl.py` | 资料盘点、哈希、元数据与出处、重复与版本链（“科研资料入库”Skill 的 rfl 1.3.1，问答模式由 kbqa 打开）；需要落库/归档时也可直接用 |
 | `scripts/repair.py` | 登记文档的状态、恢复、工单、索引重建、版本关系图（与入库 Skill 同源，1.5 新增） |
-| `scripts/test_kbqa.py`、`scripts/test_repair_qa.py` | 16 项测试 |
+| `scripts/pdftext.py` | 没有 PDF 工具时读 PDF 正文（1.5.1 新增） |
+| `scripts/test_kbqa.py`、`scripts/test_repair_qa.py`、`scripts/test_pdftext.py` | 30 项测试 |
 | `dev/make_dev_case.py` | 开发用问答案例（人为构造：稿件 4 个版本含损坏版、完全相同的副本、报告、原始数据及修正版、压缩包内的补充表、无权限文件、别名表、版本说明、元数据表、6 个问题：有据、需看当前版本、中文、表格、资料没有、文件读不了） |
 | `dev/make_repair_case.py` | 先修库再回答的案例（人为构造：9 份文档、别名、版本说明、4 个检索、8 条工单） |
 | `references/method.md` | 分块、检索、版本区分、缺证判据、等级定义与边界 |
@@ -64,4 +67,4 @@ $K result --final                          # 有留给你的工单条目时加 -
 
 ## 维护
 
-作者 邢轲越。修改后运行 `python3 -m unittest scripts/test_kbqa.py scripts/test_repair_qa.py`。
+作者 邢轲越。修改后运行 `python3 -m unittest scripts/test_kbqa.py scripts/test_repair_qa.py scripts/test_pdftext.py`。

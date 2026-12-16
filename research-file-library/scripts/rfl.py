@@ -19,6 +19,7 @@ import argparse
 import csv
 import datetime as dt
 import hashlib
+import html
 import io
 import json
 import math
@@ -36,9 +37,10 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pdftext  # noqa: E402
 import repair as rp  # noqa: E402  (same folder: what the case declares, document states, work order, index)
 
-VERSION = '1.3.0'
+VERSION = '1.3.1'
 NOW = lambda: dt.datetime.now().astimezone().isoformat(timespec='seconds')
 SKIP_NAMES = {'.DS_Store', 'Thumbs.db', 'desktop.ini'}
 
@@ -212,9 +214,9 @@ def pdf_meta(p, rel):
 def pdf_meta_raw(p, rel):
     out, raw = {}, Path(p).read_bytes()
     for key in ('Title', 'Author', 'Subject', 'Keywords', 'CreationDate', 'ModDate', 'Producer', 'Creator'):
-        m = re.search(rb'/' + key.encode() + rb'\s*(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>)', raw)
+        m = re.search(rb'/' + key.encode() + rb'\s*(\(|<[0-9A-Fa-f\s]+>)', raw)
         if m:
-            v = pdf_string(m.group(1).decode('latin-1')).strip()
+            v = (pdftext.info_string(raw, m.start(1)) if m.group(1) == b'(' else pdf_string(m.group(1).decode('latin-1'))).strip()
             if v:
                 out['pdf_' + key.lower()] = F(v, rel, f'PDF Info /{key}')
     for tag, name in (('dc:title', 'xmp_title'), ('dc:creator', 'xmp_creator'), ('prism:doi', 'xmp_doi'), ('xmp:CreateDate', 'xmp_created')):
@@ -230,15 +232,9 @@ def pdf_meta_raw(p, rel):
 
 
 def pdf_text(p):
-    exe = shutil.which('pdftotext')
-    if not exe:
-        return None, 'pdftotext not installed: no text layer read'
-    try:
-        r = subprocess.run([exe, '-layout', '-l', '6', str(p), '-'], capture_output=True, timeout=60)
-        t = r.stdout.decode('utf-8', 'replace')
-        return (t if t.strip() else None), ('no text layer (scanned? needs OCR)' if not t.strip() else 'pdftotext first 6 pages')
-    except Exception as e:
-        return None, f'pdftotext failed: {e}'
+    """text of the first 6 pages and how it was read (pdftext.py: pdftotext, else a PDF library, else the built-in reader)"""
+    pages, how = pdftext.pdf_pages(p)
+    return ('\n'.join(pages[:6]) if pages else None), how + (', first 6 pages' if len(pages) > 6 else '')
 
 
 def office_meta(p, rel, kind):
@@ -253,22 +249,22 @@ def office_meta(p, rel, kind):
                                   ('dc:subject', 'office_subject'), ('cp:keywords', 'office_keywords'), ('dc:description', 'office_description')):
                     m = re.search(r'<' + tag + r'[^>]*>(.*?)</' + tag + '>', x, re.S)
                     if m and m.group(1).strip():
-                        out[name] = F(m.group(1).strip(), rel, f'docProps/core.xml <{tag}>')
+                        out[name] = F(html.unescape(m.group(1).strip()), rel, f'docProps/core.xml <{tag}>')
             if kind == 'docx' and 'word/document.xml' in names:
                 x = z.read('word/document.xml').decode('utf-8', 'ignore')
                 x = re.sub(r'</w:p>', '\n', x)
-                text = re.sub(r'<[^>]+>', '', x)
+                text = html.unescape(re.sub(r'<[^>]+>', '', re.sub(r'<w:(tab|br)\b[^>]*/>', ' ', x)))
             elif kind == 'xlsx':
                 ss = []
                 if 'xl/sharedStrings.xml' in names:
                     ss = [re.sub(r'<[^>]+>', '', s) for s in re.findall(r'<si>(.*?)</si>', z.read('xl/sharedStrings.xml').decode('utf-8', 'ignore'), re.S)]
                 sheets = re.findall(r'<sheet [^>]*name="([^"]+)"', z.read('xl/workbook.xml').decode('utf-8', 'ignore'))
                 out['sheets'] = F(sheets, rel, 'xl/workbook.xml <sheet name>')
-                text = '\n'.join(ss)
+                text = html.unescape('\n'.join(ss))
             elif kind == 'pptx':
                 slides = sorted(n for n in names if re.match(r'ppt/slides/slide\d+\.xml$', n))
                 out['slides'] = F(len(slides), rel, 'ppt/slides/*.xml')
-                text = '\n'.join(re.sub(r'<[^>]+>', ' ', z.read(n).decode('utf-8', 'ignore')) for n in slides)
+                text = html.unescape('\n'.join(re.sub(r'<[^>]+>', ' ', z.read(n).decode('utf-8', 'ignore')) for n in slides))
     except Exception as e:
         out['read_error'] = F(str(e)[:200], rel, 'zip container')
     return out, text
@@ -286,9 +282,9 @@ def xlsx_rows(p):
             return []
         x = z.read(sheet[0]).decode('utf-8', 'ignore')
     rows = []
-    for r in re.findall(r'<row[^>]*>(.*?)</row>', x, re.S):
+    for r in re.findall(r'<row\b(?:[^>]*[^/>])?>(.*?)</row>', x, re.S):
         cells = {}
-        for ref, attrs, body in re.findall(r'<c r="([A-Z]+)\d+"([^>]*)>(.*?)</c>', r, re.S):
+        for ref, attrs, body in re.findall(r'<c r="([A-Z]+)\d+"([^>]*?)(?:/>|>(.*?)</c>)', r, re.S):
             v = re.search(r'<v>(.*?)</v>', body, re.S)
             t = re.search(r'<t[^>]*>(.*?)</t>', body, re.S)
             val = t.group(1) if t else (v.group(1) if v else '')
@@ -300,7 +296,7 @@ def xlsx_rows(p):
             col = 0
             for ch in ref:
                 col = col * 26 + ord(ch) - 64
-            cells[col - 1] = val
+            cells[col - 1] = html.unescape(val)
         if cells:
             rows.append([cells.get(i, '') for i in range(max(cells) + 1)])
     return rows
@@ -551,7 +547,7 @@ def extract(p, rec, root):
         if kind == 'pdf' and not any(k in fields for k in ('pdf_title', 'xmp_title')):
             first = next((l.strip() for l in text.splitlines() if len(l.strip()) > 15), None)
             if first:
-                fields['first_text_line'] = F(first[:200], rel, 'first long line of page 1 (pdftotext)')
+                fields['first_text_line'] = F(first[:200], rel, 'first long line of page 1')
     if text and 'date_in_name' not in fields:
         m = re.search(r'(?<!\d)((?:19|20)\d{2})[-/.年](0?[1-9]|1[0-2])[-/.月](0?[1-9]|[12]\d|3[01])', text)
         if m:
@@ -1770,6 +1766,11 @@ def write_files(a, st):
     (out / 'recovery.sh').write_text('\n'.join(undo) + '\n', encoding='utf-8')
     with open(out / 'library_index.csv', 'w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh)
+        if st.get('index_rebuilt'):              # repair: the case's documents in the case's ids, nothing else
+            cols = ['doc_id', 'path', 'sha256', 'status', 'title', 'type', 'author', 'year', 'access', 'version', 'taken_from', 'registered_path', 'evidence']
+            w.writerow(cols)
+            w.writerows([x.get(c) if x.get(c) is not None else '' for c in cols] for x in rp.index_records(st))
+            return
         w.writerow(['path', 'sha256', 'size', 'doc_id', 'version_order', 'version_role', 'current', 'source', 'title', 'year'])
         for r in flat:
             if r.get('target'):
@@ -2212,8 +2213,12 @@ def build_result(a, st, answers=None, fill=None, final=False):
            '版本先后以说明文件为准，其次是版本号、文件名日期、内嵌日期，最后才是修改时间（拷贝会改变修改时间）；依据写在 supersedes[].because']
     if any(i.get('text_note', '').startswith('no text') for i in items):
         unc.append('有 PDF 没有文字层（可能是扫描件）：这些文件的正文相似度和 DOI 没有读到')
-    if any(i.get('text_note', '').startswith('pdftotext not') for i in items):
-        unc.append('环境里没有 pdftotext：PDF 只读了元数据，没读正文')
+    by_hand = [i['path'] for i in items if str(i.get('text_note', '')).startswith('built-in PDF reader')]
+    if by_hand:
+        unc.append(f'环境里没有 pdftotext，{len(by_hand)} 个 PDF 的正文由内置读取器读出：分栏、公式和特殊字体可能读错，关键数字请对照原文')
+    unread = [i['path'] for i in items if re.search(r'font-specific|not readable|encrypted PDF', str(i.get('text_note', '')))]
+    if unread:
+        unc.append('以下 PDF 的正文没有读到（需要 pdftotext 或其他 PDF 工具）：' + '；'.join(unread[:10]))
     miss = Counter(f for i in items for f in i.get('missing_fields', []))
     if miss:
         unc.append('字段缺失（文件数）：' + '，'.join(f'{k} {v}' for k, v in miss.most_common()) + '；缺失的字段留空，没有补猜')
@@ -2233,7 +2238,7 @@ def build_result(a, st, answers=None, fill=None, final=False):
                        'field_sources': 'metadata[].from: table row/column, embedded document property, text line or file name; every candidate value: manifest_full.json in the work folder and in the archive'},
         'permissions': {'source_modes': dict(Counter(i.get('mode') for i in items if i.get('mode'))), 'no_permission': [i['path'] for i in items if i['status'] == 'no_permission'],
                         'access_scope': (ing.get('plan') or st['plan']).get('access') or 'not stated in the case', 'sources_modified': False},
-        'failures': failures, 'recovery': recovery, 'index': {**({'rebuilt': st['index_rebuilt']} if st.get('index_rebuilt') else {}), 'new_index': 'library_index.csv', 'old_index_check': st.get('reconcile')},
+        'failures': failures, 'recovery': recovery, 'index': {**(st.get('index_rebuilt') or {}), 'table': 'library_index.csv (full hashes)', 'old_index_check': st.get('reconcile')},
         'unresolved': unresolved or 'nothing left open',
         'aliases': [{k: v for k, v in {**x, 'file': lib_of.get(x.get('file'), x.get('file'))}.items() if v} for x in st.get('alias_map') or []], 'answers': ans,
         'archive': {**st['archive'], 'sha256': short(st['archive'].get('sha256')), 'sha256_file': st['archive']['file'] + '.sha256'} if st.get('archive') else 'not run',
@@ -2343,8 +2348,9 @@ def write_todo(a, st):
     """todo.json: what only the agent can do, ids and evidence filled in, answers left empty (an empty answer counts as unanswered)"""
     by = {i['id']: i['path'] for i in st['items']}
     back = {by[r['file']] for r in (st.get('registry') or {}).values() if r.get('file') and str(r['state']).startswith('restored')}      # the input library still holds the wrong file
+    tag = lambda h: ' (restored from ' + h['file'] + ')' if h['file'] in back else '' if h['is_current'] else ' (not current)'
     ans = [{'id': s['id'], 'question': s['question'], 'answer': '', 'files': [h['file'] for h in s['candidates'][:2]],
-            'evidence': [f'{h["doc_id"]} {"library/" + h["library_path"] if h["library_path"] else h["file"]}{f" (restored from {h['file']})" if h["file"] in back else "" if h["is_current"] else " (not current)"}: {m}' for h in s['candidates'][:3] for m in h['matched'][:2]],
+            'evidence': [f'{h["doc_id"]} {"library/" + h["library_path"] if h["library_path"] else h["file"]}{tag(h)}: {m}' for h in s['candidates'][:3] for m in h['matched'][:2]],
             **({'words_in_no_file': s['words_in_no_file']} if s['words_in_no_file'] else {})} for s in st.get('search') or []]
     ops = [{'op_id': w['op_id'], 'action': w.get('action'), 'target': w.get('target'), 'detail': w.get('what'), 'status': '', 'result': '', 'evidence': ''} for w in (rp.close_ops(st, Path(a.out)) if st.get('ops') else []) if w['status'] == 'needs_agent']
     if not ans and not ops:

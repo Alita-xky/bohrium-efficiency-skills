@@ -100,6 +100,16 @@ class Repair(unittest.TestCase):
         self.assertEqual(ch['DOC-99'], 'removed from the index')
         self.assertEqual(ch['DOC-07'], 'added to the index')
 
+    def test_one_index_record_per_document(self):
+        """a trial run found library_index.csv with internal ids, listing the set-aside stub and the old index as documents"""
+        rows = {r['doc_id']: r for r in csv.DictReader(open(self.d / 'o/library_index.csv', encoding='utf-8'))}
+        self.assertEqual(sorted(rows), [f'DOC-0{i}' for i in range(1, 10)] + ['DOC-99'])
+        for r in rows.values():
+            if r['path']:
+                self.assertEqual(sha(self.d / 'o' / r['path']), r['sha256'])
+        self.assertEqual((rows['DOC-99']['status'], rows['DOC-99']['path'], rows['DOC-09']['author'], rows['DOC-02']['version']), ('missing', '', 'Wu Lan', 'current'))
+        self.assertEqual([x['doc_id'] for x in self.res['library_index']['documents']], sorted(rows))
+
     def test_work_order_outcomes(self):
         self.assertEqual({k: w['status'] for k, w in self.ops.items()},
                          {'W1': 'done', 'W2': 'done_with_open_items', 'W3': 'done', 'W4': 'done', 'W5': 'done', 'W6': 'not_possible', 'W7': 'done', 'W8': 'needs_agent'})

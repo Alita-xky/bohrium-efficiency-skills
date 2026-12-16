@@ -1,6 +1,6 @@
 # 带版本和段落引用的科研知识库问答 Skill（research-kb-qa）
 
-作者 邢轲越 · 版本 1.5.0 · GitHub：见 `GITHUB_URL.txt`
+作者 邢轲越 · 版本 1.5.1 · GitHub：见 `GITHUB_URL.txt`
 
 ## 好任务：解决什么真实问题
 
@@ -41,4 +41,6 @@
 | 复核材料 | 只有 result.json | result.json + answers.md + evidence.csv（+ 工作目录 passages.jsonl） |
 | 缺证/受阻 | 文字说明 | 等级 + 缺什么 + 点名读不了的文件 |
 
-两边答案都合理；Skill 的增益在可核验性：任何人拿段落 id 就能在 `passages.jsonl`（工作目录）和原文里找到依据。详细记录见 `references/measured_gain.md`；16 项测试见 `scripts/test_kbqa.py`、`scripts/test_repair_qa.py`。
+两边答案都合理；Skill 的增益在可核验性：任何人拿段落 id 就能在 `passages.jsonl`（工作目录）和原文里找到依据。详细记录见 `references/measured_gain.md`；30 项测试见 `scripts/test_*.py`。
+
+**1.5.1 修了 1.5.0 的两个错误**：`rfl.py` 有一行语法只在 Python 3.12 以上有效，更早的 Python 无法运行；没有 `pdftotext` 时，PDF 里带括号的整行会被漏读，测试案例里当前版本的 36 h 因此丢失、旧稿的 48 h 排到了前面。试跑还发现 `library_index` 把隔离的错误文件也列成文档、用的是内部编号；现在按案例自己的编号每份文档一条，缺失的也列出，每个回答直接给出依据的文档。现在在 Python 3.8–3.14 和 Linux 上、有无 `pdftotext` 都跑通了全部测试和案例。

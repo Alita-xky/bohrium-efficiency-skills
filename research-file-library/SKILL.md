@@ -113,5 +113,5 @@ English, mapped in `contract_map`), then `summary`, `inventory`, `manifest`, `di
 `index`, `unresolved`, `aliases`, `answers`, `archive`, `rules_applied`, `status_notes`, `uncertainty`, `change_records`.
 result.json is the short form (one record per line, about 35 KB for 19 files; hashes as their first 16 hex
 digits; long lists cut with a pointer); the full records are the side files. Next to it: `library/`, `manifest.csv`, `versions.json`, `ops.jsonl`, `recovery.sh`,
-`SHA256SUMS`, `library_index.csv`, `index_changes.csv` (repair: every change to the old index and why), `directory_tree.txt`, `archive/<case>_archive.zip` (+ `.sha256`),
+`SHA256SUMS`, `library_index.csv` (repair: one record per document in the case's ids, missing ones too), `index_changes.csv` (repair: every change to the old index and why), `directory_tree.txt`, `archive/<case>_archive.zip` (+ `.sha256`),
 `result.md`. Never edit `result.json` by hand: change plan/answers/fill and rerun the command.

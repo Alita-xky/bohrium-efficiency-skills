@@ -54,7 +54,8 @@ file) and the files do not match, or when it gives a list of operations.
   a file that a note calls superseded is cited only as the older version.
 - Passages whose id starts with `case:` come from records inside case.json (a version note, a metadata row):
   cite them like any other passage.
-- Results: `library/` (repaired copy), the rebuilt index in the old index's format, `index_changes.csv`
+- Results: `library/` (repaired copy), the rebuilt index in the old index's format, `library_index.csv` (one record per
+  document in the case's ids, with status; missing ones stay listed), `index_changes.csv`
   (old → new per row), `recovery.sh` with a recovery drill (a delivered file is deleted, restored and its hash compared).
 
 ## Steps one by one (what `auto` does, and the details)

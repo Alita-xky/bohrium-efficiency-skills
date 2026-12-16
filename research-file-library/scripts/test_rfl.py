@@ -159,5 +159,27 @@ class Units(unittest.TestCase):
         self.assertTrue(rfl.safe_member('a/b.txt'))
 
 
+
+class OldPython(unittest.TestCase):
+    def test_no_nested_same_quotes_in_f_strings(self):
+        """Python < 3.12 cannot read f'..{x['k']}..': 1.3.0 / kb-qa 1.5.0 were released with one such line"""
+        import io
+        import tokenize
+        if not hasattr(tokenize, 'FSTRING_START'):
+            return                                     # an old Python would have failed at import already
+        for p in sorted(HERE.glob('*.py')) + sorted((HERE.parent / 'dev').glob('*.py')):
+            stack = []
+            for t in tokenize.generate_tokens(io.StringIO(p.read_text(encoding='utf-8')).readline):
+                if t.type == tokenize.FSTRING_START:
+                    q = t.string.lstrip('rRfFbB')
+                    self.assertNotIn(q, stack, f'{p.name} line {t.start[0]}')
+                    stack.append(q)
+                elif t.type == tokenize.FSTRING_END:
+                    stack.pop()
+                elif t.type == tokenize.STRING and stack:
+                    self.assertNotIn(t.string.lstrip('rRbBuU')[0], [x[0] for x in stack if len(x) == 1], f'{p.name} line {t.start[0]}')
+                    self.assertNotIn('\\', t.string, f'{p.name} line {t.start[0]}: backslash inside an f-string expression')
+
+
 if __name__ == '__main__':
     unittest.main()

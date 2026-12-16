@@ -9,7 +9,7 @@
 1. The current coating protocol spins at 4000 rpm for 30 s.
    - [F010:L3-3] files/library/protocols/coating_protocol_v2.md · DOC-02 v2/2 (current) · ¶2 · lines 3-3；原文：“Spin at 4000 rpm for 30 s.”
 2. Version 1 said 3000 rpm.
-   - [F009:L3-3] files/library/protocols/coating_protocol_v1.md · DOC-01 v1/2 (older version) · ¶2 · lines 3-3；原文：“Spin at 3000 rpm for 30 s.”；⚠ cites older version v1/2 of D008; current version is files/library/protocols/coating_protocol_v2.md
+   - [F009:L3-3] files/library/protocols/coating_protocol_v1.md · DOC-01 v1/2 (older version) · ¶2 · lines 3-3；原文：“Spin at 3000 rpm for 30 s.”；⚠ cites older version v1/2 (DOC-01); current version is DOC-02 files/library/protocols/coating_protocol_v2.md
 - 注意：The version order rests on a lab manager's administrative note, not on a publisher revision.
 
 ## S2 champion efficiency of batch 3
@@ -28,7 +28,7 @@
 None. DOC-06 records the drift (sensor S2, 1.5 %RH) without a cause; DOC-05 lists it as an open point.
 
 1. The humidity report records that sensor S2 drifted by 1.5 %RH.
-   - [F002:L5-5] files/backup/2024-02/humidity_report (1).md · DOC-06 v2/2 (current) · ¶3 · lines 5-5；原文：“Sensor S2 drifted by 1.5 %RH.”
+   - [F002:L5-5] files/backup/2024-02/humidity_report (1).md · DOC-06 v1/1 (current) · ¶3 · lines 5-5；原文：“Sensor S2 drifted by 1.5 %RH.”
 2. The meeting note says the humidity sensor drift is not explained.
    - [F008:L5-5] files/library/notes/meeting_2024-03-08.md · DOC-05 v1/1 (current) · ¶3 · lines 5-5；原文：“humidity sensor drift is not explained”
 - 注意：DOC-06 is read from the restored copy; the file in the library was a placeholder.

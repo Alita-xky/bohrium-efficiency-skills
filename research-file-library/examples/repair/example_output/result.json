@@ -2,17 +2,33 @@
  "case_id": "dev-repair-001",
  "status": "partial",
  "library_index": {
-  "rebuilt": {
-   "file": "library/index.json",
-   "sha256": "0dac8bb3ec47cd1d…",
-   "old_index": "files/library/index.json",
-   "old_sha256": "d644e747615ec4ba…",
-   "columns": ["id", "path", "sha256"],
-   "check": {"rows": 9, "ok": 9, "how": "every row re-read from the new index and compared with the delivered file"},
-   "entries": [{"id": "DOC-01", "path": "library/protocols/coating_protocol_v1.md", "hash": "3a0f5a3107711b3e…"}, {"id": "DOC-02", "path": "library/protocols/coating_protocol_v2.md", "hash": "64cba01a03f5887b…"}, {"id": "DOC-03", "path": "library/data/uvvis_batch3.csv", "hash": "ac8e00dad784e74f…"}, {"id": "DOC-04", "path": "library/data/iv_curves_batch3.csv", "hash": "24ac0b294013aa49…"}, {"id": "DOC-05", "path": "library/notes/2024-03-08_group_meeting.md", "hash": "9c737a9cb5d9dba1…"}, {"id": "DOC-06", "path": "library/reports/humidity_report.md", "hash": "bd113c8b6e2a1e89…"}, {"id": "DOC-08", "path": "library/protocols/encapsulation_sop.md", "hash": "bd62eba6fd694ece…"}, {"id": "DOC-09", "path": "library/data/sample_register.json", "hash": "98c8a7a0b7bcee6f…"}, {"id": "DOC-07", "path": "library/reports/batch3_summary.md", "hash": "9dbbe158f835b826…"}],
-   "changes": [{"id": "DOC-03", "change": "path corrected", "old_path": "library/uvvis_batch3.csv", "new_path": "library/data/uvvis_batch3.csv", "old_hash": "ac8e00dad784e74f…", "new_hash": "ac8e00dad784e74f…", "evidence": "hash equals the one recorded at files/library/index.json entries[2]"}, {"id": "DOC-05", "change": "path corrected", "old_path": "library/notes/meeting_2024-03-08.md", "new_path": "library/notes/2024-03-08_group_meeting.md", "old_hash": "9c737a9cb5d9dba1…", "new_hash": "9c737a9cb5d9dba1…", "evidence": "renamed by work order W5; hash equals the one recorded at files/library/index.json entries[4]"}, {"id": "DOC-06", "change": "file restored", "old_path": "library/reports/humidity_report.md", "new_path": "library/reports/humidity_report.md", "old_hash": "bd113c8b6e2a1e89…", "new_hash": "bd113c8b6e2a1e89…", "evidence": "files/library/reports/humidity_report.md does not have the hash recorded at files/library/index.json entries[5]; files/backup/2024-02/humidity_report (1).md has it"}, {"id": "DOC-08", "change": "file restored", "old_path": "library/protocols/encapsulation_sop.md", "new_path": "library/protocols/encapsulation_sop.md", "old_hash": "bd62eba6fd694ece…", "new_hash": "bd62eba6fd694ece…", "evidence": "nothing at library/protocols/encapsulation_sop.md; files/backup/2024-02/encapsulation_sop.md has the hash recorded at files/library/index.json entries[6]"}, {"id": "DOC-99", "change": "removed from the index", "old_path": "library/data/eqe_batch2.csv", "new_path": null, "old_hash": "283bb9deef02e684…", "new_hash": null, "evidence": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"}, {"id": "DOC-07", "change": "added to the index", "old_path": null, "new_path": "library/reports/batch3_summary.md", "old_hash": null, "new_hash": "9dbbe158f835b826…", "evidence": "listed in the case, not in the old index"}]
-  },
-  "new_index": "library_index.csv",
+  "file": "library/index.json",
+  "sha256": "0dac8bb3ec47cd1d…",
+  "old_index": "files/library/index.json",
+  "old_sha256": "d644e747615ec4ba…",
+  "columns": ["id", "path", "sha256"],
+  "check": {"rows": 9, "ok": 9, "how": "every row re-read from the new index and compared with the delivered file"},
+  "documents": [
+   {"doc_id": "DOC-01", "path": "library/protocols/coating_protocol_v1.md", "sha256": "3a0f5a3107711b3e…", "status": "ok", "title": "Spin coating protocol", "type": "protocol", "author": "Chen Yu", "year": 2023, "access": "group", "version": "older version", "taken_from": "files/library/protocols/coating_protocol_v1.md"},
+   {"doc_id": "DOC-02", "path": "library/protocols/coating_protocol_v2.md", "sha256": "64cba01a03f5887b…", "status": "ok", "title": "Spin coating protocol", "type": "protocol", "author": "Chen Yu", "year": 2024, "access": "group", "version": "current", "taken_from": "files/library/protocols/coating_protocol_v2.md"},
+   {"doc_id": "DOC-03", "path": "library/data/uvvis_batch3.csv", "sha256": "ac8e00dad784e74f…", "status": "ok", "title": "UV-vis spectra, batch 3", "type": "data", "author": "Wu Lan", "year": 2024, "access": "group", "version": "only version", "taken_from": "files/library/data/uvvis_batch3.csv"},
+   {"doc_id": "DOC-04", "path": "library/data/iv_curves_batch3.csv", "sha256": "24ac0b294013aa49…", "status": "ok", "title": "I-V curves, batch 3", "type": "data", "author": "Wu Lan", "year": 2024, "access": "group", "version": "only version", "taken_from": "files/library/data/iv_curves_batch3.csv"},
+   {"doc_id": "DOC-05", "path": "library/notes/2024-03-08_group_meeting.md", "sha256": "9c737a9cb5d9dba1…", "status": "ok", "title": "Group meeting 2024-03-08", "type": "note", "author": "Chen Yu", "year": 2024, "access": "group", "version": "only version", "taken_from": "files/library/notes/meeting_2024-03-08.md"},
+   {"doc_id": "DOC-06", "path": "library/reports/humidity_report.md", "sha256": "bd113c8b6e2a1e89…", "status": "restored_content", "title": "Humidity chamber report", "type": "report", "author": "He Jun", "year": 2024, "access": "group", "version": "only version", "taken_from": "files/backup/2024-02/humidity_report (1).md"},
+   {"doc_id": "DOC-07", "path": "library/reports/batch3_summary.md", "sha256": "9dbbe158f835b826…", "status": "ok_no_recorded_hash", "title": "Batch 3 summary", "type": "report", "author": "Wu Lan", "year": 2024, "access": "group", "version": "only version", "taken_from": "files/library/reports/batch3_summary.md"},
+   {"doc_id": "DOC-08", "path": "library/protocols/encapsulation_sop.md", "sha256": "bd62eba6fd694ece…", "status": "restored_missing", "title": "Encapsulation SOP", "type": "protocol", "author": "He Jun", "year": 2024, "access": "group", "version": "only version", "taken_from": "files/backup/2024-02/encapsulation_sop.md"},
+   {"doc_id": "DOC-09", "path": "library/data/sample_register.json", "sha256": "98c8a7a0b7bcee6f…", "status": "ok", "title": "Sample register", "type": "data", "author": "Wu Lan", "year": 2024, "access": "restricted", "version": "only version", "taken_from": "files/library/data/sample_register.json"},
+   {"doc_id": "DOC-99", "path": null, "sha256": null, "status": "missing", "version": "missing", "registered_path": "library/data/eqe_batch2.csv", "evidence": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"}
+  ],
+  "changes": [
+   {"id": "DOC-03", "change": "path corrected", "old_path": "library/uvvis_batch3.csv", "new_path": "library/data/uvvis_batch3.csv", "old_hash": "ac8e00dad784e74f…", "new_hash": "ac8e00dad784e74f…", "evidence": "hash equals the one recorded at files/library/index.json entries[2]"},
+   {"id": "DOC-05", "change": "path corrected", "old_path": "library/notes/meeting_2024-03-08.md", "new_path": "library/notes/2024-03-08_group_meeting.md", "old_hash": "9c737a9cb5d9dba1…", "new_hash": "9c737a9cb5d9dba1…", "evidence": "renamed by work order W5; hash equals the one recorded at files/library/index.json entries[4]"},
+   {"id": "DOC-06", "change": "file restored", "old_path": "library/reports/humidity_report.md", "new_path": "library/reports/humidity_report.md", "old_hash": "bd113c8b6e2a1e89…", "new_hash": "bd113c8b6e2a1e89…", "evidence": "files/library/reports/humidity_report.md does not have the hash recorded at files/library/index.json entries[5]; files/backup/2024-02/humidity_report (1).md has it"},
+   {"id": "DOC-08", "change": "file restored", "old_path": "library/protocols/encapsulation_sop.md", "new_path": "library/protocols/encapsulation_sop.md", "old_hash": "bd62eba6fd694ece…", "new_hash": "bd62eba6fd694ece…", "evidence": "nothing at library/protocols/encapsulation_sop.md; files/backup/2024-02/encapsulation_sop.md has the hash recorded at files/library/index.json entries[6]"},
+   {"id": "DOC-99", "change": "removed from the index", "old_path": "library/data/eqe_batch2.csv", "new_path": null, "old_hash": "283bb9deef02e684…", "new_hash": null, "evidence": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"},
+   {"id": "DOC-07", "change": "added to the index", "old_path": null, "new_path": "library/reports/batch3_summary.md", "old_hash": null, "new_hash": "9dbbe158f835b826…", "evidence": "listed in the case, not in the old index"}
+  ],
+  "table": "library_index.csv (full hashes)",
   "old_index_check": {
    "rows": [{"listed": "library/protocols/coating_protocol_v1.md", "algo": "sha256", "state": "ok", "detail": "present, hash matches", "at": "files/library/index.json entries[0]", "found_as": ["F009"]}, {"listed": "library/protocols/coating_protocol_v2.md", "algo": "sha256", "state": "ok", "detail": "present, hash matches", "at": "files/library/index.json entries[1]", "found_as": ["F010"]}, {"listed": "library/uvvis_batch3.csv", "algo": "sha256", "state": "moved_or_renamed", "detail": "listed path missing; same content found at files/library/data/uvvis_batch3 copy.csv, files/library/data/uvvis_batch3.csv", "at": "files/library/index.json entries[2]", "found_as": ["F006", "F007"]}, {"listed": "library/data/iv_curves_batch3.csv", "algo": "sha256", "state": "ok", "detail": "present, hash matches", "at": "files/library/index.json entries[3]", "found_as": ["F004"]}, {"listed": "library/notes/meeting_2024-03-08.md", "algo": "sha256", "state": "ok", "detail": "present, hash matches", "at": "files/library/index.json entries[4]", "found_as": ["F008"]}, {"listed": "library/reports/humidity_report.md", "algo": "sha256", "state": "changed_recoverable", "detail": "file at the listed path differs; the listed content exists as files/backup/2024-02/humidity_report (1).md", "at": "files/library/index.json entries[5]", "found_as": ["F002"]}, {"listed": "library/protocols/encapsulation_sop.md", "algo": "sha256", "state": "moved_or_renamed", "detail": "listed path missing; same content found at files/backup/2024-02/encapsulation_sop.md", "at": "files/library/index.json entries[6]", "found_as": ["F001"]}, {"listed": "library/data/sample_register.json", "algo": "sha256", "state": "ok", "detail": "present, hash matches", "at": "files/library/index.json entries[7]", "found_as": ["F005"]}, {"listed": "library/data/eqe_batch2.csv", "algo": "sha256", "state": "missing", "detail": "listed path missing and no file has the listed hash", "at": "files/library/index.json entries[8]", "found_as": []}],
    "states": {"ok": 5, "moved_or_renamed": 2, "changed_recoverable": 1, "missing": 1},
@@ -190,7 +206,7 @@
    "changed": [],
    "extra": [],
    "recovery_drill": [{"file": "library/protocols/encapsulation_sop.md", "test": "deleted, then \"sh recovery.sh restore F001\"", "hash_after_restore_matches": true}, {"file": "library/reports/humidity_report.md", "test": "deleted, then \"sh recovery.sh restore F002\"", "hash_after_restore_matches": true}],
-   "at": "2026-12-16T14:53:14+08:00"
+   "at": "2026-12-16T16:00:17+08:00"
   }
  },
  "permissions": {
@@ -209,7 +225,7 @@
  },
  "recovery": {
   "how": "recovery.sh: \"sh recovery.sh restore F003\" copies one file back from its source; \"sh recovery.sh undo\" removes everything this ingest copied; \"sha256sum -c SHA256SUMS\" checks the copies",
-  "verify": {"checked": 11, "ok": 11, "missing": [], "changed": [], "extra": [], "at": "2026-12-16T14:53:14+08:00"},
+  "verify": {"checked": 11, "ok": 11, "missing": [], "changed": [], "extra": [], "at": "2026-12-16T16:00:17+08:00"},
   "index_reconciliation": "see index.old_index_check",
   "damaged_or_unreadable": [],
   "documents": [
@@ -225,14 +241,14 @@
  },
  "archive": {
   "file": "archive/dev-repair-001_archive.zip",
-  "sha256": "7301288f59b741d8…",
+  "sha256": "e677c873b67ec404…",
   "members": 12,
   "members_rechecked_ok": 12,
   "bad": [],
   "zip_test": "ok",
   "retention": null,
   "access": null,
-  "at": "2026-12-16T14:53:14+08:00",
+  "at": "2026-12-16T16:00:17+08:00",
   "sha256_file": "archive/dev-repair-001_archive.zip.sha256"
  },
  "rules_applied": {
@@ -263,11 +279,11 @@
   "字段缺失（文件数）：project 12，doi 12，instrument 12，version 10，date 9，author 3，type 3，access 3，title 2，year 1；缺失的字段留空，没有补猜"
  ],
  "change_records": [
-  "2026-12-16T14:53:14+08:00 start: inventory, fields, analysis",
-  "2026-12-16T14:53:14+08:00 ingest with template (every document keeps its own path in the library): {\"copied\": 11, \"not_copied_duplicate\": 1}",
-  "2026-12-16T14:53:14+08:00 archive dev-repair-001_archive.zip: 12 files, 0 bad",
-  "2026-12-16T14:53:14+08:00 result --final"
+  "2026-12-16T16:00:17+08:00 start: inventory, fields, analysis",
+  "2026-12-16T16:00:17+08:00 ingest with template (every document keeps its own path in the library): {\"copied\": 11, \"not_copied_duplicate\": 1}",
+  "2026-12-16T16:00:17+08:00 archive dev-repair-001_archive.zip: 12 files, 0 bad",
+  "2026-12-16T16:00:17+08:00 result --final"
  ],
- "tool": "rfl 1.3.0",
- "generated": "2026-12-16T14:53:14+08:00"
+ "tool": "rfl 1.3.1",
+ "generated": "2026-12-16T16:00:17+08:00"
 }

@@ -1,5 +1,27 @@
 # Side-by-side runs (development case, not the platform cases)
 
+## 1.5.1 (2026-12-16): two faults of 1.5.0 fixed
+
+1. `rfl.py` had one f-string with nested quotes of the same kind, valid only from Python 3.12 on: on an older Python the
+   tool stopped at import. 1.5.0 had been tested on 3.14 only. `repair.py` also used `dict | dict` (3.9+).
+2. On a machine without `pdftotext` the built-in PDF reader dropped every line whose text contained brackets, without
+   saying so. In the development case the current "36 h (corrected time axis)" was
+   lost and the superseded 48 h was ranked first. This fault was present since 1.0.
+   The new reader (`pdftext.py`) follows the page tree, decodes fonts by their own tables, and reports text it cannot
+   decode. Against `pdftotext` on 15 real PDFs: 13 files gave 93-100 % of the distinct words and equal page counts;
+   2 files without character tables were reported as unreadable.
+3. Found by a trial run with Claude Haiku on the fixed code: `library_index.csv` used internal ids and listed the
+   set-aside wrong file and the old index as documents, and the right index sat below the search statistics in
+   `result.json`. The agent wrote its own script to replace it (15 turns, 152 s, $0.035). Now there is one record per
+   document in the case's ids, with status; a missing document stays listed. In the next run (14 turns, 92 s, $0.026)
+   the agent used the tool's index as it was. One run each: no speed claim.
+
+Also fixed: an empty xlsx cell shifted the following values by one column; tabs and entities in docx, entities in html.
+
+Checked: 30 tests and four complete cases (one process per command, read-only install, ground truth compared) on Python
+3.8, 3.9, 3.10, 3.11, 3.12, 3.14 (macOS) and 3.11 (Linux), each with and without `pdftotext` (Linux: without).
+The comparison below was measured with 1.5.0 on Python 3.14 with `pdftotext`; the steps have not changed since.
+
 ## 1.5 (2026-12-16): repair first, then answer
 
 Case: `dev/make_repair_case.py` (synthetic): nine registered documents, aliases, an administrative version note,

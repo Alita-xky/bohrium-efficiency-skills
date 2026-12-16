@@ -1,5 +1,25 @@
 # Side-by-side runs (development case, not the platform cases)
 
+## 1.3.1 (2026-12-16): two problems of 1.3.0 fixed
+
+1. `rfl.py` had one f-string with nested quotes of the same kind, valid only from Python 3.12 on: on an older Python the
+   tool stopped at import. 1.3.0 had been tested on 3.14 only. `repair.py` also used `dict | dict` (3.9+).
+2. On a machine without `pdftotext` no PDF text was read at all (it was reported), so titles and version comparison of
+   PDFs rested on file names and metadata. The new built-in reader (`pdftext.py`) follows the page tree, decodes fonts
+   by their own tables, and reports text it cannot decode. Against `pdftotext` on 15 real PDFs: 13 files gave 93-100 %
+   of the distinct words and equal page counts; 2 files without character tables were reported as unreadable.
+3. Found by a kb-qa trial run with Claude Haiku (both Skills write this table with the same code): `library_index.csv`
+   used internal ids and listed the set-aside wrong file and the old index as documents, so the agent wrote its own
+   script to replace it. Now there is one record per document in the case's ids, with status; a missing document stays
+   listed. In a run of this Skill afterwards (11 turns, 41 s, $0.016) the agent used the tool's index as it was. One
+   run: no speed claim.
+
+Also fixed: an empty xlsx cell shifted the following values by one column; tabs and entities in docx, entities in html.
+
+Checked: 42 tests and four complete cases (one process per command, read-only install, ground truth compared) on Python
+3.8, 3.9, 3.10, 3.11, 3.12, 3.14 (macOS) and 3.11 (Linux), each with and without `pdftotext` (Linux: without).
+The comparison below was measured with 1.3.0 on Python 3.14 with `pdftotext`; the steps have not changed since.
+
 ## 1.3 (2026-12-16): repair of an existing library
 
 Case: `dev/make_repair_case.py` (synthetic): nine registered documents, aliases, an administrative version note,

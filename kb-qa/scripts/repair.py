@@ -142,6 +142,9 @@ def hash_of(row):
     return next((str(v).strip().lower().replace('sha256:', '') for k, v in row.items() if HASH_COL.search(str(k)) and isinstance(v, str) and re.fullmatch(r'(?:sha256:)?[0-9a-fA-F]{32,64}', v.strip())), None)
 
 
+DECLARED = ('title', 'author', 'year', 'type', 'doc_type', 'access')
+
+
 def register(reg, row, at, src, is_index):
     """a table row that names a document (id and path, or only a path) goes into the registry"""
     rid, p, h = id_of(row), path_of(row), hash_of(row)
@@ -154,6 +157,9 @@ def register(reg, row, at, src, is_index):
     if h:
         r['hashes'].append({'hash': h, 'at': at})
     r['rows'].append(at)
+    for k, v in row.items():                     # what the row says about the document: kept for a document whose file is missing
+        if str(k).lower() in DECLARED and v not in (None, '', [], {}):
+            r.setdefault('declared', {}).setdefault(str(k).lower(), v)
     return rid
 
 
@@ -363,7 +369,7 @@ def plan_ops(st, lookup_exact, colname, F):
         op['kind'] = kind_of(op)
         if op.get('target') in (None, ''):           # a sentence: the ids, aliases and paths it mentions are the targets
             low = ' ' + str(op.get('detail') or '') + ' '
-            names = {k: k for k in st['registry']} | {a['alias']: a['doc_id'] for a in st.get('alias_map', []) if a.get('doc_id')} | {r['path']: k for k, r in st['registry'].items() if r.get('path')}
+            names = {**{k: k for k in st['registry']}, **{a['alias']: a['doc_id'] for a in st.get('alias_map', []) if a.get('doc_id')}, **{r['path']: k for k, r in st['registry'].items() if r.get('path')}}
             hit = [v for k, v in names.items() if len(k) > 1 and re.search(r'(?<![\w-])' + re.escape(k) + r'(?![\w-])', low, re.I)]
             if hit:
                 op['target'] = list(dict.fromkeys(hit))
@@ -535,6 +541,24 @@ def doc_graph(st, by):
 
 
 # ---------------------------------------------------------------------------- 4. index
+def index_records(st):
+    """one record per document in the case's own ids; wrong content set aside and the old index file are no documents, a missing document stays listed"""
+    reg, by = st['registry'], {i['id']: i for i in st['items']}
+    rows = {r['id']: r for r in (st.get('ingest') or {}).get('rows', [])}
+    role = {n['doc_id']: n['role'] for n in doc_graph(st, by)['documents']}
+    out = []
+    for rid, f, state, r in [(r['id'], r.get('file'), r['state'], r) for r in reg.values()] + [(n, f, 'not_registered_provisional_id', {}) for f, n in (st.get('unregistered') or {}).items()]:
+        tgt = rows.get(f, {}).get('target')
+        ch, dec = by[f].get('chosen', {}) if f else {}, r.get('declared', {})
+        val = lambda *ks: next((v for v in [(ch.get(k) or {}).get('value') for k in ks] + [dec.get(k) for k in ks] if v not in (None, '', [])), None)
+        x = {'doc_id': rid, 'path': f'library/{tgt}' if tgt else None, 'sha256': rows[f].get('sha256_target') if tgt else None, 'status': state, 'title': val('title'), 'type': val('type', 'doc_type'),
+             'author': val('author'), 'year': val('year'), 'access': val('access'), 'version': role.get(rid), 'taken_from': by[f]['path'] if f else None}
+        if not tgt:
+            x.update(registered_path=r.get('path'), evidence=r.get('evidence'))
+        out.append({k: v for k, v in x.items() if v is not None or k in ('path', 'sha256')})
+    return sorted(out, key=lambda x: str(x['doc_id']))
+
+
 def rebuild_index(st, out):
     """the old index (same format and columns) with every row pointing to a delivered file and its real hash"""
     tabs = [t for t in st['tables'] if 'index' in t['roles'] and t.get('id')]
@@ -631,11 +655,9 @@ def rebuild_index(st, out):
         w.writeheader()
         w.writerows(changes)
     st['generated_files'] = [name]
-    icol = icol or 'id'
-    fid = {libp(f): f for f in seen}
     st['index_rebuilt'] = {'file': 'library/' + name, 'sha256': sh16(hashlib.sha256(p.read_bytes()).hexdigest()), 'old_index': old['path'] if old else None, 'old_sha256': sh16(old['sha256']) if old else None, 'columns': cols,
                            'check': {'rows': len(new), 'ok': ok, 'how': 'every row re-read from the new index and compared with the delivered file'},
-                           'entries': [{'id': y.get(icol) or next((r['id'] for r in reg.values() if r.get('file') == fid.get(y[pcol] if str(y[pcol]).startswith('library/') else 'library/' + y[pcol])), None), 'path': y[pcol], 'hash': sh16(str(y[hcol])) if hcol else None} for y in new],
+                           'documents': [{**x, 'sha256': sh16(x['sha256'])} for x in index_records(st)],
                            'changes': [{**c, 'old_hash': sh16(c['old_hash']), 'new_hash': sh16(c['new_hash'])} for c in changes]}
     return st['index_rebuilt']
 

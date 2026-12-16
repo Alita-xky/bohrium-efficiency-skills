@@ -9,10 +9,10 @@
     "order": 1,
     "file": "materials/supplement_2023.zip",
     "role": "current",
-    "sha256": "43df18151aa72824…",
+    "sha256": "41024c370c71f0de…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -34,7 +34,7 @@
     "sha256": "48ac01b3a28c112a…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -56,7 +56,7 @@
     "sha256": "3e33ef56338eb4ba…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -78,7 +78,7 @@
     "sha256": "69bfd5f8e38d43c8…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -100,7 +100,7 @@
     "sha256": "b3e1733f2ed746d7…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -119,20 +119,20 @@
     "order": 1,
     "file": "materials/reports/项目结题报告.docx",
     "role": "current",
-    "sha256": "7608b27e5e771dfb…",
+    "sha256": "d7f17e7ad5cfd264…",
     "same_content_copies": [
      "materials/backup/report_final_copy.docx"
     ],
     "evidence": {
      "embedded_date": "office_modified=2023-12-20T10:00:00Z",
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
   "supersedes": [],
   "grouped_because": [
    "note materials/admin/version_notes.txt line 5: same",
-   "same sha256 7608b27e5e77…",
+   "same sha256 d7f17e7ad5cf…",
    "same title: pv 2023 07 结题报告",
    "text overlap 1.00 (5-word shingles)"
   ],
@@ -155,7 +155,7 @@
     "sha256": "c6e9b287ea74f8ad…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -179,7 +179,7 @@
     "evidence": {
      "version_in_name": "1",
      "embedded_date": "pdf_creationdate=2023-03-01T09:00:00Z",
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    },
    {
@@ -193,7 +193,7 @@
     "evidence": {
      "version_in_name": "2",
      "embedded_date": "pdf_creationdate=2023-04-10T09:00:00Z",
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    },
    {
@@ -205,7 +205,7 @@
     "evidence": {
      "version_in_name": "3",
      "date_in_note": "2023-04-21",
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    },
    {
@@ -217,7 +217,7 @@
     "evidence": {
      "date_in_note": "2023-05-02",
      "embedded_date": "pdf_creationdate=2023-05-02T09:00:00Z",
-     "mtime": "2026-12-16T14:53:13+08:00",
+     "mtime": "2026-12-16T16:00:16+08:00",
      "final_marker": "final"
     }
    }
@@ -251,13 +251,13 @@
     "difference": {
      "size_bytes": "1152 -> 570",
      "fields_changed": {
-      "pdf_title": [
-       "Thermal stability of perovskite films",
-       null
-      ],
       "version_in_name": [
        "2",
        "3"
+      ],
+      "pdf_title": [
+       "Thermal stability of perovskite films",
+       null
       ]
      }
     }
@@ -273,13 +273,13 @@
        null,
        "Thermal stability of perovskite films under humidity"
       ],
-      "pdf_title": [
-       null,
-       "Thermal stability of perovskite films under humidity"
-      ],
       "version_in_name": [
        "3",
        null
+      ],
+      "pdf_title": [
+       null,
+       "Thermal stability of perovskite films under humidity"
       ]
      }
     }
@@ -323,7 +323,7 @@
     "evidence": {
      "date_in_note": "2023-05-12",
      "date_in_name": "2023-05-12",
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    },
    {
@@ -335,7 +335,7 @@
     "evidence": {
      "date_in_note": "2023-05-12",
      "date_in_name": "2023-05-12",
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -386,7 +386,7 @@
     "sha256": "4fef93d3fa77ac9c…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -408,7 +408,7 @@
     "sha256": "3c8987f7e481269d…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],
@@ -430,7 +430,7 @@
     "sha256": "f8c612beec1995c8…",
     "same_content_copies": [],
     "evidence": {
-     "mtime": "2026-12-16T14:53:13+08:00"
+     "mtime": "2026-12-16T16:00:16+08:00"
     }
    }
   ],

@@ -14,14 +14,12 @@ each cited passage and quote of the agent's answer; a contract-complete result.j
 """
 import argparse
 import csv
+import html
 import json
 import math
 import os
 import re
-import shutil
-import subprocess
 import sys
-import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -29,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rfl  # noqa: E402
 rfl.QA_MODE = True      # every command of kbqa, not only start
 
-VERSION = '1.5.0'
+VERSION = '1.5.1'
 STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
            'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
            'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
@@ -37,49 +35,6 @@ ZH_STOP = re.compile(r'哪个|哪些|哪份|哪一|什么|怎么|如何|是否|�
 
 
 # ============================================================================ text of a file, with coordinates
-def pdf_pages(p):
-    """list of page texts; pdftotext when present, else a plain content-stream reader (Tj/TJ strings, FlateDecode)"""
-    exe = shutil.which('pdftotext')
-    if exe:
-        try:
-            r = subprocess.run([exe, str(p), '-'], capture_output=True, timeout=120)
-            t = r.stdout.decode('utf-8', 'replace')
-            if t.strip():
-                pages = t.split('\f')
-                if pages and not pages[-1].strip():
-                    pages = pages[:-1]
-                return pages, 'pdftotext (page = form feed)'
-        except Exception:
-            pass
-    raw = Path(p).read_bytes()
-    pages = []
-    for m in re.finditer(rb'<<(.*?)>>\s*stream\r?\n(.*?)\r?\nendstream', raw, re.S):
-        hdr, data = m.group(1), m.group(2)
-        if b'FlateDecode' in hdr:
-            try:
-                data = zlib.decompress(data)
-            except Exception:
-                continue
-        if b'Tj' not in data and b'TJ' not in data:
-            continue
-        lines, cur = [], []
-        for tok in re.finditer(rb'\((?:\\.|[^\\)])*\)\s*Tj|\[(.*?)\]\s*TJ|T\*|Td|TD|\'|"', data, re.S):
-            s = tok.group(0)
-            if s.endswith(b'Tj'):
-                cur.append(rfl.pdf_string(s[:s.rfind(b')') + 1].decode('latin-1')))
-            elif s.endswith(b'TJ'):
-                cur.append(''.join(rfl.pdf_string(x.decode('latin-1')) for x in re.findall(rb'\((?:\\.|[^\\)])*\)', tok.group(1) or b'')))
-            else:
-                if cur:
-                    lines.append(''.join(cur))
-                    cur = []
-        if cur:
-            lines.append(''.join(cur))
-        if lines:
-            pages.append('\n\n'.join(lines))
-    return pages, ('content streams (no pdftotext; one text stream = one page, order as stored)' if pages else 'no text found')
-
-
 def paragraphs(text):
     """(paragraph number, first line, last line, text) — blank lines separate paragraphs; long ones are windowed"""
     out, buf, start, n = [], [], None, 0
@@ -140,18 +95,18 @@ def passages_of(it):
         return [], f'not read: {it["status"]}'
     try:
         if kind == 'pdf':
-            pages, how = pdf_pages(p)
+            pages, how = rfl.pdftext.pdf_pages(p)
             for pg, t in enumerate(pages, 1):
                 for pn, a, b, txt in paragraphs(t):
                     out.append({'pid': f'{fid}:p{pg}:¶{pn}', 'page': pg, 'para': pn, 'lines': f'{a}-{b}', 'text': txt})
-            return out, how if out else 'PDF without a text layer (scanned image?) — needs OCR; not searchable'
+            return out, how if out else f'{how}; not searchable'
         if kind == 'docx':
             import zipfile
             with zipfile.ZipFile(p) as z:
                 x = z.read('word/document.xml').decode('utf-8', 'ignore')
             n = 0
             for para in re.findall(r'<w:p[ >].*?</w:p>', x, re.S):
-                t = ''.join(re.findall(r'<w:t[^>]*>(.*?)</w:t>', para, re.S)).strip()
+                t = html.unescape(''.join(' ' if m.group(1) else m.group(2) for m in re.finditer(r'<w:(?:(tab|br)\b[^>]*/>|t(?: [^>]*)?>(.*?)</w:t>)', para, re.S))).strip()
                 if t:
                     n += 1
                     out.append({'pid': f'{fid}:¶{n}', 'para': str(n), 'text': t})
@@ -161,7 +116,7 @@ def passages_of(it):
             with zipfile.ZipFile(p) as z:
                 slides = sorted((n for n in z.namelist() if re.match(r'ppt/slides/slide\d+\.xml$', n)), key=lambda s: int(re.findall(r'\d+', s)[-1]))
                 for s in slides:
-                    t = ' '.join(re.findall(r'<a:t>(.*?)</a:t>', z.read(s).decode('utf-8', 'ignore')))
+                    t = html.unescape(' '.join(re.findall(r'<a:t>(.*?)</a:t>', z.read(s).decode('utf-8', 'ignore'))))
                     if t.strip():
                         k = int(re.findall(r'\d+', s)[-1])
                         out.append({'pid': f'{fid}:slide{k}', 'page': k, 'text': t.strip()})
@@ -186,7 +141,7 @@ def passages_of(it):
         if kind in ('text', 'markdown', 'latex', 'code', 'json', 'jsonl', 'xml/html', 'bibtex', 'ris'):
             t, _ = rfl.read_text(p)
             if kind == 'xml/html':
-                t = re.sub(r'<[^>]+>', ' ', t)
+                t = html.unescape(re.sub(r'(?s)<(script|style)\b.*?</\1>|<!--.*?-->|<[^>]+>', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), t))      # line numbers stay
             sect = None
             for pn, a, b, txt in paragraphs(t):
                 h = re.match(r'^(#{1,6})\s+(.*)', txt) if kind == 'markdown' else None
@@ -234,18 +189,23 @@ def numbers(s):
     return set(re.findall(r'(?<![\w.])\d+(?:\.\d+)?(?![\w.])', s or ''))
 
 
+def case_ids(st):
+    """file -> document id given by the case; a table row without an id column is registered under its path, which is no id"""
+    return {r['file']: r['id'] for r in (st.get('registry') or {}).values() if r.get('file') and r['id'] not in {p['path'] for p in r['paths']}}
+
+
 def build_kb(st):
     items = [i for i in st['items']]
     role = {}
     rep_of = {}
     for d in st['docs']:
-        nv = len(d['versions'])
+        real = [v for v in d['versions'] if v['role'] != 'displaced']       # wrong content found at a document's path is no version of it
         for v in d['versions']:
             for f in v['files']:
-                role[f] = {'doc_id': d['doc_id'], 'version': v['order'], 'of': nv, 'role': v['role'], 'sha256': v['sha256'],
+                role[f] = {'doc_id': d['doc_id'], 'version': real.index(v) + 1 if v in real else None, 'of': len(real), 'role': v['role'], 'sha256': v['sha256'],
                            'current_file': d['current']}
                 rep_of[f] = v['representative']
-    reg = {r['file']: r['id'] for r in (st.get('registry') or {}).values() if r.get('file')}
+    reg = case_ids(st)
     index_files = {t['id'] for t in st.get('tables', []) if t.get('id') and 'index' in t['roles']}
     passages, files = [], []
     for it in items:
@@ -309,7 +269,7 @@ def search(kb, q, k=8):
 def coord(p):
     parts = [p['path']]
     if p.get('doc_id'):
-        parts.append(f'{p.get("case_id") or p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]})')
+        parts.append(f'{p.get("case_id") or p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]})' if p['version'] else 'wrong content found at the path of a document, set aside (not a version)')
     if p.get('page'):
         parts.append(f'p.{p["page"]}')
     if p.get('para'):
@@ -422,6 +382,7 @@ def norm(s):
 
 def check_answers(st, kb, answers):
     P = {p['pid']: p for p in kb['passages']}
+    ids = case_ids(st)
     byfile = defaultdict(list)
     for p in kb['passages']:
         byfile[p['file']].append(p)
@@ -455,7 +416,7 @@ def check_answers(st, kb, answers):
                     res['problems'].append(f'{pid} shares few words with the claim ({ov:.2f}): check it really supports it')
                 if p.get('role') in ('older version', 'deprecated', 'damaged', 'displaced'):
                     cur = next((f for f in kb['files'] if f['id'] == (next((d['current'] for d in st['docs'] if d['doc_id'] == p.get('doc_id')), None))), None)
-                    cite['version_warning'] = f'cites {p["role"]} v{p["version"]}/{p["of"]} of {p.get("doc_id")}; current version is {cur["path"] if cur else "?"}'
+                    cite['version_warning'] = f'cites {p["role"]} {"v%s/%s" % (p["version"], p["of"]) if p["version"] else "content"} ({p.get("case_id") or p.get("doc_id")}); current version is {ids[cur["id"]] + " " if cur and cur["id"] in ids else ""}{cur["path"] if cur else "?"}'
                     if not c.get('about_old_version'):
                         res['problems'].append(cite['version_warning'] + ' (set "about_old_version": true if the claim is about that version)')
                 res['cites'].append(cite)
@@ -687,10 +648,18 @@ def write_result(a, st, kb, final=False):
             sec.pop(k, None)                   # nothing was copied: no library sections, only the catalog
     qa = st.get('qa_answers') or []
     ev = st.get('qa_evidence') or []
+    put = {r['id']: 'library/' + r['target'] for r in (st.get('ingest') or {}).get('rows', []) if r.get('target')}
+    ids = case_ids(st)
     ans = [{'id': c['id'], 'question': c.get('question') or next((e['question'] for e in ev if e['id'] == c['id']), None), 'answer': c.get('answer'), 'level': c['level'],
             'claims': [{'claim': r['claim'], 'citations': [{k: v for k, v in ct.items() if k in ('pid', 'coordinate', 'quote', 'quote_found', 'version_warning', 'sha256')} for ct in [{**c0, 'sha256': rfl.short(c0.get('sha256'))} for c0 in r['cites']]],
                         **({'problems': r['problems']} if r['problems'] else {})} for r in c['claims']],
             **({'missing': c['missing']} if c.get('missing') else {}), **({'caveats': c['caveats']} if c.get('caveats') else {})} for c in qa]
+    for x in ans:                                        # the documents behind each answer, in the case's ids, with the delivered path
+        fs = dict.fromkeys(r['file'] for r in st.get('qa_rows') or [] if r.get('question') == x['id'] and r.get('file'))
+        fid = {i['path']: i['id'] for i in st['items']}
+        docs = [{**({'doc_id': ids[fid[f]]} if fid[f] in ids else {}), 'path': put.get(fid[f]) or f} for f in fs if f in fid]
+        if docs:
+            x['documents'] = docs
     answered = {c['id'] for c in qa}
     for e in ev:
         if e['id'] not in answered:
@@ -736,10 +705,10 @@ def write_result(a, st, kb, final=False):
            'summary': {'questions': len(ans), 'levels': dict(levels), 'passages_indexed': kb['N'], 'files': len(kb['files']),
                        'files_not_searchable': len(nos), 'documents': len(st['docs']), 'citations': len(st.get('qa_rows') or []), **(sec['summary'] or {})},
            'answers': ans, 'evidence': evidence, 'gaps': gaps, 'retrieval': retrieval, 'uncertainty': unc, 'conflicts': conflicts,
-           'catalog': inv, 'index': {'passages': kb['N'], 'files_with_passages': sum(1 for f in kb['files'] if f['passages']),
+           'catalog': inv, 'index': {**({k: v for k, v in lib_index.items() if k != 'old_index_check'} if st.get('index_rebuilt') else {}), 'search_index': {'passages': kb['N'], 'files_with_passages': sum(1 for f in kb['files'] if f['passages']),
                                      'passages_per_file': {f['path']: f['passages'] for f in kb['files'] if f['passages']},
-                                     'not_searchable': [{k: f.get(k) for k in ('path', 'status', 'how')} for f in nos],
-                                     **({'library_index': lib_index.get('rebuilt')} if lib_index.get('rebuilt') else {}), **({'old_index_check': lib_index['old_index_check'].get('states')} if lib_index.get('old_index_check') else {})},
+                                     'not_searchable': [{k: f.get(k) for k in ('path', 'status', 'how')} for f in nos]},
+                                     **({'old_index_check': lib_index['old_index_check'].get('states')} if lib_index.get('old_index_check') else {})},
            **{k: v for k, v in sec.items() if k != 'summary'}, 'status_notes': notes, 'tool': f'kbqa {VERSION} + rfl {rfl.VERSION}', 'generated': rfl.NOW()}
     contract = st.get('contract') or {}
     fill = st.get('fill') or {}
