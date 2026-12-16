@@ -1,0 +1,11 @@
+[{"id": "S1", "question": "spin speed in the current coating SOP", "answer": "4000 rpm for 30 s in the current version (DOC-02); version 1 (DOC-01) said 3000 rpm.", "status": "answered",
+  "claims": [{"text": "The current coating protocol spins at 4000 rpm for 30 s.", "cites": ["F010:L3-3"], "quote": "Spin at 4000 rpm for 30 s."},
+             {"text": "Version 1 said 3000 rpm.", "cites": ["F009:L3-3"], "quote": "Spin at 3000 rpm for 30 s.", "about_old_version": true}],
+  "caveats": "The version order rests on a lab manager's administrative note, not on a publisher revision."},
+ {"id": "S2", "question": "champion efficiency of batch 3", "answer": "19.4 % (DOC-07).", "status": "answered",
+  "claims": [{"text": "The champion cell of batch 3 has an efficiency of 19.4 %.", "cites": ["F011:L3-3"], "quote": "Champion cell efficiency 19.4 %."}]},
+ {"id": "S3", "question": "Which document explains the humidity sensor drift?", "answer": "None. DOC-06 records the drift (sensor S2, 1.5 %RH) without a cause; DOC-05 lists it as an open point.", "status": "answered",
+  "claims": [{"text": "The humidity report records that sensor S2 drifted by 1.5 %RH.", "cites": ["F002:L5-5"], "quote": "Sensor S2 drifted by 1.5 %RH."},
+             {"text": "The meeting note says the humidity sensor drift is not explained.", "cites": ["F008:L5-5"], "quote": "humidity sensor drift is not explained"}],
+  "caveats": "DOC-06 is read from the restored copy; the file in the library was a placeholder."},
+ {"id": "S4", "question": "EQE spectrum of batch 2", "answer": "Not in the library: the old index lists DOC-99 (eqe_batch2.csv), but no input file has its hash or name.", "status": "no_evidence", "missing": "library/data/eqe_batch2.csv (DOC-99)", "claims": []}]

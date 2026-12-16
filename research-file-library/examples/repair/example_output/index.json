@@ -1,0 +1,50 @@
+{
+ "library": "lab library",
+ "entries": [
+  {
+   "id": "DOC-01",
+   "path": "library/protocols/coating_protocol_v1.md",
+   "sha256": "3a0f5a3107711b3e…"
+  },
+  {
+   "id": "DOC-02",
+   "path": "library/protocols/coating_protocol_v2.md",
+   "sha256": "64cba01a03f5887b…"
+  },
+  {
+   "id": "DOC-03",
+   "path": "library/data/uvvis_batch3.csv",
+   "sha256": "ac8e00dad784e74f…"
+  },
+  {
+   "id": "DOC-04",
+   "path": "library/data/iv_curves_batch3.csv",
+   "sha256": "24ac0b294013aa49…"
+  },
+  {
+   "id": "DOC-05",
+   "path": "library/notes/2024-03-08_group_meeting.md",
+   "sha256": "9c737a9cb5d9dba1…"
+  },
+  {
+   "id": "DOC-06",
+   "path": "library/reports/humidity_report.md",
+   "sha256": "bd113c8b6e2a1e89…"
+  },
+  {
+   "id": "DOC-08",
+   "path": "library/protocols/encapsulation_sop.md",
+   "sha256": "bd62eba6fd694ece…"
+  },
+  {
+   "id": "DOC-09",
+   "path": "library/data/sample_register.json",
+   "sha256": "98c8a7a0b7bcee6f…"
+  },
+  {
+   "id": "DOC-07",
+   "path": "library/reports/batch3_summary.md",
+   "sha256": "9dbbe158f835b826…"
+  }
+ ]
+}

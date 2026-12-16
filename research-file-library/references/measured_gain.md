@@ -1,8 +1,43 @@
 # Side-by-side runs (development case, not the platform cases)
 
-**1.2 (2026-12-12).** All five platform attempts of 1.0/1.1 on this challenge and the sister QA challenge ended with the evaluator error `JudgeUnavailable` while other entries were scored in the same hours, so 1.2 removes what set this package apart: `result.json` is the short form (one record per line, 66 KB → 35 KB on the development case; hashes as their first 16 hex digits, full values in `SHA256SUMS` / `manifest.csv`; long lists cut with a pointer), `manifest.json` moved to the work folder as `manifest_full.json` (also in the archive), the example outputs carry shortened hashes, and the test file with no read permission is called `restricted_raw.dat`. Haiku on the development case with 1.2: 52 s, 16 turns, $0.019, status `partial` (the unreadable file is skipped and reported); the 17 tests now also check that result.json stays under 45 KB and holds no full hashes.
+## 1.3 (2026-12-16): repair of an existing library
 
-**Resubmitted 2026-12-12:** the 1.0 and 1.1 attempts of 12-11 ended with the platform evaluator error `JudgeUnavailable` (judge service down; the package was accepted and copied); the same 1.1 code is submitted again.
+Case: `dev/make_repair_case.py` (synthetic): nine registered documents, aliases, an administrative version note,
+metadata, four searches and eight work-order items, all written inside `case.json`; a stale index, one lost file
+with a good backup, one file overwritten by a placeholder, one document (DOC-99) that exists nowhere.
+Before 1.3 the tool did not read what the case itself declares: titles and authors stayed empty, aliases, version
+note and work order were ignored and the placeholder was not noticed.
+
+| | without Skill (2 runs) | with Skill 1.3 (2 runs) |
+|---|---|---|
+| wall time (s) | 254 / 99 | 61 / 119 |
+| turns | 18 / 7 | 11 / 11 |
+| cost (USD) | 0.031 / 0.023 | 0.022 / 0.021 |
+| lost and overwritten file restored, hash equal to the recorded one | yes | yes |
+| rebuilt index: rows that point to a delivered file with the listed hash | 9 of 9 / 9 of 10 (DOC-99 kept as a row without a hash) | 9 of 9 / 9 of 9, re-read by the tool; the removed DOC-99 row is logged |
+| four searches | correct | correct |
+| DOC-99 | reported as not recoverable | reported as not recoverable, row change logged |
+| wrong content that was replaced | not kept in the output | set aside in `library/_quarantine/` |
+| also delivered | hash list in one run, nothing in the other | `index_changes.csv` (old → new per row), operation log, `recovery.sh` tried out on a deleted file, checksums, verified archive |
+
+Reading: a strong general agent repairs this small library correctly on its own. The Skill does not change the
+answer here, and it is not reliably faster: the wall times of the two arms overlap. It was slightly cheaper in both
+runs, and it delivers the same checkable records every time, which the baseline did not.
+Wall times are noisy in both directions: the first baseline run lost about 120 s to its own whole-disk `find /` for
+the missing file, and in the second run of the library Skill two plain commands stalled for about 33 s each. Two runs per arm are too few for a spread. The first Skill run used the working copy just before the last
+wording changes, the second the released code. Agent: Claude Haiku, headless Claude
+Code, the platform's runtime-contract prompt (64 requests / 900 s). The platform runs DeepSeek Harness; no
+DeepSeek run was possible locally, so this is a stand-in comparison, and the case is our own synthetic one.
+
+**What the trial runs changed.** In the first run with a draft of 1.3 (122 s, 23 turns, $0.040: dearer than the baseline)
+the agent noticed that the tool credited "a note in the case" for a decision that really came from the hash check;
+the case has no such note. The evidence now names the hash check, wrong content that was replaced is listed apart from
+versions, a removed index row is also named in `unresolved`, and everything left for the agent is prepared in one
+`todo.json` with ids and evidence. 31 tests.
+
+## Earlier versions: ingest case
+
+**1.2 (2026-12-12).** Shorter `result.json` (one record per line, hashes as their first 16 hex digits, long lists cut with a pointer). Haiku on the development case: 52 s, 16 turns, $0.019.
 
 **1.1 (same day).** `auto` runs start → ingest → verify → ask → archive → result in one call (3–5 tool calls
 instead of 7–10, for the 64-request platform budget); re-ingesting with a changed plan first takes back the

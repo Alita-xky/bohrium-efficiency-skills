@@ -93,6 +93,8 @@ class QA(unittest.TestCase):
         self.assertEqual(res['contract_map']['evidence_gaps'], '= gaps')
         self.assertEqual(res['contract_map']['file_catalog'], '= catalog')
         self.assertEqual(res['status'], 'complete')                                # all answered, none blocked
+        self.assertFalse((self.d / 'o' / 'library').exists())                      # nobody asked for a repair: the stale old index is only reported
+        self.assertFalse(any('整体状态' in n for n in res['status_notes']))
         self.assertTrue((self.d / 'w' / 'passages.jsonl').exists() and (self.d / 'o' / 'evidence.csv').exists())
         self.assertLess((self.d / 'o' / 'result.json').stat().st_size, 40000)    # 1.2: result.json stays small enough to be read whole
 

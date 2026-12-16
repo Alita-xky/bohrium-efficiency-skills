@@ -30,6 +30,8 @@
 ## 状态说明
 - 2/3 个检索问题还没有答案：['questions[1]', 'questions[2]']（result --answers）
 - materials/restricted/restricted_raw.dat：skipped（no read permission: not hashed, not copied）— 未入库，所以整体状态是 partial
+- document raw/XRD_2023-05-12.csv (raw/XRD_2023-05-12.csv)：changed_no_good_copy（materials/raw/XRD_2023-05-12.csv differs from the hash recorded at materials/admin/old_index.csv row 4 and no input file has that hash: kept as it is）
+- document raw/XRD_2023-05-13.csv (raw/XRD_2023-05-13.csv)：missing（nothing at raw/XRD_2023-05-13.csv; none of the 18 readable input files has the recorded hash or name）
 
 ## 不确定性
 - 重复只按内容（sha256）判定；“同一文档的不同版本”由别名表、说明文件、DOI/题名、去掉版本标记后的文件名和正文相似度共同判断，每组的依据写在 versions[].grouped_because

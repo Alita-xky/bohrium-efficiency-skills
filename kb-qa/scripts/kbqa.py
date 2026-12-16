@@ -27,8 +27,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rfl  # noqa: E402
+rfl.QA_MODE = True      # every command of kbqa, not only start
 
-VERSION = '1.4.1'
+VERSION = '1.5.0'
 STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
            'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
            'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
@@ -205,6 +206,8 @@ SUFFIX = ('ational', 'ations', 'ation', 'ments', 'ment', 'ings', 'ing', 'ions', 
 def stem(w):
     if len(w) <= 4 or re.search(r'\d', w):
         return w
+    if w.endswith(('eed', 'eeds')):              # speed, feed: not a past tense
+        return w.rstrip('s')
     for suf in SUFFIX:
         if w.endswith(suf) and len(w) - len(suf) >= 3:
             w = w[:-len(suf)] + ('y' if suf == 'ies' else '')
@@ -242,6 +245,8 @@ def build_kb(st):
                 role[f] = {'doc_id': d['doc_id'], 'version': v['order'], 'of': nv, 'role': v['role'], 'sha256': v['sha256'],
                            'current_file': d['current']}
                 rep_of[f] = v['representative']
+    reg = {r['file']: r['id'] for r in (st.get('registry') or {}).values() if r.get('file')}
+    index_files = {t['id'] for t in st.get('tables', []) if t.get('id') and 'index' in t['roles']}
     passages, files = [], []
     for it in items:
         ps, how = passages_of(it) if it['status'] == 'ok' and it['id'] == rep_of.get(it['id'], it['id']) else ([], f'not read: {it["status"]} ({"; ".join(it["problems"])})')
@@ -254,22 +259,37 @@ def build_kb(st):
             p.update(file=it['id'], path=it['path'], **{k: r.get(k) for k in ('doc_id', 'version', 'of', 'role', 'sha256')})
             p['also_in'] = [f for f, rp in rep_of.items() if rp == it['id'] and f != it['id']]
             p['wordbag'] = toks(p['text'] + ' ' + it['name'])
+            if it['id'] in reg:
+                p['case_id'] = reg[it['id']]
+            if it['id'] in index_files:
+                p['weight'] = 0.4
         passages += ps
         files.append({'id': it['id'], 'path': it['path'], 'type': it.get('type'), 'status': it['status'], 'passages': len(ps), 'how': how,
                       'searchable': bool(ps) or it['id'] != rep_of.get(it['id'], it['id']), **r})
+    cp = Path(st['case_path'])
+    if cp.exists():                        # titles, authors, aliases and notes given inside case.json: one passage per record
+        case, h = json.loads(cp.read_text(encoding='utf-8')), rfl.sha256(cp)
+        for kind, key, rows in rfl.rp.records(case):
+            if rfl.rp.SEARCH_KEY.search(key) or rfl.rp.OPS_KEY.search(key):
+                continue
+            for at, *v in rows:
+                t = '; '.join(f'{k}: {x if isinstance(x, (str, int, float)) else json.dumps(x, ensure_ascii=False)}' for k, x in v[0].items() if x not in (None, '') and not rfl.rp.TEXT_COL.match(str(k))) if kind == 'rows' else ' -> '.join(map(str, v))
+                if t.strip():
+                    passages.append({'pid': f'case:{at}', 'text': t[:700], 'file': 'case.json', 'path': 'case.json', 'row': at, 'sha256': h, 'also_in': [], 'wordbag': toks(t), 'weight': 0.8})
     df = Counter()
     for p in passages:
         df.update(set(p['wordbag']))
-    return {'passages': passages, 'files': files, 'df': dict(df), 'N': len(passages),
+    return {'aliases': [a for a in st.get('alias_map') or [] if a.get('alias')], 'passages': passages, 'files': files, 'df': dict(df), 'N': len(passages),
             'avgdl': (sum(len(p['wordbag']) for p in passages) / len(passages)) if passages else 1.0}
 
 
-ROLE_W = {'current': 1.0, 'older version': 0.8, 'deprecated': 0.6, 'damaged': 0.5, None: 0.9}
+ROLE_W = {'current': 1.0, 'older version': 0.8, 'deprecated': 0.6, 'damaged': 0.5, 'displaced': 0.4, None: 0.9}
 
 
 def search(kb, q, k=8):
     qt = [t for t in toks(q)]
     N, avg, df = kb['N'] or 1, kb['avgdl'] or 1.0, kb['df']
+    named = [a for a in kb.get('aliases') or [] if len(a['alias']) > 2 and a['alias'].lower() in q.lower()]
     hits = []
     for p in kb['passages']:
         tf = Counter(p['wordbag'])
@@ -280,7 +300,8 @@ def search(kb, q, k=8):
                 idf = math.log(1 + (N - df.get(t, 0) + 0.5) / (df.get(t, 0) + 0.5))
                 s += idf * tf[t] * 2.2 / (tf[t] + 1.2 * (0.25 + 0.75 * dl / avg))
         if s > 0:
-            hits.append((s * ROLE_W.get(p.get('role'), 0.9), s, p))
+            boost = 1.5 if any(p['path'] == a.get('file') for a in named) else 1.0      # the question uses an alias of this document
+            hits.append((s * boost * p.get('weight', 1.0) * ROLE_W.get(p.get('role'), 0.9), s, p))
     hits.sort(key=lambda h: -h[0])
     return qt, hits[:k]
 
@@ -288,7 +309,7 @@ def search(kb, q, k=8):
 def coord(p):
     parts = [p['path']]
     if p.get('doc_id'):
-        parts.append(f'{p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]})')
+        parts.append(f'{p.get("case_id") or p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]})')
     if p.get('page'):
         parts.append(f'p.{p["page"]}')
     if p.get('para'):
@@ -432,7 +453,7 @@ def check_answers(st, kb, answers):
                 cite['term_overlap'] = round(ov, 2)
                 if ov < 0.2 and not q:
                     res['problems'].append(f'{pid} shares few words with the claim ({ov:.2f}): check it really supports it')
-                if p.get('role') in ('older version', 'deprecated', 'damaged'):
+                if p.get('role') in ('older version', 'deprecated', 'damaged', 'displaced'):
                     cur = next((f for f in kb['files'] if f['id'] == (next((d['current'] for d in st['docs'] if d['doc_id'] == p.get('doc_id')), None))), None)
                     cite['version_warning'] = f'cites {p["role"]} v{p["version"]}/{p["of"]} of {p.get("doc_id")}; current version is {cur["path"] if cur else "?"}'
                     if not c.get('about_old_version'):
@@ -459,9 +480,20 @@ def kb_path(a):
 
 
 def cmd_start(a):
-    rfl.QA_MODE = True
     rfl.start(a)                          # inventory, fields, versions, duplicates, notes, questions (rfl digest printed)
     st = rfl.load(a)
+    if (st.get('plan') or {}).get('targets') or st.get('ops'):      # repair / work order: deliver the repaired library first, answer from it
+        for k in ('plan', 'template', 'old_versions', 'duplicates'):
+            if not hasattr(a, k):
+                setattr(a, k, None)
+        print('\n===== repair and work order')
+        rfl.ingest(a)
+        rfl.verify(a)
+        if any(o['kind'] == 'archive' for o in st.get('ops') or []):
+            rfl.archive(a)
+        st = rfl.load(a)
+        for w in rfl.rp.close_ops(st, Path(a.out)):
+            print(f'  {w["op_id"]} {w.get("action")} {w.get("target") or ""}：{w["status"]}' + (f'；{w.get("result") or w.get("what") or ""}' if w.get('result') or w.get('what') else ''))
     kb = build_kb(st)
     kb_path(a).write_text(json.dumps(kb, ensure_ascii=False), encoding='utf-8')
     with open(Path(a.work) / 'passages.jsonl', 'w', encoding='utf-8') as fh:     # the full passage store stays in the work folder
@@ -501,6 +533,11 @@ def cmd_ask(a):
         for c in r['conflicts']:
             print(f'  冲突：{c["a"]} ({c["a_role"]}) vs {c["b"]} ({c["b_role"]})：数字 {c["numbers_only_in_a"]} vs {c["numbers_only_in_b"]} — {c["note"]}')
     write_result(a, st, kb)
+    left = [{'op_id': w['op_id'], 'action': w.get('action'), 'target': w.get('target'), 'detail': w.get('what'), 'status': '', 'result': '', 'evidence': ''}
+            for w in (rfl.rp.close_ops(st, Path(a.out)) if st.get('ops') else []) if w['status'] == 'needs_agent' and not re.search(r'search|answer|quer|检索|回答', str(w.get('action')), re.I)]
+    if left:
+        (Path(a.work) / 'ops.json').write_text(json.dumps(left, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        print(f'\n工单里留给你做的条目：{[x["op_id"] for x in left]}，已列在 {Path(a.work) / "ops.json"}：做完填 status / result / evidence，最后 result --final --ops {Path(a.work) / "ops.json"}')
     print(f'\n草稿：{Path(a.work) / "answers.draft.json"}（每题按建议等级预填了状态、引用段落和逐字引文）。复制成 /app/work/answers.json，'
           '逐题改写答案和论断、删掉 "draft": true，然后 answer --answers /app/work/answers.json')
 
@@ -558,7 +595,7 @@ def write_answers_md(out, checked):
     (out / 'answers.md').write_text('\n'.join(md), encoding='utf-8')
 
 
-QA_ALIAS = [('gap', 'gaps'), ('缺', 'gaps'), ('missing', 'gaps'), ('insufficient', 'gaps'), ('enough', 'gaps'), ('no_evidence', 'gaps'), ('unanswer', 'gaps'),
+QA_ALIAS = [('unresolved', 'unresolved'), ('open', 'unresolved'), ('未解决', 'unresolved'), ('遗留', 'unresolved'), ('alias', 'aliases'), ('别名', 'aliases'), ('workorder', 'operations'), ('order', 'operations'), ('工单', 'operations'), ('action', 'operations'), ('restor', 'recovery'), ('gap', 'gaps'), ('缺', 'gaps'), ('missing', 'gaps'), ('insufficient', 'gaps'), ('enough', 'gaps'), ('no_evidence', 'gaps'), ('unanswer', 'gaps'),
             ('answer', 'answers'), ('回答', 'answers'), ('问答', 'answers'), ('qa', 'answers'), ('question', 'answers'), ('问题', 'answers'),
             ('citation', 'evidence'), ('cite', 'evidence'), ('引用', 'evidence'), ('evidence', 'evidence'), ('证据', 'evidence'), ('reference', 'evidence'),
             ('quote', 'evidence'), ('原文', 'evidence'), ('passage', 'evidence'), ('段落', 'evidence'), ('locat', 'evidence'), ('定位', 'evidence'), ('回链', 'evidence'), ('coordinate', 'evidence'),
@@ -592,6 +629,8 @@ def pick_sections(key, desc, res):
     two things (a_and_b, A与B, a&b)"""
     kw, dtxt = words(key), json.dumps(desc, ensure_ascii=False).lower()
     dw = words(dtxt)
+    if 'answers' in res and re.search(r'search|quer|检索|查询', key.lower()) and (any(w.startswith('answer') for w in dw) or re.search(r'答案|回答', dtxt)):
+        return ['answers']                     # "search_results: answer, document and evidence per search" means the answers, not the ranking
     score, pos = Counter(), {}
     for alias, sec in QA_ALIAS:
         if sec not in res:
@@ -637,7 +676,12 @@ def write_result(a, st, kb, final=False):
         return v
     inv = resolve('inventory') or []
     sec = {k: resolve(k) for k in ('summary', 'metadata', 'versions', 'duplicates', 'checksums', 'operations', 'provenance', 'permissions', 'failures',
-                                   'recovery', 'directory', 'manifest', 'archive', 'rules_applied', 'change_records')}
+                                   'recovery', 'directory', 'manifest', 'archive', 'rules_applied', 'change_records', 'aliases', 'unresolved')}
+    lib_index = resolve('index') or {}
+    if not sec.get('aliases'):
+        sec.pop('aliases')
+    if not isinstance(sec.get('unresolved'), list):
+        sec.pop('unresolved')
     if not (st.get('ingest') or {}).get('rows'):
         for k in ('manifest', 'directory', 'checksums', 'operations', 'archive', 'rules_applied'):
             sec.pop(k, None)                   # nothing was copied: no library sections, only the catalog
@@ -660,7 +704,8 @@ def write_result(a, st, kb, final=False):
                 'coordinate_format': 'file · document vN/M (role) · p.page · ¶paragraph · lines a-b (rows for tables)'}
     retrieval = {'method': 'BM25 over passages (English words, Chinese character bigrams), current versions weighted 1.0, older 0.8, deprecated 0.6, damaged 0.5; identical copies folded into one passage set',
                  'per_question': [{'id': e['id'], 'terms': e['terms'][:12], 'coverage': e['coverage'], 'missing_terms': e['missing_terms'][:8], 'suggested_level': e['suggested_level'],
-                                   'top': [f'{x["pid"]} ({x["score"]})' for x in e['evidence'][:3]]} for e in ev]}
+                                   'top': [f'{x["pid"]} ({x["score"]})' for x in e['evidence'][:3]], 'found_in': list(dict.fromkeys(x['coordinate'].split(' · p.')[0].split(' · ¶')[0].split(' · row')[0].split(' · lines')[0] for x in e['evidence'][:3])),
+                                   **next(({'answer': rfl.clip(c.get('answer'), 240), 'level': c['level']} for c in qa if c['id'] == e['id']), {})} for e in ev]}
     conflicts = [{'question': e['id'], **c} for e in ev for c in e['conflicts']]
     levels = Counter(x['level'] for x in ans)
     unc = ['等级：supported = 每个论断都引到当前版本的段落且核对无误；supported_with_problems = 有引用问题（见 problems）；partial / insufficient / no_evidence = 资料不足，写明缺什么；conflicting = 来源互相矛盾；blocked = 相关文件不可读/无权限/无文字层',
@@ -671,6 +716,7 @@ def write_result(a, st, kb, final=False):
     notes = resolve('status_notes')
     notes = list(notes) if isinstance(notes, list) else []
     notes = [n for n in notes if '检索问题' not in n and 'ingest' not in n]       # QA does not need the library to be copied
+    notes = [n.replace('— 未入库，所以整体状态是 partial', '— 没有读到内容，答案里用不到它') for n in notes]
     left = [x['id'] for x in ans if x['level'] == 'not answered yet']
     if left:
         notes.append(f'还没有回答的问题：{left}')
@@ -680,7 +726,7 @@ def write_result(a, st, kb, final=False):
     blocked_q = [x['id'] for x in ans if x['level'] == 'blocked']
     if blocked_q:
         notes.append(f'因文件不可读/无权限而无法回答的问题：{blocked_q}：拿到读取权限或可读副本后可以补答')
-    complete = bool(final and not left and not bad and not blocked_q)
+    complete = bool(final and not left and not bad and not blocked_q and not (sec.get('unresolved') and st.get('ops')))      # questions decide the status; open library items count only when a work order asked for them
     gaps = [{'id': x['id'], 'question': x.get('question'), 'level': x['level'], **({'missing': x['missing']} if x.get('missing') else {}),
              **({'suggested_level': x['suggested_level']} if x.get('suggested_level') else {}),
              'missing_terms': next((e['missing_terms'] for e in ev if e['id'] == x['id']), None),
@@ -692,7 +738,8 @@ def write_result(a, st, kb, final=False):
            'answers': ans, 'evidence': evidence, 'gaps': gaps, 'retrieval': retrieval, 'uncertainty': unc, 'conflicts': conflicts,
            'catalog': inv, 'index': {'passages': kb['N'], 'files_with_passages': sum(1 for f in kb['files'] if f['passages']),
                                      'passages_per_file': {f['path']: f['passages'] for f in kb['files'] if f['passages']},
-                                     'not_searchable': [{k: f.get(k) for k in ('path', 'status', 'how')} for f in nos]},
+                                     'not_searchable': [{k: f.get(k) for k in ('path', 'status', 'how')} for f in nos],
+                                     **({'library_index': lib_index.get('rebuilt')} if lib_index.get('rebuilt') else {}), **({'old_index_check': lib_index['old_index_check'].get('states')} if lib_index.get('old_index_check') else {})},
            **{k: v for k, v in sec.items() if k != 'summary'}, 'status_notes': notes, 'tool': f'kbqa {VERSION} + rfl {rfl.VERSION}', 'generated': rfl.NOW()}
     contract = st.get('contract') or {}
     fill = st.get('fill') or {}
@@ -728,7 +775,7 @@ def write_result(a, st, kb, final=False):
             continue
         if k in moved:
             lay[k] = f'见 {moved[k]}（同一份内容只写一次）'
-        elif k in QA_KEEP:
+        elif k in QA_KEEP or (st.get('ops') or (st.get('plan') or {}).get('targets')) and k in ('operations', 'recovery', 'aliases', 'unresolved'):
             lay[k] = v
         else:
             other.append(k)               # library bookkeeping the case did not ask for: kept out of result.json
@@ -744,6 +791,8 @@ def cmd_result(a):
     kb = json.loads(kb_path(a).read_text(encoding='utf-8'))
     if a.fill:
         st['fill'] = json.loads(Path(a.fill).read_text(encoding='utf-8'))
+    if a.ops:
+        st['op_notes'] = json.loads(Path(a.ops).read_text(encoding='utf-8'))
     rfl.save(a, st)
     lay = write_result(a, st, kb, a.final)
     contract = st.get('contract') or {}
@@ -770,6 +819,7 @@ def main(argv=None):
     p.add_argument('--answers', required=True)
     p = sub.add_parser('result', help='write result.json (case contract first)')
     p.add_argument('--fill'); p.add_argument('--final', action='store_true')
+    p.add_argument('--ops', help='ops.json: [{"op_id": "W8", "status": "done", "result": "...", "evidence": "..."}] for work-order items left to you')
     a = ap.parse_args(argv)
     {'start': cmd_start, 'auto': cmd_auto, 'ask': cmd_ask, 'answer': cmd_answer, 'result': cmd_result}[a.cmd](a)
     return 0

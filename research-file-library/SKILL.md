@@ -1,6 +1,6 @@
 ---
 name: research-file-library
-description: "科研资料入库、版本管理与归档 (research file ingestion, versioning and archiving) — use this first for any case (/input/case.json + task.md) that hands over a batch of research files to organise, ingest, deduplicate, version, describe with metadata, index, search, repair/recover or archive (资料入库, 目录整理, 元数据, 去重, 版本链, 别名, 版本说明, 旧索引修复, 检索问题, 归档包, 交接). Run scripts/rfl.py (start → ingest → verify → ask → archive → result) before writing any script of your own: it inventories every file with sha256/size/type/permissions, reads fields from documents, companion tables and file names with the source of each value, judges duplicates by content (sha256) and versions by notes/version numbers/dates/content, copies into a template-driven library without moving or overwriting anything, re-hashes every copy, logs every operation with a recovery script, checks an old index, searches the library for the case's questions, builds a verified archive, and writes /app/output/result.json with case_id and every output_contract field."
+description: "科研资料入库、版本管理与归档 (research file ingestion, versioning, repair and archiving) — use this first for any case (/input/case.json + task.md) that hands over research files to organise, ingest, deduplicate, version, describe, index, search, repair/recover or archive (资料入库, 目录整理, 元数据, 去重, 版本链, 别名, 版本说明, 索引修复, 恢复, 工单, 检索问题, 归档包). Run scripts/rfl.py auto before writing any script of your own: it hashes every file, reads documents, aliases, notes and the work order given in case.json or in side files, compares each declared document with its recorded hash (ok / restored from a copy / moved / missing), judges duplicates by content and versions by notes, delivers a verified library without touching the inputs, rebuilds the index, carries out the work order with hashes before and after, tries the recovery script for real, ranks evidence for the questions, and writes /app/output/result.json with every output_contract field."
 ---
 
 # 科研资料入库、版本管理与归档
@@ -9,13 +9,14 @@ Deliver a library that someone else can check file by file: **every input file h
 (copied and hash-verified, recorded as a duplicate of another file, or skipped with the reason), **every
 metadata value says where it was read**, and **every duplicate/version decision rests on content or a
 note, never on the file name alone**. Sources are only read — never moved, renamed or overwritten.
-Budget 64 requests / 900 s: a normal run is **3–5 tool calls** with `auto`. Every command updates
+Budget 64 requests / 900 s: a normal run is **4–6 tool calls** with `auto`. Every command updates
 `result.json`, so a usable partial result exists from the first call.
 
 ```
 R="python3 /skills/weekly-skill/scripts/rfl.py --case /input/case.json --work /app/work --out /app/output"
 ```
-Use absolute paths. If the files are not next to case.json, add `--materials /path/to/folder`.
+Every tool call is a new shell: write the command out in full each time (do not rely on a variable set in an
+earlier call; zsh also passes `$R` as one word). Absolute paths only. If the files are not next to case.json, add `--materials /path/to/folder`.
 `rfl.py <command> --help` lists the options; there is no need to read the code.
 
 ## Fast path (use this unless the task needs something special)
@@ -23,12 +24,23 @@ Use absolute paths. If the files are not next to case.json, add `--materials /pa
 1. Read `/input/case.json` and the task.
 2. **`$R auto`** — one call: `start` → `ingest` (layout from the case, else `{category}/{doc}/{name}`) →
    `verify` → `ask` for the case's questions → `archive` → result. Read the whole digest it prints.
+   **Repair cases** (the case lists documents with paths, or has an index, plus a work order or the words
+   repair / restore / rebuild): every document keeps its own path, lost or overwritten documents are taken
+   from the copy that has the recorded hash, the wrong content goes to `_quarantine/`, the old index is
+   rebuilt in its own format, and the work order is carried out item by item.
+   If the work order is only running text in the task, first write it as `/app/work/work_order.json`
+   (`[{"op_id": "1", "action": "restore", "target": "DOC-08"}, …]`), then run `auto`.
 3. If the layout, naming, categories or a version decision is not what the task asks: write
    `/app/work/plan.json` (below) and run `$R ingest --plan /app/work/plan.json` then `$R verify` — the copies
    of the previous ingest are taken back first, nothing is duplicated.
-4. If the case has questions: write `/app/work/answers.json` (step 5 below) from the `ask` output.
-5. **`$R result --answers /app/work/answers.json --final`** (without `--answers` when there are no questions).
-   Read the self-check line; fix what it names.
+4. **`/app/work/todo.json`** (written by `auto`) holds everything that is left for you, ids and evidence already
+   filled in: `answers` (one per question: write `answer`, correct `files` / `evidence`) and `ops` (work-order
+   items marked `needs_agent`: do them on files under `/app/output`, never on the inputs, then fill `status`
+   `done` / `not_possible`, `result`, `evidence`). Open the file when the quoted lines do not settle an answer.
+   A document that only mentions the topic does not explain it: say so. When the question's key word is under
+   `words_in_no_file`, the honest answer is usually "not in the materials".
+5. **`$R result --todo /app/work/todo.json --final`**. Read the self-check line; fix what it names. Items the
+   tool did and checked cannot be overwritten; empty answers count as unanswered.
 
 ## Steps one by one (what `auto` does, and how to redo a part)
 
@@ -80,6 +92,8 @@ Use absolute paths. If the files are not next to case.json, add `--materials /pa
 | version order | notes saying which is newer win; else version numbers (both files), "final" after drafts, dates in notes/names, embedded dates, modification time last | `supersedes[].because`, `conflicts` when signals disagree |
 | current version | a note naming it current/final; else the latest version that is not deprecated or damaged | `versions[].current_because` |
 | metadata value | curated table row > embedded document property > text line > file name; the other values are kept | `metadata[].<field>_from`, `<field>_other_values` |
+| declared document | recorded hash against the files: `ok`, `restored_content` (wrong content at the path, good copy elsewhere), `restored_missing`, `moved`, `restored_by_name` (no hash to confirm), `candidate_not_confirmed` (same name, other hash: not used), `changed_no_good_copy`, `missing` | `recovery.documents`, `unresolved` |
+| work order | `done` only after the delivered file was re-hashed; else `already_ok`, `done_with_open_items`, `not_possible` (with the reason), `needs_agent` | `operations.work_order`, `ops.jsonl` |
 | old index | each listed path + hash: ok / changed / moved or renamed / missing / recoverable from another copy; files not in the index | `index.old_index_check`, `recovery` |
 
 ## Honest status
@@ -96,8 +110,8 @@ Use absolute paths. If the files are not next to case.json, add `--materials /pa
 `result.json` — `case_id`, `status`, then the case's own `output_contract` fields (any names, Chinese or
 English, mapped in `contract_map`), then `summary`, `inventory`, `manifest`, `directory`, `metadata`,
 `versions`, `duplicates`, `checksums`, `operations`, `provenance`, `permissions`, `failures`, `recovery`,
-`index`, `answers`, `archive`, `rules_applied`, `status_notes`, `uncertainty`, `change_records`.
+`index`, `unresolved`, `aliases`, `answers`, `archive`, `rules_applied`, `status_notes`, `uncertainty`, `change_records`.
 result.json is the short form (one record per line, about 35 KB for 19 files; hashes as their first 16 hex
 digits; long lists cut with a pointer); the full records are the side files. Next to it: `library/`, `manifest.csv`, `versions.json`, `ops.jsonl`, `recovery.sh`,
-`SHA256SUMS`, `library_index.csv`, `directory_tree.txt`, `archive/<case>_archive.zip` (+ `.sha256`),
+`SHA256SUMS`, `library_index.csv`, `index_changes.csv` (repair: every change to the old index and why), `directory_tree.txt`, `archive/<case>_archive.zip` (+ `.sha256`),
 `result.md`. Never edit `result.json` by hand: change plan/answers/fill and rerun the command.

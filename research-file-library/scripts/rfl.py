@@ -21,6 +21,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -34,7 +35,10 @@ import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
-VERSION = '1.2.0'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import repair as rp  # noqa: E402  (same folder: what the case declares, document states, work order, index)
+
+VERSION = '1.3.0'
 NOW = lambda: dt.datetime.now().astimezone().isoformat(timespec='seconds')
 SKIP_NAMES = {'.DS_Store', 'Thumbs.db', 'desktop.ini'}
 
@@ -530,6 +534,9 @@ def extract(p, rec, root):
             m = re.search(r'^\s*(?:title|标题|题目)\s*[:：]\s*(.+)$', text or '', re.I | re.M)
             if m:
                 fields['text_title'] = F(m.group(1).strip()[:200], rel, 'a "title:" line')
+            m = re.search(r'^#{1,2}\s+(.{3,200})$', text or '', re.M) if kind == 'markdown' else None
+            if m:
+                fields['heading'] = F(m.group(1).strip(' #'), rel, f'heading, line {text[:m.start()].count(chr(10)) + 1}')
             m = re.search(r'^\s*(?:author|authors|作者)\s*[:：]\s*(.+)$', text or '', re.I | re.M)
             if m:
                 fields['text_author'] = F(m.group(1).strip()[:200], rel, 'an "author:" line')
@@ -678,6 +685,10 @@ class Lookup:
             return set()
         if s in self.keys:
             return set(self.keys[s])
+        if '/' in s:
+            below = {i for k, ids in self.keys.items() if k.endswith('/' + s.strip('./')) for i in ids}
+            if below:
+                return below
         b = Path(s).name
         return set(self.keys.get(b, ())) or set(self.keys.get(Path(b).stem, ()))
 
@@ -710,45 +721,55 @@ def parse_notes(items, lookup, by_id, root):
     deprecated, damaged) with file + line pointer. Claims are checked against content later, never trusted blindly."""
     claims = []
     for it in items:
-        if it.get('type') not in ('text', 'markdown', 'csv', 'tsv', 'json', 'jsonl', 'xml/html') or it['status'] != 'ok':
+        if it.get('type') not in ('text', 'markdown', 'csv', 'tsv', 'jsonl', 'xml/html') or it['status'] != 'ok':
             continue
         if not re.search(r'note|readme|change|log|version|版本|变更|说明|修订|history|记录|index|目录|清单|alias|别名|manifest|catalog', it['name'], re.I) \
                 and it.get('size', 0) > 200000:
             continue
-        t, _ = read_text(root / it['path'] if not it.get('expanded_from') else it['_abs'])
+        t, _ = read_text(it['_abs'])
         for n, line in enumerate(t.splitlines(), 1):
-            ms = [m for m in lookup.mentions(line) if it['id'] not in m[2] or len(m[2]) > 1]
-            ms = [(a, b, ids - {it['id']}, k) for a, b, ids, k in ms if ids - {it['id']}]
-            if not ms:
-                continue
-            ptr = f'{it["path"]} line {n}'
-            text = line.strip()[:300]
-            if len(ms) >= 2:
-                (a1, b1, f1, k1), (a2, b2, f2, k2) = ms[0], ms[1]
-                between = line[b1:a2] if b1 <= a2 else line
-                after = line[b2:]
-                ctx = between + ' ' + after
-                if REL_NEWER_SECOND.search(ctx) or REL_NEWER_SECOND.search(line[:a1]):
-                    claims.append({'kind': 'newer', 'newer': sorted(f2), 'older': sorted(f1), 'at': ptr, 'text': text})
-                elif REL_NEWER_FIRST.search(between):
-                    claims.append({'kind': 'newer', 'newer': sorted(f1), 'older': sorted(f2), 'at': ptr, 'text': text})
-                elif REL_SAME.search(line):
-                    claims.append({'kind': 'same', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
-                elif REL_RENAME.search(line):
-                    claims.append({'kind': 'rename', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
-                else:
-                    claims.append({'kind': 'mentioned_together', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
-            for a, b, ids, k in ms:
-                window = line[max(0, a - 40): b + 60]
-                for kind, rx in (('current', MARK_CURRENT), ('deprecated', MARK_DEPRECATED), ('damaged', MARK_DAMAGED)):
-                    if rx.search(window) and not (kind == 'deprecated' and len(ms) >= 2 and REL_NEWER_SECOND.search(line)):
-                        claims.append({'kind': kind, 'files': sorted(ids), 'at': ptr, 'text': text})
-                v = re.search(r'(?:v|ver|version|版本)\s*[:：]?\s*(\d+(?:\.\d+)*)', line[b:b + 40], re.I)
-                if v and len(ms) == 1:
-                    claims.append({'kind': 'version_number', 'files': sorted(ids), 'value': v.group(1), 'at': ptr, 'text': text})
-                d = DATE_RX.search(line)
-                if d and len(ms) == 1:
-                    claims.append({'kind': 'date', 'files': sorted(ids), 'value': f'{d.group(1)}-{d.group(2)}-{d.group(3)}', 'at': ptr, 'text': text})
+            claims += line_claims(line, f'{it["path"]} line {n}', lookup, it['id'])
+    return unique_claims(claims)
+
+
+def line_claims(line, ptr, lookup, own=None):
+    """claims made by one line of text that names known files"""
+    claims = []
+    ms = [m for m in lookup.mentions(line) if own not in m[2] or len(m[2]) > 1]
+    ms = [(a, b, ids - {own}, k) for a, b, ids, k in ms if ids - {own}]
+    if not ms:
+        return claims
+    text = line.strip()[:300]
+    if len(ms) >= 2:
+        (a1, b1, f1, k1), (a2, b2, f2, k2) = ms[0], ms[1]
+        between = line[b1:a2] if b1 <= a2 else line
+        after = line[b2:]
+        ctx = between + ' ' + after
+        if REL_NEWER_SECOND.search(ctx) or REL_NEWER_SECOND.search(line[:a1]):
+            claims.append({'kind': 'newer', 'newer': sorted(f2), 'older': sorted(f1), 'at': ptr, 'text': text})
+        elif REL_NEWER_FIRST.search(between):
+            claims.append({'kind': 'newer', 'newer': sorted(f1), 'older': sorted(f2), 'at': ptr, 'text': text})
+        elif REL_SAME.search(line):
+            claims.append({'kind': 'same', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
+        elif REL_RENAME.search(line):
+            claims.append({'kind': 'rename', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
+        else:
+            claims.append({'kind': 'mentioned_together', 'files': sorted(f1 | f2), 'at': ptr, 'text': text})
+    for a, b, ids, k in ms:
+        window = line[max(0, a - 40): b + 60]
+        for kind, rx in (('current', MARK_CURRENT), ('deprecated', MARK_DEPRECATED), ('damaged', MARK_DAMAGED)):
+            if rx.search(window) and not (kind == 'deprecated' and len(ms) >= 2 and REL_NEWER_SECOND.search(line)):
+                claims.append({'kind': kind, 'files': sorted(ids), 'at': ptr, 'text': text})
+        v = re.search(r'(?:v|ver|version|版本)\s*[:：]?\s*(\d+(?:\.\d+)*)', line[b:b + 40], re.I)
+        if v and len(ms) == 1:
+            claims.append({'kind': 'version_number', 'files': sorted(ids), 'value': v.group(1), 'at': ptr, 'text': text})
+        d = DATE_RX.search(line)
+        if d and len(ms) == 1:
+            claims.append({'kind': 'date', 'files': sorted(ids), 'value': f'{d.group(1)}-{d.group(2)}-{d.group(3)}', 'at': ptr, 'text': text})
+    return claims
+
+
+def unique_claims(claims):
     seen, out = set(), []
     for c in claims:
         key = (c['kind'], json.dumps(c.get('newer') or c.get('files')), json.dumps(c.get('older')), c['at'])
@@ -760,15 +781,16 @@ def parse_notes(items, lookup, by_id, root):
 
 def find_questions(case, task_text, items, root):
     qs = []
-    for k, v in case.items():
-        if re.search(r'question|quer|search|检索|问题|提问|lookup|retriev', k, re.I):
-            vals = v if isinstance(v, list) else [v]
+    for k, at, v in rp.named(case, rp.SEARCH_KEY):
+        if isinstance(v, (list, dict, str)):
+            vals = v if isinstance(v, list) else [{'id': k2, **(x2 if isinstance(x2, dict) else {'question': x2})} for k2, x2 in v.items()] if isinstance(v, dict) and all(isinstance(x2, (str, dict)) for x2 in v.values()) else [v]
             for i, x in enumerate(vals):
                 if isinstance(x, dict):
-                    q = x.get('question') or x.get('query') or x.get('q') or x.get('text') or json.dumps(x, ensure_ascii=False)
-                    qs.append({'id': str(x.get('id') or x.get('qid') or f'{k}[{i}]'), 'question': q, 'from': f'case.json {k}[{i}]'})
+                    q = x.get('question') or x.get('query') or x.get('q') or x.get('text') or x.get('search') or x.get('prompt') or json.dumps(x, ensure_ascii=False)
+                    qid = next((x[c] for c in x if re.match(r'^(id|[a-z]*_?id|no|编号)$', str(c), re.I) and isinstance(x[c], (str, int)) and not re.match(r'doc', str(c), re.I)), None)
+                    qs.append({'id': str(qid if qid is not None else f'{k}[{i}]'), 'question': str(q), 'from': f'case.json {at}[{i}]'})
                 elif isinstance(x, str) and x.strip():
-                    qs.append({'id': f'{k}[{i}]', 'question': x.strip(), 'from': f'case.json {k}[{i}]'})
+                    qs.append({'id': f'{k}[{i}]', 'question': x.strip(), 'from': f'case.json {at}[{i}]'})
     if not qs:
         # questions written inside the case's task text, or numbered question lines in task.md (Q1: … ? / 1. … ？)
         srcs = [('case.json task', case.get('task') if isinstance(case.get('task'), str) else '')]
@@ -892,7 +914,7 @@ def analyse(st):
         fs = (c.get('newer') or []) + (c.get('older') or []) if c['kind'] == 'newer' else (c.get('files') or []) if c['kind'] in ('same', 'rename') else []
         fs = [i for i in fs if i in by]
         for x in fs[1:]:
-            uf.union(fs[0], x, f'note {c["at"]}: {c["kind"]}')
+            uf.union(fs[0], x, c['at'] if c.get('by') == 'hash' else f'note {c["at"]}: {c["kind"]}')
     # DOI, title
     for key, label in (('doi', 'same DOI'), ('title', 'same title')):
         groups = defaultdict(list)
@@ -983,7 +1005,7 @@ def order_versions(st, gi, members, by, links, sh):
         if c['kind'] == 'newer':
             for o in c['older']:
                 for n in c['newer']:
-                    newer_pairs.append((o, n, c['at']))
+                    newer_pairs.append((o, n, c['at'] if c.get('by') == 'hash' else 'note ' + c['at']))
     pos = {f: i for i, v in enumerate(versions) for f in v['files']}
     order_conflicts = []
     for _ in range(len(versions)):                # apply note order (bubble until stable), notes win over name/date guesses
@@ -993,7 +1015,8 @@ def order_versions(st, gi, members, by, links, sh):
                 i, j = pos[n], pos[o]
                 versions[i], versions[j] = versions[j], versions[i]
                 pos = {f: k for k, v in enumerate(versions) for f in v['files']}
-                order_conflicts.append(f'{at}: note says {by[n]["name"]} is newer than {by[o]["name"]}; names/dates suggested the opposite — the note wins')
+                if at.startswith('note '):
+                    order_conflicts.append(f'{at[5:]}: note says {by[n]["name"]} is newer than {by[o]["name"]}; names/dates suggested the opposite — the note wins')
                 moved = True
         if not moved:
             break
@@ -1002,13 +1025,14 @@ def order_versions(st, gi, members, by, links, sh):
     deprecated = {f for c in claims if c['kind'] == 'deprecated' for f in c['files']}
     current_claim = [f for c in claims if c['kind'] == 'current' for f in c['files'] if f in pos]
     damaged = {f for f in members if any('damaged' in p or 'truncated' in p for p in by[f]['problems'])} | {f for c in claims if c['kind'] == 'damaged' for f in c['files']}
-    cands = [v for v in versions if not (set(v['files']) & (deprecated | damaged))]
+    displaced = {f for c in claims if c['kind'] == 'displaced' for f in c['files']}
+    cands = [v for v in versions if not (set(v['files']) & (deprecated | damaged | displaced))]
     if current_claim:
         cur = next(v for v in versions if current_claim[-1] in v['files'])
         how = 'a note names it as current/final'
     elif cands:
         cur = cands[-1]
-        how = 'latest by ' + ('note order' if newer_pairs else 'version number' if cur['evidence'].get('version_in_name') or cur['evidence'].get('version_in_note')
+        how = 'its sha256 equals the recorded one' if any(n in cur['files'] and not at.startswith('note ') for o, n, at in newer_pairs) else 'latest by ' + ('note order' if newer_pairs else 'version number' if cur['evidence'].get('version_in_name') or cur['evidence'].get('version_in_note')
                               else 'date in name' if cur['evidence'].get('date_in_name') else 'embedded date' if cur['evidence'].get('embedded_date') else 'file modification time')
     else:
         cur, how = versions[-1], 'all versions are deprecated or damaged: the latest is kept as current with a warning'
@@ -1019,7 +1043,7 @@ def order_versions(st, gi, members, by, links, sh):
     if current_claim and cur is not versions[-1]:
         order_conflicts.append(f'a note marks {by[cur["representative"]]["name"]} as current, but a later version exists ({by[versions[-1]["representative"]]["name"]})')
     for v in versions:
-        v['role'] = 'current' if v is cur else ('deprecated' if set(v['files']) & deprecated else 'damaged' if set(v['files']) & damaged else 'older version')
+        v['role'] = 'current' if v is cur else ('deprecated' if set(v['files']) & deprecated else 'damaged' if set(v['files']) & damaged else 'displaced' if set(v['files']) & displaced else 'older version')
     rep = by[cur['representative']]
     return {'doc_id': f'D{gi:03d}', 'label': (title_of(rep) or core_stem(rep['name']) or rep['name'])[:120], 'members': members, 'versions': versions,
             'current': cur['representative'], 'current_how': how, 'supersedes': supersedes, 'links': links,
@@ -1030,7 +1054,7 @@ def order_versions(st, gi, members, by, links, sh):
 def explain_order(a, b, newer_pairs, by):
     for o, n, at in newer_pairs:
         if o in a['files'] and n in b['files']:
-            return f'note {at}'
+            return at
     ea, eb = a['evidence'], b['evidence']
     if bool(ea.get('final_marker')) != bool(eb.get('final_marker')):
         return f'final marker in the name: {eb.get("final_marker") or ea.get("final_marker")}'
@@ -1071,6 +1095,32 @@ COLMAP = [('title', r'^(title|标题|题名|名称|document title|doc_title)$'),
           ('sample', r'sample|样品|specimen'), ('language', r'language|语言'), ('license', r'license|许可|版权')]
 
 
+NEWER_COL = re.compile(r'^(supersedes|replaces|previous(_?version)?|prev|older?(_?version)?|predecessor|替代|取代|上一版|旧版本?)$', re.I)
+OLDER_COL = re.compile(r'^(superseded_?by|replaced_?by|newer?(_?version)?|next(_?version)?|successor|被替代|新版本?)$', re.I)
+
+
+def row_claims(r, ptr, ids, lookup):
+    """version statements of one table row: supersedes / superseded_by / duplicate_of / status columns and free-text notes"""
+    out, vals = [], lambda v: [x for x in (v if isinstance(v, list) else [v]) if isinstance(x, (str, int))]
+    txt = '; '.join(f'{k}={v}' for k, v in r.items() if isinstance(v, (str, int)))[:300]
+    for c, v in r.items():
+        other = set().union(*[lookup.exact(x) for x in vals(v)]) if vals(v) else set()
+        if ids and other and other != ids:
+            if NEWER_COL.match(c):
+                out.append({'kind': 'newer', 'newer': sorted(ids), 'older': sorted(other - ids), 'at': ptr, 'text': txt})
+            elif OLDER_COL.match(c):
+                out.append({'kind': 'newer', 'newer': sorted(other - ids), 'older': sorted(ids), 'at': ptr, 'text': txt})
+            elif re.match(r'^(duplicate_?of|copy_?of|same_?as|重复于)$', c, re.I):
+                out.append({'kind': 'same', 'files': sorted(ids | other), 'at': ptr, 'text': txt})
+        if ids and isinstance(v, str) and re.search(r'^(status|state|状态)$', c, re.I):
+            kind = 'deprecated' if MARK_DEPRECATED.search(v) else 'damaged' if MARK_DAMAGED.search(v) else 'current' if MARK_CURRENT.search(v) else None
+            if kind:
+                out.append({'kind': kind, 'files': sorted(ids), 'at': ptr, 'text': txt})
+        elif isinstance(v, str) and re.search(r'note|comment|remark|change|description|statement|text|说明|备注|变更', c, re.I):
+            out += [x for x in line_claims(v, ptr, lookup) if x['kind'] in ('newer', 'same', 'rename', 'current', 'deprecated', 'damaged')]
+    return out
+
+
 def colname(c):
     for k, rx in COLMAP:
         if re.search(rx, c.strip(), re.I):
@@ -1099,6 +1149,30 @@ def start(a):
         it = inventory_one(p, root)
         it['_abs'] = str(p)
         items.append(it)
+    have = {str(p) for p in paths}
+    unlisted = [p for p in list_materials({}, cp.parent if not a.materials else root, cp, tp)[0] if str(p) not in have and not os.path.islink(p)]
+    need = {h for _, _, rows in [x for x in rp.records(case) if x[0] == 'rows'] for _, r in rows for h in [rp.hash_of(r)] if h} - {i.get('sha256') for i in items}
+    extra = []                                       # files in the input folder the case does not list: reported; used only when they hold content the case asks for
+    for p in unlisted[:2000]:
+        it = inventory_one(p, root)
+        if it.get('sha256') in need or len(unlisted) <= 40:
+            it['_abs'], it['not_listed_in_case'] = str(p), True
+            items.append(it)
+        else:
+            extra.append(it['path'])
+    for kind, key, rows in rp.records(case):         # text given inside case.json becomes a file of its own in the work folder
+        for ptr, *r in rows if kind == 'rows' and not rp.SEARCH_KEY.search(key) and not rp.OPS_KEY.search(key) else []:
+            r = r[0]
+            body = next((v for k, v in r.items() if rp.TEXT_COL.match(str(k)) and isinstance(v, str) and len(v) > 20), None)
+            name = rp.path_of(r) or (f'{rp.id_of(r)}.md' if rp.id_of(r) else None)
+            if body and name and safe_member(name) and not rp.at_path(items, name):
+                f = work / 'from_case_json' / name
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text(body, encoding='utf-8')
+                it = inventory_one(f, work / 'from_case_json')
+                it['_abs'], it['written_from'] = str(f), f'case.json {ptr}'
+                items.append(it)
+                r.setdefault('path', name)
     # archives are listed and unpacked into the work folder; members become items of their own (pointer archive!/member)
     for it in list(items):
         if it.get('type') in ('zip', 'tar', 'gzip') and it['status'] == 'ok':
@@ -1132,68 +1206,133 @@ def start(a):
         it['category'] = guess_category(it['path'], it.get('type'))
     by_id = {it['id']: it for it in items}
     lookup = Lookup(items)
+    claims0 = []
     # companion tables: metadata rows, aliases, existing index/catalog
-    tables, aliases, index_rows, meta_conflicts = [], [], [], []
+    tables, aliases, index_rows, meta_conflicts, registry, index_raw = [], [], [], [], {}, []
+    ops, ops_files = rp.find_ops(case, items, lambda p: read_text(p)[0], work / 'work_order.json')
+    sources, maps, sentences = [], [], []           # (where, rows with pointers, file id or None)
     for it in items:
-        if it['status'] != 'ok' or it.get('type') not in ('csv', 'tsv', 'xlsx', 'json', 'jsonl', 'text'):
+        if it['status'] != 'ok' or it['id'] in ops_files or it.get('type') not in ('csv', 'tsv', 'xlsx', 'json', 'jsonl', 'text'):
+            continue
+        if it['type'] == 'json':
+            try:
+                data = json.loads(read_text(Path(it['_abs']))[0].lstrip('\ufeff'))
+            except Exception:
+                continue
+            for kind, key, rows in rp.records({Path(it['name']).stem: data} if isinstance(data, list) else data, key=Path(it['name']).stem, depth=0 if isinstance(data, list) else 1):
+                (sources if kind == 'rows' else maps if kind == 'map' else sentences).append((it['path'], [(f'{it["path"]} {p}', *x) for p, *x in rows], it['id'], key))
             continue
         rows = table_rows(Path(it['_abs']), it['type'])
-        if not rows:
-            continue
-        cols = list(rows[0].keys())
-        fcols = [c for c in cols if FILE_COL.match(c.strip())] or [c for c in cols if re.search(r'file|path|文件|name|名', c, re.I)]
+        if rows:
+            sources.append((it['path'], [(f'{it["path"]} row {n}', r) for n, r in enumerate(rows, 2)], it['id'], Path(it['name']).stem))
+    for kind, key, rows in rp.records(case):
+        if kind == 'rows' and (rp.SEARCH_KEY.search(key) or rp.OPS_KEY.search(key)):
+            continue                                # questions and the work order are read separately
+        (sources if kind == 'rows' else maps if kind == 'map' else sentences).append(('case.json', [(f'case.json {p}', *x) for p, *x in rows], None, key))
+    text_val = lambda v: v if isinstance(v, str) else '; '.join(map(str, v)) if isinstance(v, list) and all(not isinstance(x, (dict, list)) for x in v) else json.dumps(v, ensure_ascii=False)
+    sources.sort(key=lambda x: (not any(rp.path_of(r) for _, r in x[1]), x[2] is not None))     # rows with a path first: they define the document ids
+    for where, rows, src_id, key in sources:
+        cols = list(dict.fromkeys(c for _, r in rows for c in r))
+        idcol = [c for c in cols if rp.ID_COL.match(str(c).strip())]
+        fcols = [c for c in cols if FILE_COL.match(c.strip())] or [c for c in cols if re.search(r'file|path|文件', c, re.I) or (src_id and re.search(r'name|名', c, re.I))]
+        fcols.sort(key=lambda c: not rp.PATH_COL.match(c.strip()))
         acol = [c for c in cols if ALIAS_COL.search(c) and c not in fcols[:1]]
         ccol = [c for c in cols if CANON_COL.search(c) and c not in fcols[:1]]
-        if not fcols and not (acol and ccol):
-            continue
-        roles = set()
         hcol = [c for c in cols if HASH_COL.search(c)]
-        matched = 0
-        for n, r in enumerate(rows, 2):
-            ids = set()
-            for c in fcols:
-                ids |= lookup.exact(r.get(c))
-            for c in acol + ccol:
-                ids |= lookup.exact(r.get(c))
-            ptr = f'{it["path"]} row {n}'
-            names = [str(r.get(c)).strip() for c in fcols + acol + ccol if str(r.get(c) or '').strip()]
-            if hcol and fcols:
+        if not fcols and not (acol and ccol) and not idcol:
+            continue
+        roles, matched = set(), 0
+        is_index = bool(fcols and src_id and (hcol or rp.INDEX_NAME.search(key) or rp.INDEX_NAME.search(where)))
+        for ptr, r in rows:
+            ids, rid = set(), None
+            if fcols and (idcol or is_index):
+                rid = rp.register(registry, r, ptr, where, is_index)
+            for c in fcols + acol + ccol + idcol:
+                for v in (r.get(c) if isinstance(r.get(c), list) else [r.get(c)]):
+                    if isinstance(v, (str, int)):
+                        ids |= lookup.exact(v)
+                        if c in fcols[:1] and ids:
+                            break
+                if c in fcols[:1] and ids:
+                    break                           # the path decides; other names only when it finds nothing
+            h = rp.hash_of(r)
+            if h:                                   # the recorded hash is the strongest identity
+                same = {i['id'] for i in items if i.get('sha256') == h}
+                ids = (ids & same) or same or ids
+            names = []
+            for c in fcols + acol + ccol + idcol:
+                names += [str(v).strip() for v in (r.get(c) if isinstance(r.get(c), list) else [r.get(c)]) if isinstance(v, (str, int)) and str(v).strip()]
+            if is_index:
                 roles.add('index')
-                index_rows.append({'listed_path': str(r.get(fcols[0]) or '').strip(), 'hash': str(r.get(hcol[0]) or '').strip().lower(), 'hash_col': hcol[0],
+                index_rows.append({'listed_path': str(r.get(fcols[0]) or '').strip(), 'hash': h or '', 'hash_col': hcol[0] if hcol else 'sha256',
                                    'at': ptr, 'row': {k: v for k, v in r.items() if v not in (None, '')}})
-            if (acol or ccol) and len(set(names)) >= 2:
-                roles.add('aliases')
+                index_raw.append(r)
+            if ids:
                 for nm in names:
                     lookup.add(nm, ids)
                     lookup.add(Path(nm).stem, ids)
-                if ids:
-                    aliases.append({'names': sorted(set(names)), 'files': sorted(ids), 'at': ptr})
+            real = [str(v).strip() for c in acol if c not in idcol for v in (r.get(c) if isinstance(r.get(c), list) else [r.get(c)]) if v not in (None, '') and str(v).strip()]
+            if real and len(set(names)) >= 2:
+                roles.add('aliases')
+                aliases.append({'names': real, 'files': sorted(ids), 'at': ptr, 'doc_id': rid or (rp.id_of(r) if rp.id_of(r) in registry else None)})
+            claims0.extend(row_claims(r, ptr, ids, lookup))
             if not ids:
                 continue
             matched += 1
             for c, v in r.items():
-                if c in fcols or v in (None, '') or HASH_COL.search(c):
+                if c in fcols + idcol or v in (None, '', []) or HASH_COL.search(c) or rp.TEXT_COL.match(c):
                     continue
-                k = 'meta_' + colname(c)
+                k, v = 'meta_' + colname(c), text_val(v)
                 for fid in ids:
                     prev = by_id[fid]['fields'].get(k)
                     if prev and str(prev['value']) != str(v):
                         meta_conflicts.append({'file': fid, 'field': k, 'values': [prev['value'], v], 'at': [prev['source'] + ' ' + str(prev.get('pointer', '')), ptr]})
-                    by_id[fid]['fields'][k] = F(v.strip() if isinstance(v, str) else v, it['path'], f'row {n} column "{c}"')
+                        if src_id is None or rp.INDEX_NAME.search(where):
+                            continue                # the first statement stays; both are reported
+                    by_id[fid]['fields'][k] = F(v.strip(), where, f'{ptr.split(" ", 1)[1] if " " in ptr else ptr} column "{c}"')
         if matched:
             roles.add('metadata')
         if roles:
-            tables.append({'file': it['path'], 'id': it['id'], 'rows': len(rows), 'columns': cols, 'rows_matched_to_files': matched, 'roles': sorted(roles)})
-    claims = parse_notes(items, lookup, by_id, root)
+            tables.append({'file': where if src_id else f'case.json {key}', 'id': src_id, 'rows': len(rows), 'columns': cols, 'rows_matched_to_files': matched, 'roles': sorted(roles)})
+    for where, rows, src_id, key in maps:            # {"alias": "document"} or {"document": ["alias", ...]}
+        for ptr, k, v in rows:
+            vs = [str(x) for x in (v if isinstance(v, list) else [v])]
+            doc = next((x for x in [k] + vs if x in registry), None)
+            ids = lookup.exact(doc) if doc else set().union(*[lookup.exact(x) for x in [k] + vs])
+            names = [x for x in [k] + vs if x != doc]
+            for nm in names:
+                lookup.add(nm, ids)
+            aliases.append({'names': names, 'files': sorted(ids), 'at': ptr, 'doc_id': doc})
+        tables.append({'file': where if src_id else f'case.json {key}', 'id': src_id, 'rows': len(rows), 'columns': ['alias', 'document'], 'rows_matched_to_files': sum(1 for x in aliases if x['files']), 'roles': ['aliases']})
+    for where, rows, src_id, key in sentences:       # notes written as plain sentences
+        if not rp.SEARCH_KEY.search(key) and not rp.OPS_KEY.search(key):
+            for ptr, t in rows:
+                claims0.extend(line_claims(t, ptr, lookup, src_id))
+    claims = unique_claims(claims0 + parse_notes(items, lookup, by_id, root))
     st = {'tool': f'rfl {VERSION}', 'started': NOW(), 'case_path': str(cp), 'task_path': str(tp), 'root': str(root),
-          'case_id': case.get('case_id') or case.get('id'), 'contract': case.get('output_contract') or {},
-          'items': items, 'missing_materials': missing, 'tables': tables, 'aliases': aliases, 'claims': claims,
+          'case_id': case.get('case_id') or case.get('id'), 'contract': rp.contract_fields(case.get('output_contract') or {}),
+          'items': items, 'missing_materials': missing, 'unlisted_files': extra, 'tables': tables, 'aliases': aliases, 'claims': claims,
           'index_rows': index_rows, 'meta_conflicts': meta_conflicts, 'questions': find_questions(case, task, items, root),
           'rules': find_rules(case, task), 'changes': [{'at': NOW(), 'what': 'start: inventory, fields, analysis'}]}
-    st['docs'] = analyse(st)
+    by_path = lambda a: next((k for k, r in registry.items() if r.get('file') in a['files']), None)
+    st['registry'], st['index_raw'] = registry, index_raw
+    st['ops'], st['ops_files'] = ops, ops_files
+    rp.resolve(st)
+    for r in registry.values():                     # a displaced file is not the current version, whatever its date says
+        if r.get('wrong_file'):
+            at = f'hash check of {r["id"]}, recorded hash at {r["hashes"][0]["at"]}' if r.get('hashes') else f'check of {r["id"]}'
+            st['claims'].append({'kind': 'displaced', 'files': [r['wrong_file']], 'at': at, 'by': 'hash', 'text': r['evidence'][:300]})
+            if r['wrong_file'] != r['file']:
+                st['claims'].append({'kind': 'newer', 'newer': [r['file']], 'older': [r['wrong_file']], 'at': at, 'by': 'hash', 'text': 'displaced content, replaced by the copy with the recorded hash'})
+    st['alias_map'] = [{'alias': n, 'doc_id': x.get('doc_id') or by_path(x), 'file': by_id[x['files'][0]]['path'] if x['files'] else None, 'at': x['at']} for x in aliases for n in x['names']]
     st['reconcile'] = reconcile(st)
+    rp.plan_ops(st, lookup.exact, colname, F)
+    st['docs'] = analyse(st)
     choose_fields(st)
     st.setdefault('plan', default_plan(st))
+    if rp.repair_mode(st, case, task):
+        t, role = rp.targets(st)
+        st['plan'].update(template='(every document keeps its own path in the library)', template_from='repair of an existing library: paths from the case / its index', targets=t, target_roles=role)
     save(a, st)
     build_result(a, st)
     digest(st)
@@ -1222,11 +1361,13 @@ def reconcile(st):
         else:
             hits = byhash.get(h, [])
         lp = r['listed_path']
-        at_path = [it for it in items if it['path'] == lp or it['name'] == Path(lp).name]
+        at_path = rp.at_path(items, lp) if '/' in lp.strip('./') else [it for it in items if it['name'] == lp]
         for it in at_path + hits:
             listed.add(it['id'])
         if at_path and any(it in hits for it in at_path):
             state, detail = 'ok', 'present, hash matches'
+        elif at_path and not h:
+            state, detail = 'ok_no_recorded_hash', 'present; the index records no hash'
         elif at_path and hits:
             state, detail = 'changed_recoverable', f'file at the listed path differs; the listed content exists as {", ".join(i["path"] for i in hits)}'
         elif at_path:
@@ -1243,7 +1384,7 @@ def reconcile(st):
 
 
 PRIORITY = {  # where a field's value is taken from, best first (a curated table beats embedded metadata beats the name)
-    'title': ['meta_title', 'office_title', 'xmp_title', 'pdf_title', 'text_title', 'first_text_line'],
+    'title': ['meta_title', 'office_title', 'xmp_title', 'pdf_title', 'text_title', 'heading', 'first_text_line'],
     'author': ['meta_author', 'office_creator', 'xmp_creator', 'pdf_author', 'text_author'],
     'year': ['meta_year', 'meta_date', 'date_in_name', 'year_in_name', 'office_created', 'pdf_creationdate', 'exif_datetime', 'date_in_text'],
     'date': ['meta_date', 'date_in_name', 'office_modified', 'pdf_moddate', 'office_created', 'pdf_creationdate', 'exif_datetime', 'date_in_text'],
@@ -1338,10 +1479,18 @@ def digest(st):
     print(f'  文档（按内容归并）{len(st["docs"])} 个；完全相同的副本组 {dups}；多版本文档 {len(multi)}')
     for d in multi[:12]:
         by = {i['id']: i for i in items}
-        print(f'   {d["doc_id"]} {d["label"][:50]}：' + ' → '.join(by[v['representative']]['name'] + ('★' if v['representative'] == d['current'] else '') + (f'({v["role"]})' if v['role'] in ('deprecated', 'damaged') else '') for v in d['versions'])
+        print(f'   {d["doc_id"]} {d["label"][:50]}：' + ' → '.join(by[v['representative']]['name'] + ('★' if v['representative'] == d['current'] else '') + (f'({v["role"]})' if v['role'] in ('deprecated', 'damaged', 'displaced') else '') for v in d['versions'])
               + f'；当前版依据：{d["current_how"]}' + (f'；冲突：{d["conflicts"]}' if d['conflicts'] else ''))
     if st.get('reconcile'):
         print(f'  旧索引核对：{st["reconcile"]["states"]}；不在索引里的文件 {len(st["reconcile"]["files_not_in_index"])}')
+    reg = st.get('registry') or {}
+    if reg:
+        print(f'  案例登记的文档 {len(reg)} 份：' + '，'.join(f'{k} {v}' for k, v in Counter(r['state'] for r in reg.values()).items()))
+        for r in reg.values():
+            if r['state'] not in ('ok', 'ok_no_recorded_hash'):
+                print(f'   {r["id"]} {r["path"]}：{r["state"]}（{r["evidence"]}）')
+    if st.get('ops'):
+        print(f'  工单 {len(st["ops"])} 条：' + '；'.join(f'{o["op_id"]} {o["kind"]} {o.get("target") or ""}' for o in st['ops']))
     if st['meta_conflicts']:
         print(f'  元数据冲突 {len(st["meta_conflicts"])} 条（同一字段两个值）')
     miss = Counter(f for i in ok for f in i.get('missing_fields', []))
@@ -1372,7 +1521,7 @@ def target_for(st, it, doc, ver, plan):
         cur_path, miss = target_for(st, cur_it, doc, cur_ver, plan)
         name = it['name'] if plan.get('name_rule', 'keep') == 'keep' else slug(Path(it['name']).stem, False) + it['ext']
         p = Path(cur_path).parent / slug(name)
-        tag = f'__v{ver["order"]}' + ('_' + ver['role'].split()[0] if ver['role'] in ('deprecated', 'damaged') else '')
+        tag = f'__v{ver["order"]}' + ('_' + ver['role'].split()[0] if ver['role'] in ('deprecated', 'damaged', 'displaced') else '')
         if ver['role'] != 'current' and doc['current'] not in ver['files']:
             if plan.get('old_versions') == 'subfolder':
                 p = p.parent / plan.get('old_versions_dir', '_versions') / (p.stem + tag + p.suffix)
@@ -1402,7 +1551,7 @@ def target_for(st, it, doc, ver, plan):
         rel = rel.rstrip('/') + '/' + slug(name)
     p = Path(rel)
     if ver['role'] != 'current' and doc['current'] not in ver['files']:
-        tag = f'__v{ver["order"]}' + ('_' + ver['role'].split()[0] if ver['role'] in ('deprecated', 'damaged') else '')
+        tag = f'__v{ver["order"]}' + ('_' + ver['role'].split()[0] if ver['role'] in ('deprecated', 'damaged', 'displaced') else '')
         if plan.get('old_versions') == 'subfolder':
             p = p.parent / plan.get('old_versions_dir', '_versions') / (p.stem + tag + p.suffix)
         elif plan.get('old_versions') == 'suffix':
@@ -1417,13 +1566,21 @@ def log_op(out, op):
     return op
 
 
+def fixed_mode(plan):
+    return bool(plan.get('targets'))
+
+
 def ingest(a):
     st = load(a)
     plan = dict(st['plan'])
     if a.plan:
-        plan.update(json.loads(Path(a.plan).read_text(encoding='utf-8')))
+        own = json.loads(Path(a.plan).read_text(encoding='utf-8'))
+        if 'template' in own and 'targets' not in own:
+            plan.pop('targets', None)
+        plan.update(own)
         plan['template_from'] = plan.get('template_from') if 'template_from' in json.loads(Path(a.plan).read_text(encoding='utf-8')) else f'{a.plan}'
     if a.template:
+        plan.pop('targets', None)
         plan['template'], plan['template_from'] = a.template, 'ingest --template'
     for k in ('old_versions', 'duplicates'):
         if getattr(a, k, None):
@@ -1475,10 +1632,13 @@ def ingest(a):
         if it.get('type') in ('zip', 'tar', 'gzip') and it.get('expanded_to') and plan.get('expand_archives', True):
             row['note'] = 'archive: members ingested one by one (see rows with source "' + it['path'] + '!/…"); the archive itself is kept too'
         d, v = vinfo[it['id']]
+        fixed = plan.get('targets') or {}
+        keep = next((f for f in v['files'] if f in fixed), None) if fixed else None
+        row['role_in_case'] = (plan.get('target_roles') or {}).get(it['id'])
         row.update(doc_id=d['doc_id'], version_order=v['order'], version_role=v['role'], current=(d['current'] in v['files']))
-        if it['id'] != v['representative']:
-            rep = by[v['representative']]
-            row.update(action='not_copied_duplicate' if plan.get('duplicates') == 'record_only' else 'copied_duplicate', duplicate_of=v['representative'],
+        if it['id'] != (keep or v['representative']):
+            rep = by[keep or v['representative']]
+            row.update(action='not_copied_duplicate' if plan.get('duplicates') == 'record_only' else 'copied_duplicate', duplicate_of=rep['id'],
                        reason=f'same sha256 as {rep["path"]}')
             if plan.get('duplicates') != 'record_only':
                 tgt, _ = target_for(st, it, d, v, plan)
@@ -1488,7 +1648,7 @@ def ingest(a):
                 ops.append(log_op(out, {'op': 'dedupe', 'file': it['path'], 'kept': rep['path'], 'sha256': it['sha256']}))
                 rows.append(row)
                 continue
-        tgt, miss = row.pop('_tgt', None) or target_for(st, it, d, v, plan), []
+        tgt, miss = row.pop('_tgt', None) or fixed.get(it['id']) or target_for(st, it, d, v, plan), []
         if isinstance(tgt, tuple):
             tgt, miss = tgt
         if miss:
@@ -1534,6 +1694,13 @@ def ingest(a):
         rows.append(row)
     st['ingest'] = {'rows': rows, 'plan': plan, 'at': NOW(), 'counts': dict(Counter(r['action'] for r in rows))}
     st['changes'].append({'at': NOW(), 'what': f'ingest with template {plan["template"]}: ' + json.dumps(st['ingest']['counts'], ensure_ascii=False)})
+    if fixed_mode(plan) or any(o['kind'] == 'index' for o in st.get('ops') or []):
+        try:
+            rp.rebuild_index(st, out)
+            log_op(out, {'op': 'rebuild_index', 'file': st['index_rebuilt']['file'], 'check': st['index_rebuilt']['check'], 'changes': len(st['index_rebuilt']['changes'])} if st.get('index_rebuilt') else {'op': 'rebuild_index', 'outcome': 'no index table found'})
+        except Exception as e:
+            log_op(out, {'op': 'rebuild_index', 'outcome': 'failed', 'error': f'{type(e).__name__}: {e}'[:200]})
+            print(f'  索引重建失败：{type(e).__name__}: {e}')
     write_files(a, st)
     save(a, st)
     build_result(a, st)
@@ -1583,6 +1750,8 @@ def write_files(a, st):
     for r in rows:
         if r.get('target') and r.get('verified'):
             sums.append(f'{r["sha256_target"]}  library/{r["target"]}')
+    for g in st.get('generated_files') or []:
+        sums.append(f'{sha256(lib / g)}  library/{g}')
     (out / 'SHA256SUMS').write_text('\n'.join(sums) + '\n', encoding='utf-8')
     (out / 'directory_tree.txt').write_text('library/\n' + '\n'.join('    ' + l for l in tree(lib).splitlines()) + '\n', encoding='utf-8')
     undo = ['#!/bin/sh', '# recovery for this ingest. Sources were only read, never moved or changed.', f'# written {NOW()} by rfl {VERSION}',
@@ -1714,14 +1883,17 @@ def verify(a):
                 res['ok'] += 1
     for dp, dn, fn in os.walk(out / 'library'):
         for f in fn:
-            if str((Path(dp) / f).resolve()) not in known:
+            if str((Path(dp) / f).resolve()) not in known and str((Path(dp) / f).relative_to(out / 'library')) not in (st.get('generated_files') or []):
                 res['extra'].append(str((Path(dp) / f).relative_to(out / 'library')))
+    res['recovery_drill'] = rp.drill(st, out)
     res['at'] = NOW()
     st['verify'] = res
-    log_op(out, {'op': 'verify', **{k: (v if isinstance(v, int) else len(v)) for k, v in res.items() if k != 'at'}})
+    log_op(out, {'op': 'verify', **{k: (v if isinstance(v, int) or k == 'recovery_drill' else len(v)) for k, v in res.items() if k != 'at'}})
     save(a, st)
     build_result(a, st)
     print(f'校验：{res["ok"]}/{res["checked"]} 一致；缺失 {len(res["missing"])}，内容变了 {len(res["changed"])}，清单外 {len(res["extra"])}')
+    for d in res['recovery_drill']:
+        print(f'  恢复演练：{d["file"]} {d["test"]} → {"哈希一致" if d["hash_after_restore_matches"] else "失败 " + str(d.get("error"))}')
     for k in ('missing', 'changed', 'extra'):
         if res[k]:
             print(f'  {k}: {res[k][:10]}' + ('（用 recovery.sh restore <id> 从源文件恢复）' if k != 'extra' else ''))
@@ -1730,7 +1902,7 @@ def verify(a):
 # ============================================================================ search
 def terms_of(q):
     q = unicodedata.normalize('NFKC', q).lower()
-    words = [w for w in re.findall(r'[a-z0-9][a-z0-9._-]*', q) if w not in {'the', 'a', 'an', 'of', 'in', 'on', 'for', 'and', 'or', 'is', 'are', 'which', 'what', 'where', 'who', 'when', 'file', 'files', 'find', 'list', 'with', 'that', 'this', 'to', 'from', 'by', 'does', 'do', 'version', 'versions', 'latest', 'current'}]
+    words = [w for w in re.findall(r'[a-z0-9][a-z0-9._-]*', q) if w not in {'the', 'a', 'an', 'of', 'in', 'on', 'for', 'and', 'or', 'is', 'are', 'which', 'what', 'where', 'who', 'when', 'file', 'files', 'find', 'list', 'with', 'that', 'this', 'to', 'from', 'by', 'does', 'do', 'document', 'documents', 'explains', 'explain', 'has', 'have', 'was', 'were', 'how', 'version', 'versions', 'latest', 'current'}]
     for run in re.findall(r'[一-鿿]+', q):
         run = re.sub(r'哪个|哪些|哪份|哪一|什么|找出|列出|检索|文件|的|是|了|和|与|版本|最新|当前|请|中|里', ' ', run)
         for part in run.split():
@@ -1738,42 +1910,67 @@ def terms_of(q):
     return list(dict.fromkeys(words))
 
 
+def has_term(t, low):
+    """position of a term: short latin words and numbers as whole words ("3" is not in "2023"), the rest as substrings with simple plurals"""
+    if re.fullmatch(r'[a-z0-9._-]+', t):
+        m = re.search(r'(?<![a-z0-9])' + re.escape(t) + (r'(?![a-z0-9])' if len(t) <= 3 or t.isdigit() else ''), low)
+        if not m and len(t) > 4 and t.endswith('s'):
+            m = re.search(r'(?<![a-z0-9])' + re.escape(t[:-1]), low)
+        return m.start() if m else -1
+    return low.find(t)
+
+
 def ask_one(st, q):
+    """rank delivered documents for a question: rare words count more; the best lines are quoted with their numbers;
+    words found in no file are reported, because they are the first sign that the library has no answer"""
     terms = terms_of(q)
-    hits = []
-    tgt = {r['id']: r.get('target') for r in (st.get('ingest') or {}).get('rows', [])}
+    rows = {r['id']: r for r in (st.get('ingest') or {}).get('rows', [])}
     docs = {f: d for d in st['docs'] for f in d['members']}
+    reg = {r.get('file'): r['id'] for r in (st.get('registry') or {}).values() if r.get('file')}
+    alias = [x for x in st.get('alias_map') or [] if x.get('alias') and len(x['alias']) > 2 and x['alias'].lower() in q.lower()]
+    tables = {t['id'] for t in st.get('tables', []) if t.get('id')}
+    pool = []
     for it in st['items']:
-        if it['status'] != 'ok':
+        if it['status'] != 'ok' or rows.get(it['id'], {}).get('duplicate_of'):
             continue
-        score, where = 0, []
+        meta = ' | '.join(f'{f}={v.get("value")}' for f, v in (it.get('fields') or {}).items() if f not in ('columns', 'mtime')).lower()
+        pool.append((it, meta, it['path'].lower(), unicodedata.normalize('NFKC', it.get('_text') or '')))
+    N = len(pool)
+    df = {t: sum(1 for it, m, p, x in pool if it['id'] not in tables and (has_term(t, x.lower()) >= 0 or has_term(t, m) >= 0 or has_term(t, p) >= 0)) for t in terms}
+    w = {t: math.log(1 + N / (df[t] + 0.5)) for t in terms}
+    hits = []
+    for it, meta, path, txt in pool:
+        low = txt.lower()
+        in_text = {t for t in terms if has_term(t, low) >= 0}
+        in_meta = {t for t in terms if has_term(t, meta) >= 0 or has_term(t, path) >= 0}
+        score = sum(w[t] for t in in_text) + 0.7 * sum(w[t] for t in in_meta)
+        al = [x for x in alias if x.get('file') == it['path'] or (x.get('doc_id') and x['doc_id'] == reg.get(it['id']))]
+        if al:
+            score += 3
+        if not score:
+            continue
+        d, row = docs.get(it['id']), rows.get(it['id'], {})
+        role = row.get('role_in_case') or ''
+        if it['id'] in tables or role.startswith(('administrative', 'displaced')):
+            score *= 0.4
+        if d and d['current'] != it['id']:
+            score *= 0.85
+        lines = []
+        for n, l in enumerate(txt.splitlines(), 1):
+            g = sum(w[t] for t in terms if has_term(t, l.lower()) >= 0)
+            if g:
+                lines.append((g, -n, l.strip()[:220]))
+        lines.sort(reverse=True)
+        where = [f'line {-n}: "{l}"' for g, n, l in lines[:2]]
         for f, v in (it.get('fields') or {}).items():
-            sv = str(v.get('value', '')).lower()
-            for t in terms:
-                if t and t in sv:
-                    score += 3
-                    where.append(f'{f}={str(v.get("value"))[:80]} ({v.get("source")} {v.get("pointer", "")})'.strip())
-        for t in terms:
-            if t in it['path'].lower():
-                score += 2
-                where.append(f'path contains "{t}"')
-        txt = it.get('_text') or ''
-        if txt:
-            low = txt.lower()
-            for t in terms:
-                c = low.count(t)
-                if c:
-                    score += min(c, 3)
-                    i = low.find(t)
-                    line_no = txt[:i].count('\n') + 1
-                    where.append(f'text line {line_no}: "{txt[max(0, i - 40): i + 60].strip()}"'.replace('\n', ' '))
-        if score:
-            d = docs.get(it['id'])
-            hits.append({'file': it['path'], 'id': it['id'], 'score': score, 'library_path': tgt.get(it['id']), 'doc_id': d['doc_id'] if d else None,
-                         'is_current': bool(d and d['current'] == it['id']), 'current_version': next((i['path'] for i in st['items'] if d and i['id'] == d['current']), None),
-                         'matched': list(dict.fromkeys(where))[:6]})
+            if f.startswith('meta_') and any(has_term(t, str(v.get('value', '')).lower()) >= 0 for t in terms):
+                where.append(f'{f[5:]}={str(v.get("value"))[:80]} ({v.get("source")} {v.get("pointer", "")})')
+        where += [f'alias "{x["alias"]}" ({x["at"]})' for x in al]
+        hits.append({'file': it['path'], 'id': it['id'], 'score': round(score, 2), 'library_path': row.get('target'), 'doc_id': reg.get(it['id']) or (d['doc_id'] if d else None),
+                     'is_current': bool(d and d['current'] == it['id']), 'current_version': next((i['path'] for i in st['items'] if d and i['id'] == d['current']), None),
+                     'words_matched': f'{len(in_text | in_meta)}/{len(terms)}', 'matched': where[:5], **({'role': role} if it['id'] in tables or role.startswith(('admin', 'displaced', 'cand')) else {})})
     hits.sort(key=lambda h: (-h['score'], not h['is_current'], h['file']))
-    return {'question': q, 'terms': terms, 'candidates': hits[:6]}
+    return {'question': q, 'terms': terms, 'words_in_no_file': [t for t in terms if not df[t]], 'candidates': hits[:6]}
 
 
 def ask(a):
@@ -1789,7 +1986,11 @@ def ask(a):
         print(f'[{q["id"]}] {q["question"]}')
         for h in r['candidates'][:4]:
             dest = f'library/{h["library_path"]}' if h['library_path'] else '未单独入库（内容相同的副本，见 manifest duplicate_of）'
-            print(f'   {h["score"]:>3} {h["file"]}{" ★当前版" if h["is_current"] else ""} {h["doc_id"]} -> {dest}；' + ' | '.join(h['matched'][:3]))
+            print(f'   {h["score"]:>5} {h["doc_id"]} {h["file"]}{" ★当前版" if h["is_current"] else " （不是当前版）"}{"（" + h["role"] + "）" if h.get("role") else ""} 命中词 {h["words_matched"]} -> {dest}')
+            for m in h['matched'][:3]:
+                print(f'         {m}')
+        if r['words_in_no_file']:
+            print(f'   整个资料库里都没出现的词：{r["words_in_no_file"]}（关键词在这里时，先怀疑“资料里没有”）')
         if not r['candidates']:
             print('   没有命中：换个说法或换关键词再问；仍无结果就在答案里写“材料中没有”')
     st['search'] = res
@@ -1823,7 +2024,10 @@ def archive(a):
                 arc = f'library/{r["target"]}'
                 z.write(out / 'library' / r['target'], arc)
                 members[arc] = r['sha256_source']
-        for f in ('manifest.csv', 'versions.json', 'SHA256SUMS', 'directory_tree.txt', 'library_index.csv', 'ops.jsonl', 'recovery.sh'):
+        for g in st.get('generated_files') or []:
+            z.write(out / 'library' / g, f'library/{g}')
+            members[f'library/{g}'] = sha256(out / 'library' / g)
+        for f in ('index_changes.csv', 'manifest.csv', 'versions.json', 'SHA256SUMS', 'directory_tree.txt', 'library_index.csv', 'ops.jsonl', 'recovery.sh'):
             if (out / f).exists():
                 z.write(out / f, f)
         if (Path(a.work) / 'manifest_full.json').exists():
@@ -1861,6 +2065,8 @@ ALIAS = [  # contract field name (any language) -> section; longest match wins; 
     ('fail', 'failures'), ('skip', 'failures'), ('error', 'failures'), ('失败', 'failures'), ('跳过', 'failures'), ('异常', 'failures'), ('conflict', 'failures'), ('冲突', 'failures'), ('problem', 'failures'), ('issue', 'failures'),
     ('recover', 'recovery'), ('恢复', 'recovery'), ('restore', 'recovery'), ('repair', 'recovery'), ('修复', 'recovery'), ('rollback', 'recovery'), ('undo', 'recovery'), ('reconcil', 'recovery'),
     ('index', 'index'), ('索引', 'index'),
+    ('unresolved', 'unresolved'), ('missing', 'unresolved'), ('open_item', 'unresolved'), ('not_repaired', 'unresolved'), ('未解决', 'unresolved'), ('遗留', 'unresolved'), ('缺失', 'unresolved'),
+    ('work_order', 'operations'), ('workorder', 'operations'), ('工单', 'operations'), ('action', 'operations'), ('graph', 'versions'),
     ('search', 'answers'), ('query', 'answers'), ('quer', 'answers'), ('question', 'answers'), ('answer', 'answers'), ('检索', 'answers'), ('问题', 'answers'), ('查询', 'answers'), ('回答', 'answers'), ('retriev', 'answers'), ('lookup', 'answers'),
     ('archive', 'archive'), ('归档', 'archive'), ('package', 'archive'), ('打包', 'archive'), ('retention', 'archive'), ('保存期限', 'archive'),
     ('knowledge', 'knowledge'), ('知识', 'knowledge'),
@@ -1880,7 +2086,10 @@ def map_contract(contract, res, fill):
             filled[key] = 'same name'
             continue
         lk = key.lower()
-        secs = list(dict.fromkeys(v for a2, v in sorted(ALIAS, key=lambda t: -len(t[0])) if a2 in lk and v in res))
+        named = [(a2, v) for a2, v in sorted(ALIAS, key=lambda t: -len(t[0])) if a2 in lk and v in res]
+        if any(a2 not in ('result', '结果', 'list') for a2, _ in named):      # "search_results" is about the searches, not about every file
+            named = [x for x in named if x[0] not in ('result', '结果')]
+        secs = list(dict.fromkeys(v for _, v in named))
         if not secs:
             ld = json.dumps(contract.get(key), ensure_ascii=False).lower()
             secs = list(dict.fromkeys(v for a2, v in sorted(ALIAS, key=lambda t: -len(t[0])) if a2 in ld and len(a2) >= 4 and v in res))[:1]
@@ -1925,13 +2134,37 @@ def build_result(a, st, answers=None, fill=None, final=False):
         if i.get('missing_fields'):
             m['missing'] = i['missing_fields']
         meta.append(m)
+    reg = st.get('registry') or {}
+    lib_of = {r['source']: 'library/' + r['target'] for r in rows if r.get('target')}
+    r_id = {r['file']: r['id'] for r in reg.values() if r.get('file')}
     manifest = [{'id': r['id'], 'source': r['source'], 'action': r['action'], 'library_path': ('library/' + r['target']) if r.get('target') else None,
                  'verified_after_copy': r.get('verified'), 'doc_id': r.get('doc_id'), 'version': r.get('version_order'),
-                 'role': r.get('version_role'), 'current': r.get('current'), **({'duplicate_of': by[r['duplicate_of']]['path']} if r.get('duplicate_of') else {}),
+                 'role': r.get('version_role'), 'current': r.get('current'), **({'case_id': r_id[r['id']]} if r['id'] in r_id else {}), **({'role_in_case': r['role_in_case']} if r.get('role_in_case') and r['id'] not in r_id else {}), **({'duplicate_of': by[r['duplicate_of']]['path']} if r.get('duplicate_of') else {}),
                  **({'reason': r['reason']} if r.get('reason') else {}), **({'conflict': r['conflict']} if r.get('conflict') else {})} for r in rows] or \
                [{'id': i['id'], 'source': i['path'], 'action': 'not ingested yet', 'sha256': short(i.get('sha256'))} for i in items]
     docs = compact_docs(st)
     vers = brief_docs(docs)
+    p_id = {by[f]['path']: i for f, i in r_id.items()}
+    for v in vers if isinstance(vers, list) else []:      # the case's own document ids next to the file names
+        ids = {p: i for p, i in p_id.items() if p in json.dumps(v, ensure_ascii=False)} if 'chain' in v or 'current' in v else {}
+        if ids:
+            v['case_ids'] = {Path(p).name: i for p, i in ids.items()}
+    if (ing.get('plan') or {}).get('targets') and len(reg) > 1:
+        vers = rp.doc_graph(st, by)
+    notes_adm = [f'{c["at"]}: {clip(c["text"], 220)}' for c in st.get('claims', []) if c['kind'] == 'newer' and c['at'].startswith('case.json') and c.get('by') != 'hash']
+    if notes_adm and isinstance(vers, list):
+        vers.append({'version_notes_in_case': notes_adm, 'meaning': 'administrative statements of the case, quoted; they order the files, they are not publisher revisions'})
+    work = rp.close_ops(st, out) if st.get('ops') else []
+    st['work_closed'] = work
+    unresolved = [{'what': f'work order {w["op_id"]}: {w.get("action")} {w.get("target") or ""}'.strip(), 'status': w['status'], 'why': clip(w.get('evidence') or w.get('what') or '; '.join(str(x.get('evidence')) for x in w.get('items', []) if x.get('evidence') and str(x.get('status', x.get('state'))) in ('not_possible', 'missing', 'candidate_not_confirmed', 'unreadable', 'changed_no_good_copy')), 300)}
+                  for w in work if w['status'] in ('not_possible', 'failed', 'needs_agent', 'done_with_open_items', 'planned')]
+    for u in unresolved:                              # a document that exists nowhere also leaves the rebuilt index: say it here, not only in index_changes.csv
+        gone = [r['id'] for r in reg.values() if r['state'] == 'missing' and re.search(r'(?<![\w-])' + re.escape(r['id']) + r'(?![\w-])', u['what'])]
+        if gone and (st.get('index_rebuilt') or {}).get('file'):
+            u['index'] = f'{", ".join(gone)}: row removed from the rebuilt index, old row kept in index_changes.csv and library/_admin'
+    named_docs = ' '.join(u['what'] for u in unresolved)
+    unresolved += [{'what': f'document {r["id"]} ({r["path"]})', 'status': r['state'], 'why': clip(r['evidence'], 300)} for r in reg.values()
+                   if r['state'] in ('missing', 'candidate_not_confirmed', 'unreadable', 'changed_no_good_copy', 'restored_by_name') and r['id'] not in named_docs]
     dups = [{'kept': by[d['kept']]['path'], 'copies': [by[c]['path'] for c in d['copies']], 'sha256': short(d['sha256']), 'judged_by': 'identical sha256 (content), not by name'}
             for doc in st['docs'] for d in doc['duplicates']]
     failures = {'skipped_or_failed': [{'file': r['source'], 'action': r['action'], 'reason': r.get('reason')} for r in rows if r['action'] in ('skipped', 'failed')],
@@ -1943,17 +2176,24 @@ def build_result(a, st, answers=None, fill=None, final=False):
         failures['not_done'] = 'ingest has not run yet: nothing has been copied'
     ops_counts = ing.get('counts') or {}
     recovery = {'how': 'recovery.sh: "sh recovery.sh restore F003" copies one file back from its source; "sh recovery.sh undo" removes everything this ingest copied; "sha256sum -c SHA256SUMS" checks the copies',
-                'verify': st.get('verify') or 'not run', 'index_reconciliation': st.get('reconcile'),
+                'verify': st.get('verify') or 'not run', 'index_reconciliation': 'see index.old_index_check',
                 'damaged_or_unreadable': [p for p in probs if re.search(r'damaged|truncated|empty|cannot|unreadable|permission', p['problem'])]}
+    if reg:
+        recovery['documents'] = [{'id': r['id'], 'path': r.get('new_path') or r['path'], 'state': r['state'], 'evidence': clip(r['evidence'], 260)} for r in reg.values() if r['state'] not in ('ok', 'ok_no_recorded_hash')]
+        recovery['document_states'] = dict(Counter(r['state'] for r in reg.values()))
+    if isinstance(st.get('verify'), dict):
+        recovery['drill'] = st['verify'].get('recovery_drill')
+        recovery['verify'] = {k: v for k, v in st['verify'].items() if k != 'recovery_drill'}
     search = st.get('search') or []
     ans = {'answers': answers or None, 'search_runs': [{'id': s['id'], 'question': clip(s['question'], 160), 'top': [{'file': h['file'], 'library_path': h.get('library_path'), 'is_current': h.get('is_current'),
-                                                                                                 'matched': clip(h.get('matched'), 120)} for h in s['candidates'][:2]]} for s in search],
+                                                                                                 'matched': clip(h.get('matched'), 160)} for h in s['candidates'][:2]], **({'words_in_no_file': s['words_in_no_file']} if s.get('words_in_no_file') else {})} for s in search],
            'questions_found_in_case': st.get('questions') or []}
     verify_ok = isinstance(st.get('verify'), dict) and not st['verify']['missing'] and not st['verify']['changed']
     answered = {str(x.get('id')) for x in (answers or []) if isinstance(x, dict) and x.get('answer') not in (None, '')}
     unanswered = [q['id'] for q in (st.get('questions') or []) if q['id'] not in answered]
     not_done = [r for r in rows if r['action'] in ('failed', 'skipped')]
-    complete = bool(final and rows and verify_ok and not not_done and not unanswered)
+    complete = bool(final and rows and verify_ok and not not_done and not unanswered
+                    and not (unresolved and (work or (ing.get('plan') or {}).get('targets'))))      # stale rows of an old index are reported, they do not make an ingest incomplete
     if complete and isinstance(fill, dict) and str(fill.get('status', '')).lower() in ('partial', 'failed'):
         complete = False                      # the agent may lower the status (never raise it)
     notes = []
@@ -1966,6 +2206,8 @@ def build_result(a, st, answers=None, fill=None, final=False):
     for r in rows:
         if r['action'] in ('skipped', 'failed'):
             notes.append(f'{r["source"]}：{r["action"]}（{r.get("reason")}）— 未入库，所以整体状态是 partial')
+    for u in unresolved:
+        notes.append(f'{u["what"]}：{u["status"]}（{u["why"]}）')
     unc = ['重复只按内容（sha256）判定；“同一文档的不同版本”由别名表、说明文件、DOI/题名、去掉版本标记后的文件名和正文相似度共同判断，每组的依据写在 versions[].grouped_because',
            '版本先后以说明文件为准，其次是版本号、文件名日期、内嵌日期，最后才是修改时间（拷贝会改变修改时间）；依据写在 supersedes[].because']
     if any(i.get('text_note', '').startswith('no text') for i in items):
@@ -1985,14 +2227,15 @@ def build_result(a, st, answers=None, fill=None, final=False):
                                                              'tree_file': 'directory_tree.txt', 'tree': (out / 'directory_tree.txt').read_text(encoding='utf-8').splitlines()[:60] if (out / 'directory_tree.txt').exists() else None},
         'metadata': meta, 'versions': vers, 'duplicates': dups,
         'checksums': {'algorithm': 'sha256', 'file': 'SHA256SUMS', 'per_file': 'full source and copy hashes: manifest.csv (sha256_source, sha256_target); result.json shows the first 16 hex digits', 'verified_after_copy': 'manifest[].verified_after_copy', 'verify': st.get('verify') or 'not run'},
-        'operations': {'counts': ops_counts, 'log': 'ops.jsonl (one JSON line per operation: time, op, file, target, sha256, outcome)', 'files': ['manifest.csv', 'versions.json', 'library_index.csv', 'SHA256SUMS', 'recovery.sh', 'directory_tree.txt']},
+        'operations': {**({'work_order': work} if work else {}), 'counts': ops_counts, 'log': 'ops.jsonl (one JSON line per operation: time, op, file, target, sha256, outcome)', 'files': ['manifest.csv', 'versions.json', 'library_index.csv', 'SHA256SUMS', 'recovery.sh', 'directory_tree.txt']},
         'provenance': {'source_root': st['root'], 'tables_used': clip(st.get('tables'), 400), 'notes_used': [f'{c["kind"]} @ {c["at"]}: {clip(c["text"], 100)}' for c in st.get('claims', [])][:15],
                        'notes_total': len(st.get('claims', [])),
                        'field_sources': 'metadata[].from: table row/column, embedded document property, text line or file name; every candidate value: manifest_full.json in the work folder and in the archive'},
         'permissions': {'source_modes': dict(Counter(i.get('mode') for i in items if i.get('mode'))), 'no_permission': [i['path'] for i in items if i['status'] == 'no_permission'],
                         'access_scope': (ing.get('plan') or st['plan']).get('access') or 'not stated in the case', 'sources_modified': False},
-        'failures': failures, 'recovery': recovery, 'index': {'new_index': 'library_index.csv', 'old_index_check': st.get('reconcile')},
-        'aliases': st.get('aliases') or [], 'answers': ans,
+        'failures': failures, 'recovery': recovery, 'index': {**({'rebuilt': st['index_rebuilt']} if st.get('index_rebuilt') else {}), 'new_index': 'library_index.csv', 'old_index_check': st.get('reconcile')},
+        'unresolved': unresolved or 'nothing left open',
+        'aliases': [{k: v for k, v in {**x, 'file': lib_of.get(x.get('file'), x.get('file'))}.items() if v} for x in st.get('alias_map') or []], 'answers': ans,
         'archive': {**st['archive'], 'sha256': short(st['archive'].get('sha256')), 'sha256_file': st['archive']['file'] + '.sha256'} if st.get('archive') else 'not run',
         'rules_applied': {'rules_found': clip(st.get('rules'), 600), 'plan': ing.get('plan') or st['plan']},
         'status_notes': notes, 'uncertainty': unc, 'change_records': [f'{c["at"]} {clip(c["what"], 140)}' for c in st.get('changes', [])][-12:], 'tool': f'rfl {VERSION}', 'generated': NOW(),
@@ -2021,9 +2264,12 @@ def build_result(a, st, answers=None, fill=None, final=False):
         else:
             lay[key] = extra.get(key, res.get(key))
     lay['contract_map'] = filled
-    for k, v in res.items():
-        if k not in lay:
-            lay[k] = f'见 {moved[k]}（同一份内容只写一次）' if k in moved else v
+    for k, v in res.items():                       # pointers only when no contract names the field; the two lists that repeat manifest.csv go there
+        if k in lay or k in moved and moved[k] in lay and st.get('contract'):
+            continue
+        if st.get('contract') and k in ('inventory', 'knowledge') and rows:
+            continue
+        lay[k] = f'见 {moved[k]}（同一份内容只写一次）' if k in moved else v
     lay = fit(lay)
     (out / 'result.json').write_text(pretty(lay) + '\n', encoding='utf-8')
     md = [f'# 资料入库结果 {res["case_id"]}（{res["status"]}）', '', '## 概况'] + [f'- {k}: {v}' for k, v in summary.items()]
@@ -2055,6 +2301,12 @@ def result(a):
         st['answers'] = answers
     if fill is not None:
         st['fill'] = fill
+    if getattr(a, 'todo', None):                          # one file with both: {"answers": [...], "ops": [...]}
+        t = json.loads(Path(a.todo).read_text(encoding='utf-8'))
+        answers = st['answers'] = t.get('answers') or answers
+        st['op_notes'] = [x for x in t.get('ops') or [] if x.get('status')]
+    if getattr(a, 'ops', None):
+        st['op_notes'] = json.loads(Path(a.ops).read_text(encoding='utf-8'))
     st['changes'].append({'at': NOW(), 'what': 'result' + (' --final' if a.final else '')})
     save(a, st)
     lay = build_result(a, st, answers, fill, a.final)
@@ -2079,9 +2331,27 @@ def check(a, st, lay):
         p.append('还没 ingest')
     answered = {str(x.get('id')) for x in (st.get('answers') or []) if isinstance(x, dict) and x.get('answer')}
     left = [q['id'] for q in (st.get('questions') or []) if q['id'] not in answered]
+    todo = [w['op_id'] for w in st.get('work_closed') or [] if w['status'] == 'needs_agent']
+    if todo:
+        p.append(f'工单还有要你处理的条目：{todo}（做完写 ops.json，再 result --ops）')
     if left:
         p.append(f'检索问题未作答：{left}（answers.json 的 id 要和 ask 打印的 [id] 一致）')
     return p
+
+
+def write_todo(a, st):
+    """todo.json: what only the agent can do, ids and evidence filled in, answers left empty (an empty answer counts as unanswered)"""
+    by = {i['id']: i['path'] for i in st['items']}
+    back = {by[r['file']] for r in (st.get('registry') or {}).values() if r.get('file') and str(r['state']).startswith('restored')}      # the input library still holds the wrong file
+    ans = [{'id': s['id'], 'question': s['question'], 'answer': '', 'files': [h['file'] for h in s['candidates'][:2]],
+            'evidence': [f'{h["doc_id"]} {"library/" + h["library_path"] if h["library_path"] else h["file"]}{f" (restored from {h['file']})" if h["file"] in back else "" if h["is_current"] else " (not current)"}: {m}' for h in s['candidates'][:3] for m in h['matched'][:2]],
+            **({'words_in_no_file': s['words_in_no_file']} if s['words_in_no_file'] else {})} for s in st.get('search') or []]
+    ops = [{'op_id': w['op_id'], 'action': w.get('action'), 'target': w.get('target'), 'detail': w.get('what'), 'status': '', 'result': '', 'evidence': ''} for w in (rp.close_ops(st, Path(a.out)) if st.get('ops') else []) if w['status'] == 'needs_agent']
+    if not ans and not ops:
+        return None
+    p = Path(a.work) / 'todo.json'
+    p.write_text(json.dumps({'answers': ans, 'ops': ops}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    return str(p)
 
 
 # ============================================================================ CLI
@@ -2103,8 +2373,17 @@ def auto(a):
     if not a.no_archive:
         print('\n===== archive')
         archive(a)
-    print('\n下一步：有问题就写 /app/work/answers.json 再 result --answers /app/work/answers.json --final；'
-          '规则/模板不对就写 plan.json 重跑 ingest --plan（不会重复复制）；没问题直接 result --final')
+    st = load(a)
+    if st.get('ops'):
+        print('\n===== work order')
+        for w in rp.close_ops(st, Path(a.out)):
+            print(f'  {w["op_id"]} {w.get("action")} {w.get("target") or ""}：{w["status"]}' + (f'；{w.get("result") or w.get("what") or ""}' if w.get('result') or w.get('what') else ''))
+    todo = write_todo(a, st)
+    if todo:
+        print(f'\n下一步：{todo} 里是留给你的部分（{len(st.get("questions") or [])} 个问题，编号和证据已填好；needs_agent 的工单条目）。填 answer / status / result，再 result --todo {todo} --final。'
+              '规则或目录不对就写 plan.json 重跑 ingest --plan（不会重复复制）')
+    else:
+        print('\n下一步：没有问题和待办，直接 result --final；规则或目录不对就写 plan.json 重跑 ingest --plan（不会重复复制）')
 
 
 def main(argv=None):
@@ -2132,6 +2411,8 @@ def main(argv=None):
     p = sub.add_parser('result', help='write result.json (case contract first) and self-check')
     p.add_argument('--answers', help='answers.json: [{"id": "Q1", "question": "...", "answer": "...", "files": ["F003"], "evidence": "manifest/version/text line"}]')
     p.add_argument('--fill', help='fill.json {contract_field: value} for fields that need your own text')
+    p.add_argument('--todo', help='todo.json written by auto, filled in: {"answers": [...], "ops": [...]} — instead of --answers and --ops')
+    p.add_argument('--ops', help='ops.json: [{"op_id": "W8", "status": "done", "result": "...", "evidence": "file and line"}] for work-order items the tool leaves to you (needs_agent)')
     p.add_argument('--final', action='store_true')
     a = ap.parse_args(argv)
     {'start': start, 'auto': auto, 'ingest': ingest, 'verify': verify, 'ask': ask, 'archive': archive, 'result': result}[a.cmd](a)

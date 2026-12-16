@@ -1,6 +1,6 @@
 ---
 name: research-kb-qa
-description: "带版本和段落引用的科研知识库问答 (source-linked question answering over a research file library) — use this first for any case (/input/case.json + task.md) that asks questions about a set of project files (多文件检索, 带来源引用的问答, 证据回链, 不确定性提示, 版本差异, 重复副本, 权限受限, 资料没有依据时说明缺什么). Run scripts/kbqa.py (start → ask → answer → result) before writing any script of your own: it inventories every file (sha256, type, permissions, duplicates by content, version chains from notes/version numbers/dates), cuts every readable file into passages with coordinates (file · document version · page · paragraph · lines, table rows), retrieves with BM25 preferring current versions and folding identical copies, reports per question the evidence, coverage of the question's words, missing words, conflicts between versions/files and unreadable files it depends on, then checks every citation and verbatim quote of your answer and writes /app/output/result.json with case_id and every output_contract field."
+description: "带版本和段落引用的科研知识库问答 (source-linked question answering over a research file library, including a library that first needs repair) — use this first for any case (/input/case.json + task.md) that asks questions or searches over project files (多文件检索, 带来源引用的问答, 证据回链, 别名, 版本说明, 元数据, 索引重建, 文件恢复, 工单, 权限受限, 资料没有依据时说明缺什么). Run scripts/kbqa.py (auto → answer → result) before writing any script of your own: it reads the records in case.json and the files (aliases, version notes, metadata, work order), restores lost or overwritten files from hash-matching copies, rebuilds the index, cuts every file into passages with coordinates (file · version · page · paragraph · lines), retrieves current versions first, reports evidence, missing words, conflicts and unreadable files per question, checks every citation and verbatim quote, and writes /app/output/result.json with case_id and every output_contract field."
 ---
 
 # 带版本和段落引用的科研知识库问答
@@ -14,7 +14,8 @@ cannot be read, say which and why. Budget 64 requests / 900 s: a normal run is *
 ```
 K="python3 /skills/weekly-skill/scripts/kbqa.py --case /input/case.json --work /app/work --out /app/output"
 ```
-Absolute paths. Files not next to case.json → add `--materials /path`. `kbqa.py <command> --help` lists options.
+Every tool call is a new shell: write the command out in full each time (do not rely on a variable set in an
+earlier call; zsh also passes `$K` as one word). Absolute paths only. Files not next to case.json → add `--materials /path`. `kbqa.py <command> --help` lists options.
 The same folder has `rfl.py` (library ingest/versions/archive, same options) for tasks that also ask to
 organise or archive the files.
 
@@ -24,6 +25,8 @@ organise or archive the files.
 2. **`$K auto`** — one call: `start` + `ask` for every question of the case + a draft
    `/app/work/answers.draft.json` (per question: status from the suggested level, claims citing the best
    current passages with a verbatim sentence as `quote`, the older version's sentence when versions disagree).
+   If the case registers documents whose files are lost, overwritten or moved, or gives a work order, `auto`
+   first repairs the library and runs the order (see *Library repair* below), so answers cite restored files.
    Read the printed evidence. For a question with low coverage, `$K ask "other wording"` (≤2 more rounds).
 3. Copy the draft to `/app/work/answers.json` and **rewrite every answer**: a direct answer to the question
    in the question's language, one claim per checkable statement, keep/replace `cites` and `quote` (quote =
@@ -31,6 +34,28 @@ organise or archive the files.
    `"draft": true`** — an unedited draft never passes the check.
 4. **`$K answer --answers /app/work/answers.json`**; fix the problems it prints; rerun.
 5. **`$K result --final`**.
+
+## Library repair and work orders (done inside `auto`)
+
+Used when the case registers documents (ids, paths, recorded hashes — in case.json or in an index/metadata
+file) and the files do not match, or when it gives a list of operations.
+
+- **Document states**: `ok`, `restored_content` / `restored_missing` (a copy with the recorded hash was
+  found), `restored_by_name` (same name, no hash to prove it), `candidate_not_confirmed`,
+  `changed_no_good_copy`, `unreadable`, `missing`. Displaced content goes to `library/_quarantine/`, nothing is deleted.
+- **Work order**: each item gets `done`, `already_ok`, `done_with_open_items`, `done_not_hash_confirmed`,
+  `not_possible` (with the reason) or `needs_agent`. `auto` lists the `needs_agent` items in
+  `/app/work/ops.json`: do the work, fill `status` (`done` / `not_possible`), `result` and `evidence` (a passage id)
+  there, and finish with `$K result --final --ops /app/work/ops.json`. Report what you could not do; never mark it done.
+- **Work order only in the prose of task.md** → write it to `/app/work/work_order.json`
+  `[{"op_id": "T1", "action": "restore", "target": "DOC-03"}]` (actions: restore, verify, reindex, rename, move,
+  resolve_alias, search …) and run `$K auto` again.
+- **Aliases and version notes** steer retrieval: a question that uses an alias finds the document behind it;
+  a file that a note calls superseded is cited only as the older version.
+- Passages whose id starts with `case:` come from records inside case.json (a version note, a metadata row):
+  cite them like any other passage.
+- Results: `library/` (repaired copy), the rebuilt index in the old index's format, `index_changes.csv`
+  (old → new per row), `recovery.sh` with a recovery drill (a delivered file is deleted, restored and its hash compared).
 
 ## Steps one by one (what `auto` does, and the details)
 
@@ -72,7 +97,8 @@ organise or archive the files.
    (then `verify`, `archive`) — same work folder; `result` then includes the library sections.
 6. **`$K result --final`** (add `--fill /app/work/fill.json` for a contract field that needs your own text).
    Read the self-check line. `status` is `complete` only when every question has a checked answer with no
-   citation problems and no question is blocked by an unreadable file.
+   citation problems, no question is blocked by an unreadable file, and no item of a given work order is open
+   (open items are listed in `unresolved`).
 
 ## Levels (written per answer)
 

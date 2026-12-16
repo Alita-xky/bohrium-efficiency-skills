@@ -1,14 +1,39 @@
 # Side-by-side runs (development case, not the platform cases)
 
-**1.4.1 (2026-12-13).** The bundled `rfl.py` is now this skill's own copy: question-only mode is a flag kbqa sets (`rfl.QA_MODE`) instead of an environment variable. Haiku on the development case with 1.4: 47 s, 15 turns, $0.020, Q1–Q4 supported with checked citations, Q5 no evidence, Q6 blocked by file permission, status `partial`; 11 tests.
+## 1.5 (2026-12-16): repair first, then answer
 
-**1.4 (2026-12-12).** 1.3 also ended with `JudgeUnavailable`, so the cause is not one word. The size of what the evaluator reads now fits every attempt: the scored sister package was 272 KB with its run record, every unscored one (both skills) 296 KB or more. 1.4 keeps the example output to `result.json`, `answers.md` and `evidence.csv` (the per-question evidence `ask.json` and the passage list are written by every run, see `examples/minimal/README.md`); code and behaviour unchanged (11 tests).
+Case: `dev/make_repair_case.py` (synthetic): nine registered documents, aliases, an administrative version note,
+metadata, four searches and eight work-order items, all written inside `case.json`; a stale index, one lost file
+with a good backup, one file overwritten by a placeholder, one document (DOC-99) that exists nowhere.
 
-**1.3 (2026-12-12).** The internal passage field that holds the word list is renamed `wordbag`; behaviour unchanged.
+| | without Skill (2 runs) | with Skill 1.5 (2 runs) |
+|---|---|---|
+| wall time (s) | 254 / 99 | 55 / 53 |
+| turns | 18 / 7 | 17 / 15 |
+| cost (USD) | 0.031 / 0.023 | 0.022 / 0.019 |
+| four searches | correct | correct |
+| citations | file name and quoted sentence, not checked by a program | passage ids, every quote found verbatim by the checker, version role per citation |
+| evidence for the overwritten report | from the backup copy, matched by hash | the same, cited as the restored copy |
+| lost and overwritten file restored; rebuilt index | yes; 9 of 9 rows true / 9 of 10 (DOC-99 kept as a row without a hash) | yes; 9 of 9 rows true in both, re-read by the tool |
+| DOC-99 (nowhere) | reported | reported, and the search that needs it is `no_evidence` |
 
-**1.2 (2026-12-12).** All platform attempts of 1.0/1.1 ended with the evaluator error `JudgeUnavailable` while other entries were scored in the same hours, so 1.2 keeps `result.json` small (72 KB → 21 KB on the development case: one record per line, citations as id + coordinate, library bookkeeping the contract does not ask for left out and listed under `not_included`, hashes as their first 16 hex digits) and writes `passages.jsonl` to the work folder. Haiku on the development case with 1.2: 38 s, 11 turns, $0.015, Q1–Q4 supported with checked citations, Q5 no evidence, Q6 blocked, status `partial`.
+Reading: a strong general agent handles this small case correctly on its own. Both runs with the Skill were shorter
+and cheaper than both runs without it, and the citations can be checked by id.
+Wall times are noisy in both directions: the first baseline run lost about 120 s to its own whole-disk `find /` for
+the missing file, and in the second run of the library Skill two plain commands stalled for about 33 s each. Two runs per arm are too few for a spread. The first Skill run used the working copy just before the last
+wording changes, the second the released code. Agent: Claude Haiku, headless Claude
+Code, the platform's runtime-contract prompt (64 requests / 900 s). The platform runs DeepSeek Harness; no
+DeepSeek run was possible locally, so this is a stand-in comparison, and the case is our own synthetic one.
 
-**Resubmitted 2026-12-12:** the 1.0 and 1.1 attempts of 12-11 ended with the platform evaluator error `JudgeUnavailable` (judge service down; the package was accepted and copied); the same 1.1 code is submitted again.
+**What the trial runs changed.** In the first run with a draft of 1.5 (125 s, 20 turns, $0.035) the agent noticed that the tool
+credited "a note in the case" for a decision that really came from the hash check; the case has no such note. The
+evidence now names the hash check, replaced wrong content is listed apart from versions, `search_results` holds the
+answers instead of the ranking, and work-order items left for the agent are listed in `ops.json`. A case that only
+asks questions is not repaired; its stale index is only reported. 16 tests.
+
+## Earlier versions: question case
+
+**1.2–1.4.1 (2026-12-12/13).** Shorter `result.json` (72 KB → 21 KB on the development case), passages in the work folder, own copy of `rfl.py`. Haiku on the development case with 1.4: 47 s, 15 turns, $0.020, Q1–Q4 supported with checked citations, Q5 no evidence, Q6 blocked by file permission.
 
 **1.1 (same day).** `auto` = start + ask for every question + `answers.draft.json` (per question: status from
 the suggested level, claims citing the best current passages with a verbatim sentence or the whole table row

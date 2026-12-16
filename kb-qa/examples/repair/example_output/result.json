@@ -1,0 +1,220 @@
+{
+ "case_id": "dev-repair-001",
+ "status": "partial",
+ "library_index": {
+  "passages": 54,
+  "files_with_passages": 11,
+  "passages_per_file": {
+   "files/backup/2024-02/encapsulation_sop.md": 3,
+   "files/backup/2024-02/humidity_report (1).md": 3,
+   "files/library/index.json": 9,
+   "files/library/data/iv_curves_batch3.csv": 4,
+   "files/library/data/sample_register.json": 1,
+   "files/library/data/uvvis_batch3.csv": 4,
+   "files/library/notes/meeting_2024-03-08.md": 3,
+   "files/library/protocols/coating_protocol_v1.md": 3,
+   "files/library/protocols/coating_protocol_v2.md": 4,
+   "files/library/reports/batch3_summary.md": 3,
+   "files/library/reports/humidity_report.md": 2
+  },
+  "not_searchable": [],
+  "library_index": {
+   "file": "library/index.json",
+   "sha256": "0dac8bb3ec47cd1d…",
+   "old_index": "files/library/index.json",
+   "old_sha256": "d644e747615ec4ba…",
+   "columns": ["id", "path", "sha256"],
+   "check": {"rows": 9, "ok": 9, "how": "every row re-read from the new index and compared with the delivered file"},
+   "entries": [{"id": "DOC-01", "path": "library/protocols/coating_protocol_v1.md", "hash": "3a0f5a3107711b3e…"}, {"id": "DOC-02", "path": "library/protocols/coating_protocol_v2.md", "hash": "64cba01a03f5887b…"}, {"id": "DOC-03", "path": "library/data/uvvis_batch3.csv", "hash": "ac8e00dad784e74f…"}, {"id": "DOC-04", "path": "library/data/iv_curves_batch3.csv", "hash": "24ac0b294013aa49…"}, {"id": "DOC-05", "path": "library/notes/2024-03-08_group_meeting.md", "hash": "9c737a9cb5d9dba1…"}, {"id": "DOC-06", "path": "library/reports/humidity_report.md", "hash": "bd113c8b6e2a1e89…"}, {"id": "DOC-08", "path": "library/protocols/encapsulation_sop.md", "hash": "bd62eba6fd694ece…"}, {"id": "DOC-09", "path": "library/data/sample_register.json", "hash": "98c8a7a0b7bcee6f…"}, {"id": "DOC-07", "path": "library/reports/batch3_summary.md", "hash": "9dbbe158f835b826…"}],
+   "changes": [{"id": "DOC-03", "change": "path corrected", "old_path": "library/uvvis_batch3.csv", "new_path": "library/data/uvvis_batch3.csv", "old_hash": "ac8e00dad784e74f…", "new_hash": "ac8e00dad784e74f…", "evidence": "hash equals the one recorded at files/library/index.json entries[2]"}, {"id": "DOC-05", "change": "path corrected", "old_path": "library/notes/meeting_2024-03-08.md", "new_path": "library/notes/2024-03-08_group_meeting.md", "old_hash": "9c737a9cb5d9dba1…", "new_hash": "9c737a9cb5d9dba1…", "evidence": "renamed by work order W5; hash equals the one recorded at files/library/index.json entries[4]"}, {"id": "DOC-06", "change": "file restored", "old_path": "library/reports/humidity_report.md", "new_path": "library/reports/humidity_report.md", "old_hash": "bd113c8b6e2a1e89…", "new_hash": "bd113c8b6e2a1e89…", "evidence": "files/library/reports/humidity_report.md does not have the hash recorded at files/library/index.json entries[5]; files/backup/2024-02/humidity_report (1).md has it"}, {"id": "DOC-08", "change": "file restored", "old_path": "library/protocols/encapsulation_sop.md", "new_path": "library/protocols/encapsulation_sop.md", "old_hash": "bd62eba6fd694ece…", "new_hash": "bd62eba6fd694ece…", "evidence": "nothing at library/protocols/encapsulation_sop.md; files/backup/2024-02/encapsulation_sop.md has the hash recorded at files/library/index.json entries[6]"}, {"id": "DOC-99", "change": "removed from the index", "old_path": "library/data/eqe_batch2.csv", "new_path": null, "old_hash": "283bb9deef02e684…", "new_hash": null, "evidence": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"}, {"id": "DOC-07", "change": "added to the index", "old_path": null, "new_path": "library/reports/batch3_summary.md", "old_hash": null, "new_hash": "9dbbe158f835b826…", "evidence": "listed in the case, not in the old index"}]
+  },
+  "old_index_check": {"ok": 5, "moved_or_renamed": 2, "changed_recoverable": 1, "missing": 1}
+ },
+ "operations": {
+  "work_order": [
+   {"op_id": "W1", "action": "restore", "target": "DOC-08", "status": "done", "items": [{"doc_id": "DOC-08", "status": "done", "before": {"path": null, "sha256": null}, "after": {"path": "library/protocols/encapsulation_sop.md", "sha256": "bd62eba6fd694ece…"}, "restored_from": "files/backup/2024-02/encapsulation_sop.md", "evidence": "nothing at library/protocols/encapsulation_sop.md; files/backup/2024-02/encapsulation_sop.md has the hash recorded at files/library/index.json entries[6]"}], "from": "case.json work_order[0]"},
+   {"op_id": "W2", "action": "verify", "target": "all", "status": "done_with_open_items", "result": "10 documents checked: ok 6, restored_content 1, ok_no_recorded_hash 1, restored_missing 1, missing 1", "open_items": ["DOC-99"], "items": [{"doc_id": "DOC-06", "state": "restored_content", "before": "46c787e719f89331…", "after": "bd113c8b6e2a1e89…", "evidence": "files/library/reports/humidity_report.md does not have the hash recorded at files/library/index.json entries[5]; files/backup/2024-02/humidity_report (1).md has it"}, {"doc_id": "DOC-08", "state": "restored_missing", "before": null, "after": "bd62eba6fd694ece…", "evidence": "nothing at library/protocols/encapsulation_sop.md; files/backup/2024-02/encapsulation_sop.md has the hash recorded at files/library/index.json entries[6]"}, {"doc_id": "DOC-99", "state": "missing", "before": null, "after": null, "evidence": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"}], "from": "case.json work_order[1]"},
+   {"op_id": "W3", "action": "rebuild_index", "status": "done", "result": "library/index.json: 9/9 rows point to a delivered file with the listed hash; 6 changes against the old index", "before": "d644e747615ec4ba…", "after": "0dac8bb3ec47cd1d…", "evidence": "index_changes.csv", "from": "case.json work_order[2]"},
+   {"op_id": "W4", "action": "deduplicate", "target": "library/data", "status": "done", "result": "1 identical copies", "items": [{"copy": "files/library/data/uvvis_batch3 copy.csv", "kept": "files/library/data/uvvis_batch3.csv", "evidence": "identical sha256 ac8e00dad784e74f…", "outcome": "recorded, not copied into the library; the input file is untouched"}], "from": "case.json work_order[3]"},
+   {"op_id": "W5", "action": "rename", "target": "DOC-05", "status": "done", "before": {"path": "library/notes/meeting_2024-03-08.md", "sha256": "9c737a9cb5d9dba1…"}, "after": {"path": "library/notes/2024-03-08_group_meeting.md", "sha256": "9c737a9cb5d9dba1…"}, "evidence": "same hash before and after; index and alias rows follow the document id", "from": "case.json work_order[4]"},
+   {"op_id": "W6", "action": "restore", "target": "DOC-99", "status": "not_possible", "items": [{"doc_id": "DOC-99", "status": "not_possible", "before": {"path": null, "sha256": null}, "after": {"path": null, "sha256": null}, "restored_from": null, "evidence": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"}], "from": "case.json work_order[5]"},
+   {"op_id": "W7", "action": "update_metadata", "target": "DOC-09", "status": "done", "items": [{"doc_id": "DOC-09", "field": "author", "before": null, "after": "Wu Lan", "evidence": "value given by the work order; the file itself does not state it; library record only, file bytes unchanged"}], "from": "case.json work_order[6]"},
+   {"op_id": "W8", "action": "translate", "target": "DOC-06", "status": "done", "what": "one-line Chinese summary of the report", "result": "湿度箱在 96 小时内保持 85 %RH（波动 2 %RH 以内），传感器 S2 漂移 1.5 %RH。", "evidence": "F002:L3-3, F002:L5-5 (restored copy of DOC-06)", "closed_by": "agent", "from": "case.json work_order[7]"}
+  ],
+  "counts": {"copied": 11, "not_copied_duplicate": 1},
+  "log": "ops.jsonl (one JSON line per operation: time, op, file, target, sha256, outcome)",
+  "files": ["manifest.csv", "versions.json", "library_index.csv", "SHA256SUMS", "recovery.sh", "directory_tree.txt"]
+ },
+ "version_graph": {
+  "documents": [
+   {"doc_id": "DOC-01", "path": "library/protocols/coating_protocol_v1.md", "role": "older version"},
+   {"doc_id": "DOC-02", "path": "library/protocols/coating_protocol_v2.md", "role": "current"},
+   {"doc_id": "DOC-03", "path": "library/data/uvvis_batch3.csv", "role": "only version"},
+   {"doc_id": "DOC-04", "path": "library/data/iv_curves_batch3.csv", "role": "only version"},
+   {"doc_id": "DOC-05", "path": "library/notes/2024-03-08_group_meeting.md", "role": "only version"},
+   {"doc_id": "DOC-06", "path": "library/reports/humidity_report.md", "role": "only version"},
+   {"doc_id": "DOC-07", "path": "library/reports/batch3_summary.md", "role": "only version"},
+   {"doc_id": "DOC-08", "path": "library/protocols/encapsulation_sop.md", "role": "only version"},
+   {"doc_id": "DOC-09", "path": "library/data/sample_register.json", "role": "only version"},
+   {"doc_id": "DOC-99", "path": "library/data/eqe_batch2.csv", "role": "missing"}
+  ],
+  "edges": [
+   {"newer": "DOC-02", "older": "DOC-01", "evidence": "note case.json version_notes[0]", "note_text": "doc_id=DOC-02; supersedes=DOC-01; date=2024-01-15; note=administrative note by the lab manager; not a publisher revision", "first_difference": {"before": "Version 1. Spin at 3000 rpm for 30 s.", "after": "Version 2. Spin at 4000 rpm for 30 s."}}
+  ],
+  "replaced_wrong_content": [
+   {"document": "DOC-06", "wrong_content": "files/library/reports/humidity_report.md", "set_aside_as": "library/_quarantine/reports/humidity_report.md", "used_instead": "files/backup/2024-02/humidity_report (1).md", "evidence": "the used file has the recorded hash, the wrong one has not; this is a repair, not a newer version"}
+  ],
+  "identical_copies": [{"kept": "DOC-03", "identical_copies": ["files/library/data/uvvis_batch3 copy.csv"]}],
+  "full_record": "versions.json"
+ },
+ "alias_map": [
+  {"alias": "coating SOP", "doc_id": "DOC-02", "file": "library/protocols/coating_protocol_v2.md", "at": "case.json aliases.coating SOP"},
+  {"alias": "old coating SOP", "doc_id": "DOC-01", "file": "library/protocols/coating_protocol_v1.md", "at": "case.json aliases.old coating SOP"},
+  {"alias": "RH report", "doc_id": "DOC-06", "file": "library/reports/humidity_report.md", "at": "case.json aliases.RH report"},
+  {"alias": "champion table", "doc_id": "DOC-07", "file": "library/reports/batch3_summary.md", "at": "case.json aliases.champion table"}
+ ],
+ "search_results": [
+  {"id": "S1", "question": "spin speed in the current coating SOP", "answer": "4000 rpm for 30 s in the current version (DOC-02); version 1 (DOC-01) said 3000 rpm.", "level": "supported", "claims": [{"claim": "The current coating protocol spins at 4000 rpm for 30 s.", "citations": [{"pid": "F010:L3-3", "coordinate": "files/library/protocols/coating_protocol_v2.md · DOC-02 v2/2 (current) · ¶2 · lines 3-3", "sha256": "64cba01a03f5887b…", "quote_found": true, "quote": "Spin at 4000 rpm for 30 s."}]}, {"claim": "Version 1 said 3000 rpm.", "citations": [{"pid": "F009:L3-3", "coordinate": "files/library/protocols/coating_protocol_v1.md · DOC-01 v1/2 (older version) · ¶2 · lines 3-3", "sha256": "3a0f5a3107711b3e…", "quote_found": true, "quote": "Spin at 3000 rpm for 30 s.", "version_warning": "cites older version v1/2 of D008; current version is files/library/protocols/coating_protocol_v2.md"}]}], "caveats": "The version order rests on a lab manager's administrative note, not on a publisher revision."},
+  {"id": "S2", "question": "champion efficiency of batch 3", "answer": "19.4 % (DOC-07).", "level": "supported", "claims": [{"claim": "The champion cell of batch 3 has an efficiency of 19.4 %.", "citations": [{"pid": "F011:L3-3", "coordinate": "files/library/reports/batch3_summary.md · DOC-07 v1/1 (current) · ¶2 · lines 3-3", "sha256": "9dbbe158f835b826…", "quote_found": true, "quote": "Champion cell efficiency 19.4 %."}]}]},
+  {"id": "S3", "question": "Which document explains the humidity sensor drift?", "answer": "None. DOC-06 records the drift (sensor S2, 1.5 %RH) without a cause; DOC-05 lists it as an open point.", "level": "supported", "claims": [{"claim": "The humidity report records that sensor S2 drifted by 1.5 %RH.", "citations": [{"pid": "F002:L5-5", "coordinate": "files/backup/2024-02/humidity_report (1).md · DOC-06 v2/2 (current) · ¶3 · lines 5-5", "sha256": "bd113c8b6e2a1e89…", "quote_found": true, "quote": "Sensor S2 drifted by 1.5 %RH."}]}, {"claim": "The meeting note says the humidity sensor drift is not explained.", "citations": [{"pid": "F008:L5-5", "coordinate": "files/library/notes/meeting_2024-03-08.md · DOC-05 v1/1 (current) · ¶3 · lines 5-5", "sha256": "9c737a9cb5d9dba1…", "quote_found": true, "quote": "humidity sensor drift is not explained"}]}], "caveats": "DOC-06 is read from the restored copy; the file in the library was a placeholder."},
+  {"id": "S4", "question": "EQE spectrum of batch 2", "answer": "Not in the library: the old index lists DOC-99 (eqe_batch2.csv), but no input file has its hash or name.", "level": "no_evidence", "claims": [], "missing": "library/data/eqe_batch2.csv (DOC-99)"}
+ ],
+ "unresolved": [
+  {"what": "work order W2: verify all", "status": "done_with_open_items", "why": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"},
+  {"what": "work order W6: restore DOC-99", "status": "not_possible", "why": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name", "index": "DOC-99: row removed from the rebuilt index, old row kept in index_changes.csv and library/_admin"}
+ ],
+ "provenance": {
+  "source_root": "<input>",
+  "tables_used": "[{\"file\": \"case.json documents\", \"id\": null, \"rows\": 9, \"columns\": [\"doc_id\", \"path\", \"title\", \"doc_type\", \"author\", \"year\", \"access\"], \"rows_matched_to_files\": 9, \"roles\": [\"metadata\"]}, {\"file\": \"files/library/index.json\", \"id\": \"F003\", \"rows\": 9, \"columns\": [\"id\", \"path\", \"sha256\"], \"rows_matched_to_files\": 8, \"roles\": [\"index\", \"metadata\"]}, {\"file\": \"case.json version_notes\", \"id\": null, \"ro…",
+  "notes_used": [
+   "newer @ case.json version_notes[0]: doc_id=DOC-02; supersedes=DOC-01; date=2024-01-15; note=administrative note by the lab manager; not…",
+   "displaced @ hash check of DOC-06, recorded hash at files/library/index.json entries[5]: files/library/reports/humidity_report.md does not have the hash recorded at files/library/index.jso…",
+   "newer @ hash check of DOC-06, recorded hash at files/library/index.json entries[5]: displaced content, replaced by the copy with the recorded hash"
+  ],
+  "notes_total": 3,
+  "field_sources": "metadata[].from: table row/column, embedded document property, text line or file name; every candidate value: manifest_full.json in the work folder and in the archive"
+ },
+ "contract_map": {
+  "library_index": "= index",
+  "operations": "same name",
+  "version_graph": "= versions",
+  "alias_map": "= aliases",
+  "search_results": "= answers",
+  "unresolved": "same name",
+  "provenance": "same name"
+ },
+ "summary": {
+  "questions": 4,
+  "levels": {"supported": 3, "no_evidence": 1},
+  "passages_indexed": 54,
+  "files": 12,
+  "files_not_searchable": 0,
+  "documents": 9,
+  "citations": 5,
+  "files_found": 12,
+  "readable": 12,
+  "documents_with_several_versions": 2,
+  "identical_copies": 1,
+  "ingest": {"copied": 11, "not_copied_duplicate": 1},
+  "verified_copies": 11,
+  "template": "(every document keeps its own path in the library)",
+  "archive": null,
+  "answers": 4
+ },
+ "answers": "见 search_results（同一份内容只写一次）",
+ "evidence": {
+  "citations": [
+   {"question": "S1", "pid": "F010:L3-3", "file": "files/library/protocols/coating_protocol_v2.md", "para": "2", "lines": "3-3", "role": "current", "quote_found": true},
+   {"question": "S1", "pid": "F009:L3-3", "file": "files/library/protocols/coating_protocol_v1.md", "para": "2", "lines": "3-3", "role": "older version", "quote_found": true},
+   {"question": "S2", "pid": "F011:L3-3", "file": "files/library/reports/batch3_summary.md", "para": "2", "lines": "3-3", "role": "current", "quote_found": true},
+   {"question": "S3", "pid": "F002:L5-5", "file": "files/backup/2024-02/humidity_report (1).md", "para": "3", "lines": "5-5", "role": "current", "quote_found": true},
+   {"question": "S3", "pid": "F008:L5-5", "file": "files/library/notes/meeting_2024-03-08.md", "para": "3", "lines": "5-5", "role": "current", "quote_found": true}
+  ],
+  "file": "evidence.csv (one row per citation with the passage text and the file hash)",
+  "passages_file": "passages.jsonl in the work folder (every passage with its id, file, version, page, paragraph, lines)",
+  "coordinate_format": "file · document vN/M (role) · p.page · ¶paragraph · lines a-b (rows for tables)"
+ },
+ "gaps": [
+  {"id": "S4", "question": "EQE spectrum of batch 2", "level": "no_evidence", "missing": "library/data/eqe_batch2.csv (DOC-99)", "missing_terms": ["eqe", "spectrum"], "unreadable_files_named": []}
+ ],
+ "retrieval": {
+  "method": "BM25 over passages (English words, Chinese character bigrams), current versions weighted 1.0, older 0.8, deprecated 0.6, damaged 0.5; identical copies folded into one passage set",
+  "per_question": [
+   {"id": "S1", "terms": ["spin", "speed", "coat", "sop"], "coverage": 0.56, "missing_terms": ["speed"], "suggested_level": "partial", "top": ["F010:L1-1 (4.82)", "F010:L3-3 (3.8)", "case:aliases.coating SOP (5.55)"], "found_in": ["files/library/protocols/coating_protocol_v2.md · DOC-02 v2/2 (current)", "case.json"], "answer": "4000 rpm for 30 s in the current version (DOC-02); version 1 (DOC-01) said 3000 rpm.", "level": "supported"},
+   {"id": "S2", "terms": ["champ", "efficiency", "batch", "3"], "coverage": 1.0, "missing_terms": [], "suggested_level": "supported", "top": ["F011:L3-3 (7.56)", "F011:L1-1 (5.51)", "F008:L3-3 (5.13)"], "found_in": ["files/library/reports/batch3_summary.md · DOC-07 v1/1 (current)", "files/library/notes/meeting_2024-03-08.md · DOC-05 v1/1 (current)"], "answer": "19.4 % (DOC-07).", "level": "supported"},
+   {"id": "S3", "terms": ["explain", "humidity", "sensor", "drift"], "coverage": 1.0, "missing_terms": [], "suggested_level": "supported", "top": ["F008:L5-5 (11.15)", "F002:L5-5 (8.64)", "F002:L1-1 (2.85)"], "found_in": ["files/library/notes/meeting_2024-03-08.md · DOC-05 v1/1 (current)", "files/backup/2024-02/humidity_report (1).md · DOC-06 v2/2 (current)"], "answer": "None. DOC-06 records the drift (sensor S2, 1.5 %RH) without a cause; DOC-05 lists it as an open point.", "level": "supported"},
+   {"id": "S4", "terms": ["eqe", "spectrum", "batch", "2"], "coverage": 0.22, "missing_terms": ["eqe", "spectrum"], "suggested_level": "insufficient", "top": ["F010:L3-3 (3.32)", "F008:L3-3 (3.15)", "F011:L1-1 (2.95)"], "found_in": ["files/library/protocols/coating_protocol_v2.md · DOC-02 v2/2 (current)", "files/library/notes/meeting_2024-03-08.md · DOC-05 v1/1 (current)", "files/library/reports/batch3_summary.md · DOC-07 v1/1 (current)"], "answer": "Not in the library: the old index lists DOC-99 (eqe_batch2.csv), but no input file has its hash or name.", "level": "no_evidence"}
+  ]
+ },
+ "uncertainty": [
+  "等级：supported = 每个论断都引到当前版本的段落且核对无误；supported_with_problems = 有引用问题（见 problems）；partial / insufficient / no_evidence = 资料不足，写明缺什么；conflicting = 来源互相矛盾；blocked = 相关文件不可读/无权限/无文字层",
+  "检索按词项匹配（BM25），不理解同义改写；问题的关键词在资料里一个都找不到时判为缺证据，而不是硬答"
+ ],
+ "conflicts": [],
+ "catalog": [
+  {"id": "F001", "path": "files/backup/2024-02/encapsulation_sop.md", "type": "markdown", "size": 102, "sha256": "bd62eba6fd694ece…", "status": "ok"},
+  {"id": "F002", "path": "files/backup/2024-02/humidity_report (1).md", "type": "markdown", "size": 105, "sha256": "bd113c8b6e2a1e89…", "status": "ok"},
+  {"id": "F003", "path": "files/library/index.json", "type": "json", "size": 1458, "sha256": "d644e747615ec4ba…", "status": "ok"},
+  {"id": "F004", "path": "files/library/data/iv_curves_batch3.csv", "type": "csv", "size": 60, "sha256": "24ac0b294013aa49…", "status": "ok"},
+  {"id": "F005", "path": "files/library/data/sample_register.json", "type": "json", "size": 147, "sha256": "98c8a7a0b7bcee6f…", "status": "ok"},
+  {"id": "F006", "path": "files/library/data/uvvis_batch3 copy.csv", "type": "csv", "size": 61, "sha256": "ac8e00dad784e74f…", "status": "ok"},
+  {"id": "F007", "path": "files/library/data/uvvis_batch3.csv", "type": "csv", "size": 61, "sha256": "ac8e00dad784e74f…", "status": "ok"},
+  {"id": "F008", "path": "files/library/notes/meeting_2024-03-08.md", "type": "markdown", "size": 137, "sha256": "9c737a9cb5d9dba1…", "status": "ok"},
+  {"id": "F009", "path": "files/library/protocols/coating_protocol_v1.md", "type": "markdown", "size": 92, "sha256": "3a0f5a3107711b3e…", "status": "ok"},
+  {"id": "F010", "path": "files/library/protocols/coating_protocol_v2.md", "type": "markdown", "size": 125, "sha256": "64cba01a03f5887b…", "status": "ok"},
+  {"id": "F011", "path": "files/library/reports/batch3_summary.md", "type": "markdown", "size": 88, "sha256": "9dbbe158f835b826…", "status": "ok"},
+  {"id": "F012", "path": "files/library/reports/humidity_report.md", "type": "markdown", "size": 60, "sha256": "46c787e719f89331…", "status": "ok"}
+ ],
+ "index": "见 library_index（同一份内容只写一次）",
+ "versions": "见 version_graph（同一份内容只写一次）",
+ "duplicates": [
+  {"kept": "files/library/data/uvvis_batch3.csv", "copies": ["files/library/data/uvvis_batch3 copy.csv"], "sha256": "ac8e00dad784e74f…", "judged_by": "identical sha256 (content), not by name"}
+ ],
+ "permissions": {
+  "source_modes": {"-rw-r--r--": 12},
+  "no_permission": [],
+  "access_scope": "not stated in the case",
+  "sources_modified": false
+ },
+ "failures": {
+  "skipped_or_failed": [],
+  "name_conflicts": [],
+  "problems_found": [],
+  "missing_materials": [],
+  "version_conflicts": [],
+  "metadata_conflicts": []
+ },
+ "recovery": {
+  "how": "recovery.sh: \"sh recovery.sh restore F003\" copies one file back from its source; \"sh recovery.sh undo\" removes everything this ingest copied; \"sha256sum -c SHA256SUMS\" checks the copies",
+  "verify": {"checked": 11, "ok": 11, "missing": [], "changed": [], "extra": [], "at": "2026-12-16T14:53:15+08:00"},
+  "index_reconciliation": "see index.old_index_check",
+  "damaged_or_unreadable": [],
+  "documents": [
+   {"id": "DOC-06", "path": "library/reports/humidity_report.md", "state": "restored_content", "evidence": "files/library/reports/humidity_report.md does not have the hash recorded at files/library/index.json entries[5]; files/backup/2024-02/humidity_report (1).md has it"},
+   {"id": "DOC-08", "path": "library/protocols/encapsulation_sop.md", "state": "restored_missing", "evidence": "nothing at library/protocols/encapsulation_sop.md; files/backup/2024-02/encapsulation_sop.md has the hash recorded at files/library/index.json entries[6]"},
+   {"id": "DOC-99", "path": "library/data/eqe_batch2.csv", "state": "missing", "evidence": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"}
+  ],
+  "document_states": {"ok": 6, "restored_content": 1, "ok_no_recorded_hash": 1, "restored_missing": 1, "missing": 1},
+  "drill": [
+   {"file": "library/protocols/encapsulation_sop.md", "test": "deleted, then \"sh recovery.sh restore F001\"", "hash_after_restore_matches": true},
+   {"file": "library/reports/humidity_report.md", "test": "deleted, then \"sh recovery.sh restore F002\"", "hash_after_restore_matches": true}
+  ]
+ },
+ "change_records": [
+  "2026-12-16T14:53:15+08:00 start: inventory, fields, analysis",
+  "2026-12-16T14:53:15+08:00 ingest with template (every document keeps its own path in the library): {\"copied\": 11, \"not_copied_duplicate\": 1}",
+  "2026-12-16T14:53:15+08:00 kbqa start: 54 passages from 11 files",
+  "2026-12-16T14:53:15+08:00 answer: 4 answers, 0 citation problems"
+ ],
+ "aliases": "见 alias_map（同一份内容只写一次）",
+ "status_notes": [
+  "work order W2: verify all：done_with_open_items（nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name）",
+  "work order W6: restore DOC-99：not_possible（nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name）"
+ ],
+ "tool": "kbqa 1.5.0 + rfl 1.3.0-qa",
+ "generated": "2026-12-16T14:53:15+08:00",
+ "not_included": {
+  "sections": ["metadata", "checksums", "directory", "manifest", "archive", "rules_applied"],
+  "why": "the case contract does not ask for them; the questions are answered from the files in place"
+ }
+}
