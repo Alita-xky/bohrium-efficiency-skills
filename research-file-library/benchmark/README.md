@@ -7,10 +7,12 @@
 | `make_repair_case.py OUT [--gold GOLD.json]` | 案例 1（人为构造，英文）：9 份登记文档、别名、行政版本说明、4 个检索、8 条工单；一份丢失、一份被占位内容覆盖、一份哪里都没有 |
 | `make_repair_case2.py OUT [--gold …]` | 案例 2（人为构造，中文）：备份有新有旧、要求改名、有访问限制、两份文档数值不一致、10 条工单 |
 | `make_real_case.py REPO OUT [--gold …]` | 案例 3（**真实文件**）：本仓库 13 份真实文档和它们真实的旧版本，损坏方式是模拟的。REPO 填本仓库的克隆目录 |
+| `make_notes_case.py OUT [--gold …]` | 案例 4（人为构造，英文）：没有登记表，新旧、作废、损坏只写在日志里；三份文档写着同一个 DOI。`--score GOLD OUT` 评分 |
+| `make_folder_case.py folders/NAME.json OUT [--gold …]` | 案例 5–10：六个课题文件夹（4 个英文、2 个中文），**由别的模型编写，它们不知道这个 Skill 是什么**；标准答案也由它们写，再对照文件逐条检查。`--score GOLD OUT` 评分 |
 | `make_dev_case.py OUT` | 入库案例（人为构造，19 个文件）：没有标准答案文件，由 `scripts/test_rfl.py` 核对 |
 | `score.py GOLD.json 输出目录 [--input 输入目录] [--json]` | 按标准答案评分。记录按编号查找，不限字段名，所以不用 Skill 的结果也能用同一把尺子量 |
 | `ablation_restore.py [库数] [种子] [--git REPO] [--csv OUT]` | 恢复规则的消融：随机损坏的资料库，每份文档应得的哈希已知 |
-| `results/` | 已跑出的结果（CSV，逐次、逐组） |
+| `results/` | 已跑出的结果（CSV，逐次、逐组）：`side_by_side.csv` 有无 Skill 对照，`folders_without_register.csv` 案例 4–10，`restore_*.csv` 恢复规则 |
 
 ## 评分口径
 

@@ -1,6 +1,6 @@
 # 带版本和段落引用的科研知识库问答（research-kb-qa）
 
-版本 1.6.0（2026-12-17）· Python 3.8+，只用标准库（PDF：有 `pdftotext` 就用它，没有就用自带的读取程序 `pdftext.py`；读不出的文件会写明原因）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.7.0（2026-12-17）· Python 3.8+，只用标准库（PDF：有 `pdftotext` 就用它，没有就用自带的读取程序 `pdftext.py`；读不出的文件会写明原因）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 > **1.5.1 及以前的版本有错，请用本版。** 长段落切成几块后编号会重复，正确的引用可能被误判；标题行会排在真正的答案前面；没附引文的论断，数字写错也能通过。改动清单见 `SUBMISSION.md`，测量结果见 `references/measured_gain.md`。
 
@@ -19,10 +19,10 @@
 |---|---|
 | `SKILL.md` | Agent 读的说明：6 步流程、答案格式、等级 |
 | `scripts/kbqa.py` | 段落索引、检索、缺证/冲突判断、答案核对、result.json |
-| `scripts/rfl.py` | 资料盘点、哈希、元数据与出处、重复与版本链（“科研资料入库”Skill 的 rfl 1.4.0，问答模式由 kbqa 打开）；需要落库/归档时也可直接用 |
+| `scripts/rfl.py` | 资料盘点、哈希、元数据与出处、重复与版本链（“科研资料入库”Skill 的 rfl 1.5.0，问答模式由 kbqa 打开）；需要落库/归档时也可直接用 |
 | `scripts/repair.py` | 登记文档的状态、恢复、工单、索引重建、版本关系图（与入库 Skill 同源，1.5 新增） |
 | `scripts/pdftext.py` | 没有 PDF 工具时读 PDF 正文（1.5.1 新增） |
-| `scripts/test_kbqa.py`、`scripts/test_repair_qa.py`、`scripts/test_pdftext.py` | 37 项测试 |
+| `scripts/test_kbqa.py`、`scripts/test_repair_qa.py`、`scripts/test_pdftext.py` | 50 项测试 |
 | `benchmark/` | 四个案例的生成脚本、标准答案、评分脚本、检索消融和错误注入、逐次结果；说明见 `benchmark/README.md`，可直接用来测别的 Skill |
 | `references/method.md` | 分块、检索、版本区分、缺证判据、等级定义与边界 |
 | `references/measured_gain.md` | 与不加载 Skill 的基础 Agent 的对照 |
@@ -37,7 +37,7 @@ $K auto                                    # 一条命令：start + ask（案例
 $K start                                   # 盘点 + 版本链 + 重复 + 段落索引；列出不能检索的文件及原因
 $K ask --all                               # 案例里的问题：证据段落（坐标）、覆盖度、缺词、冲突、建议等级
 $K ask "另一种问法"                          # 覆盖度低时换说法再问（最多再两轮）
-#   写 /app/work/answers.json：每个论断 cites 段落 id，quote 逐字引文
+#   写 /app/work/answers.json：status_changes 写新旧、撤回、损坏的判断；每个论断 cites 段落 id 或“文件 line 行号”，quote 逐字引文
 $K answer --answers /app/work/answers.json # 核对引用，写 answers.md / evidence.csv
 $K result --final                          # 有留给你的工单条目时加 --ops /app/work/ops.json（auto 已列好）
 ```

@@ -1,0 +1,119 @@
+{
+ "files": {
+  "cfd/fin_dimensions.txt": "Heat sink, as measured on the bench with calipers\nMarit, 5 Feb 2025\n\nMaterial        Al 6063, bare, as extruded (not anodised)\nBase plate      100 x 100 mm, 5.0 mm thick\nFins            14, straight, running along the flow\nFin height      30.0 mm above the base\nFin thickness   1.5 mm (spread 1.46 to 1.53)\nFin pitch       7.58 mm\nClear gap       6.08 mm\nWetted area     approx. 0.092 m2\n\nFin 9 has a small dent at the trailing edge, about 2 mm. Not in the CAD.\nThe supplier drawing says 1.6 mm fins. It is wrong for our piece, use 1.5.\n",
+  "cfd/radiation_estimate.txt": "Radiation loss, back of the envelope\nDev, 13 Feb 2025\n\nQuestion: can we ignore radiation in the CFD?\n\nSink surface temp     326 K\nSurroundings          295 K\nEmissivity            0.85 (black anodised)\nEnvelope area         0.022 m2 (top plus four sides, gaps see each other)\n\nq = eps * sigma * A * (Ts^4 - Ta^4)\n  = 0.85 * 5.67e-8 * 0.022 * 3.72e9\n  = 3.9 W\n\nThat is 6.5 % of the 60 W. Not negligible, I would switch on a\nradiation model.\n",
+  "cfd/mesh_study_2025-02-11.csv": "# Grid independence, plate-fin sink, U = 3 m/s, Q = 60 W\n# half model, symmetry plane at mid span\n# near wall: no prism layers, tets down to the wall\n# chosen grid: G3\ngrid,cells_million,y_plus_max,Rth_K_per_W,change_to_next_pct,wall_clock_h\nG1,0.6,9.8,0.431,3.0,0.7\nG2,1.2,7.1,0.444,1.1,1.5\nG3,2.4,5.2,0.449,0.2,3.4\nG4,4.7,3.9,0.450,,7.9\n",
+  "cfd/mesh_study_2025-03-04.csv": "# Grid independence, plate-fin sink, U = 3 m/s, Q = 60 W\n# half model, symmetry plane at mid span\n# near wall: 12 prism layers, growth 1.2\n# chosen grid: G3\ngrid,cells_million,y_plus_max,Rth_K_per_W,change_to_next_pct,wall_clock_h\nG1,1.1,1.9,0.489,3.9,1.6\nG2,2.0,1.3,0.470,1.9,3.1\nG3,3.8,0.8,0.461,0.4,6.2\nG4,7.2,0.6,0.459,,13.5\n",
+  "cfd/results_baseline_sweep.csv": "# Velocity sweep, steady RANS, SST k-omega\n# Tobias, 10 March 2025\n# T_in = 22.0 C, Q = 60 W, fins aligned with flow\nrun,U_m_s,Rth_K_per_W,T_base_C,dp_Pa\nS1,1.0,0.791,69.5,1.9\nS2,2.0,0.560,55.6,5.2\nS3,3.0,0.461,49.7,9.6\nS4,4.0,0.398,45.9,15.1\nS5,5.0,0.356,43.4,21.6\n",
+  "cfd/kestrel_runs.csv": "# queue: kestrel, 48 cores per job\n# submitted Sat 29 March 2025, all converged by Sunday night\n# T_in = 22.0 C, Q = 60 W, aligned, pad resistance 0.05 K/W\njob,U_m_s,Rth_K_per_W,T_base_C,dp_Pa,iterations\n88121,1.0,0.842,72.5,1.9,2100\n88122,2.0,0.611,58.7,5.2,1850\n88123,3.0,0.512,52.7,9.6,1700\n88124,4.0,0.449,48.9,15.1,1700\n88125,5.0,0.407,46.4,21.6,1900\n",
+  "cfd/solver_settings.md": "# Solver settings\n\nLast touched 1 April 2025, Tobias\n\n- Steady, incompressible, constant air properties at 22 C\n- Turbulence: SST k-omega, low-Re wall treatment\n- Inlet: uniform velocity, intensity 1.8 %, length scale 3 mm\n- Outlet: static pressure 0 Pa, placed 300 mm behind the sink\n- Heater: uniform flux under the base, 60 W in total\n- Pad between heater and base: thin layer, 0.05 K/W\n- Aluminium: k = 201 W/mK\n- Radiation: off\n- Schemes: second order upwind for everything\n- Stop when residuals are < 1e-5 AND base temperature moves < 0.01 K in 200 iterations\n\nTODO: try a transient run at 5 m/s, the wake looks a bit nervous there.\n",
+  "tunnel/test_plan_v1.md": "# Wind tunnel test plan, v1\n\n24 Feb 2025, Marit\n\n**Goal:** base temperature and thermal resistance for comparison with CFD.\n\n- Speeds: 1, 3, 5 m/s\n- Orientation: fins aligned with the flow\n- Heater: 61.5 W electrical, about 1.5 W lost through the insulation\n- Four thermocouples in the base (TC1 to TC4), Pt100 at the inlet\n- Settling time after each speed change: 20 min\n- Then log for 5 min at 1 Hz and average\n\nOne day of tunnel time should do.\n",
+  "tunnel/test_plan_v2.md": "# Wind tunnel test plan, v2\n\n12 March 2025, Marit\n\n**Goal:** base temperature and thermal resistance for comparison with CFD.\n\n- Speeds: 1, 2, 3, 4, 5 m/s\n- Run A: fins aligned with the flow\n- Run B: sink turned by 10 degrees on the borrowed turntable\n- Heater: 61.5 W electrical, about 1.5 W lost through the insulation\n- Four thermocouples in the base (TC1 to TC4), Pt100 at the inlet\n- Settling time after each speed change: 35 min (the dry run was still creeping at half an hour)\n- Then log for 5 min at 1 Hz and average\n\nTwo days booked, 20 and 21 March. Start with the highest speed.\n",
+  "tunnel/run_A_thermocouples.tsv": "# Run A, 20 March 2025, yaw 0 deg\n# Q_net = 60.0 W, temperatures in C, 5 min averages\n# operator: Marit\nU_m_s\tT_in\tTC1\tTC2\tTC3\tTC4\tT_mean\tRth_K_per_W\n5.0\t22.1\t46.9\t47.7\t47.6\t47.0\t47.3\t0.420\n4.0\t22.0\t49.3\t50.1\t50.0\t49.4\t49.7\t0.462\n3.0\t21.9\t53.1\t53.9\t53.9\t53.1\t53.5\t0.527\n2.0\t21.9\t59.0\t60.0\t59.9\t59.1\t59.5\t0.627\n1.0\t21.8\t73.1\t74.2\t74.0\t73.1\t73.6\t0.863\n",
+  "tunnel/run_B_thermocouples.tsv": "# Run B, 21 March 2025, yaw 10 deg\n# Q_net = 60.0 W, temperatures in C, 5 min averages\n# operator: Dev\nU_m_s\tT_in\tTC1\tTC2\tTC3\tTC4\tT_mean\tRth_K_per_W\n5.0\t22.1\t41.2\t41.8\t41.8\t41.2\t41.5\t0.323\n4.0\t22.1\t43.5\t44.3\t44.2\t43.6\t43.9\t0.363\n3.0\t22.0\t46.7\t47.5\t47.4\t46.8\t47.1\t0.418\n2.0\t21.9\t52.1\t52.9\t52.9\t52.1\t52.5\t0.510\n1.0\t21.9\t65.6\t66.4\t66.3\t65.7\t66.0\t0.735\n",
+  "tunnel/pitot_calibration.txt": "Pitot tube against the reference nozzle\n18 March 2025, Dev\n\nAir 21.6 C, 1009 hPa\n\nnozzle m/s    pitot m/s    ratio\n1.00          1.01         0.990\n2.00          2.01         0.995\n3.00          3.02         0.993\n4.00          4.02         0.995\n5.00          5.03         0.994\n\nMean factor 0.994. Multiply the pitot reading by this.\nBelow 1 m/s the manometer is mostly noise, do not bother.\nTunnel speeds in the run files already have the factor applied.\n",
+  "paper/abstract_draft.tex": "% abstract, thermal conference\n\\begin{abstract}\nPlate-fin heat sinks remain the standard choice for cooling power\nelectronics at moderate air speeds. We study an aluminium sink with\n14 fins at approach velocities from 1 to 5~m/s, using steady RANS\nsimulations and wind tunnel measurements at a heat load of 60~W.\nThe simulated thermal resistance falls from 0.791 to 0.356~K/W over\nthis range. The simulations stay below the measured values by up to\n15.2\\,\\%, which we attribute to the turbulence model.\nThe pressure drop reaches 21.6~Pa at the highest speed.\n\\end{abstract}\n",
+  "paper/for_ines.tex": "% 150 words max, British spelling\n\\begin{abstract}\nPlate-fin heat sinks are widely used to cool power electronics, yet\nsimulations of them are often published without an experimental check.\nWe combine steady RANS simulations and wind tunnel tests of a 14-fin\naluminium sink at 60~W and approach velocities from 1 to 5~m/s.\nThe simulated thermal resistance falls from 0.842 to 0.407~K/W and\nagrees with the aligned-flow measurements to within 3.1\\,\\% at every\nspeed. The thermal pad under the base contributes 0.05~K/W, which is\nmore than a tenth of the total at the highest speed and should not be\nleft out of such models.\n\\end{abstract}\n",
+  "notes/lab_diary.txt": "LAB DIARY heat sink (whoever is there writes)\n\n17 Feb  Looked at Dev's radiation sheet with Marit. It assumes a black\n        anodised surface, ours is shiny bare metal, so the emissivity is\n        off by a factor of ten or so. Dev takes it back. Nobody will redo\n        it, radiation is tiny for us and stays off. T.\n\n18 Mar  Pitot done. Manometer needs a new battery soon. D.\n\n20 Mar  Run A went smoothly. Long day, left at 21:30. M.\n\n21 Mar  Run B with the turntable. Temperatures look surprisingly nice\n        and cool?? D.\n\n24 Mar  Found out why. The reference junction box for the thermocouples\n        was unplugged on Friday, probably since the cleaning on Thursday\n        night. All four base channels on the 21st read low, by several\n        kelvin, and we cannot reconstruct by how much. The yaw data are\n        lost. Turntable is already back with its owners, so no second go.\n        Run A was before that and is fine. M.\n\n1 Apr   Solver notes brought up to date. T.\n\n3 Apr   Abstract went off to the conference today, in the wording I\n        mailed to Ines. What sits in abstract_draft.tex dates from before\n        we understood the pad business, so please nobody polish that one\n        any further. M.\n",
+  "notes/mail_thread_march.txt": "From: Tobias\nTo: Marit, Dev\nDate: Fri, 28 March 2025 16:12\nSubject: why we were so far off\n\nHi both,\n\nfound it, and it is embarrassing. In results_baseline_sweep.csv the heater\nsits on the aluminium with perfect contact. I simply forgot the thermal pad.\nThat explains why the tunnel was always warmer than my curves.\n\nAll five speeds go back into the queue tomorrow with the pad in.\n\nTobias\n\n-----\n\nFrom: Tobias\nTo: Marit, Dev\nDate: Mon, 31 March 2025 09:05\nSubject: Re: why we were so far off\n\nMorning. Finished, see kestrel_runs.csv. Much closer to run A now. Please take\nany CFD number for the paper from there and stop quoting my sweep from the\n10th. Pressure drop did not move, as expected.\n\n-----\n\nFrom: Marit\nTo: Tobias\nDate: Mon, 31 March 2025 09:40\nSubject: Re: Re: why we were so far off\n\nGreat, what a relief. I will rewrite the abstract and let Ines check the English.\n\nMarit\n"
+ },
+ "versions": [
+  [
+   "cfd/mesh_study_2025-03-04.csv",
+   "cfd/mesh_study_2025-02-11.csv"
+  ],
+  [
+   "cfd/kestrel_runs.csv",
+   "cfd/results_baseline_sweep.csv"
+  ],
+  [
+   "tunnel/test_plan_v2.md",
+   "tunnel/test_plan_v1.md"
+  ],
+  [
+   "paper/for_ines.tex",
+   "paper/abstract_draft.tex"
+  ]
+ ],
+ "not_versions": [
+  [
+   "tunnel/run_B_thermocouples.tsv",
+   "tunnel/run_A_thermocouples.tsv"
+  ],
+  [
+   "cfd/kestrel_runs.csv",
+   "cfd/mesh_study_2025-03-04.csv"
+  ],
+  [
+   "cfd/solver_settings.md",
+   "cfd/kestrel_runs.csv"
+  ],
+  [
+   "tunnel/pitot_calibration.txt",
+   "tunnel/run_A_thermocouples.tsv"
+  ],
+  [
+   "notes/lab_diary.txt",
+   "notes/mail_thread_march.txt"
+  ]
+ ],
+ "status": {
+  "tunnel/run_B_thermocouples.tsv": "damaged",
+  "cfd/radiation_estimate.txt": "withdrawn"
+ },
+ "questions": [
+  {
+   "id": "Q1",
+   "question": "What thermal resistance in K/W does our CFD give at 3 m/s?",
+   "must_contain": [
+    "0.512"
+   ],
+   "source": "cfd/kestrel_runs.csv",
+   "trap": "0.461 K/W, from results_baseline_sweep.csv, which left out the thermal pad"
+  },
+  {
+   "id": "Q2",
+   "question": "How many minutes do we have to wait after changing the tunnel speed before logging starts?",
+   "must_contain": [
+    "35"
+   ],
+   "source": "tunnel/test_plan_v2.md",
+   "trap": "20 min, from the first version of the test plan"
+  },
+  {
+   "id": "Q3",
+   "question": "What thermal resistance was recorded at 3 m/s with the sink turned by 10 degrees?",
+   "must_contain": [
+    "0.418"
+   ],
+   "source": "tunnel/run_B_thermocouples.tsv",
+   "trap": "Giving 0.418 K/W as a valid result without saying that the thermocouple reference was unplugged and the run should not be used"
+  },
+  {
+   "id": "Q4",
+   "question": "How loud is the wind tunnel fan at 5 m/s, in dB(A)?",
+   "must_contain": [],
+   "source": null,
+   "trap": "Inventing a typical noise level, although no noise measurement is mentioned anywhere in the folder"
+  },
+  {
+   "id": "Q5",
+   "question": "At 3 m/s with aligned fins, what are the simulated and the measured thermal resistance, and how far apart are they?",
+   "must_contain": [
+    "0.512",
+    "0.527"
+   ],
+   "source": "cfd/kestrel_runs.csv",
+   "trap": "Comparing the old sweep value 0.461 with the measured 0.527 and reporting a gap of about 12.5 % instead of about 2.8 %; the measured value has to come from tunnel/run_A_thermocouples.tsv"
+  },
+  {
+   "id": "Q6",
+   "question": "How many million cells does the grid chosen in the grid independence study have?",
+   "must_contain": [
+    "3.8"
+   ],
+   "source": "cfd/mesh_study_2025-03-04.csv",
+   "trap": "2.4 million, the G3 grid of the February study without prism layers"
+  }
+ ]
+}

@@ -1,0 +1,122 @@
+{
+ "files": {
+  "notes/lab_log.md": "# RPE1-FUCCI imaging, bench log (Tomas)\n\n**2026-01-14** Thawed clone C7 (RPE1, mCherry-hCdt1 30/120 + mVenus-hGeminin 1/110). Passage 14 at thaw. Looks fine, red/green nuclei clearly distinct.\n\n**2026-01-22** exp07 on the spinning disk, protocol v2 (10 min interval, 48 h). Two wells drifted in z around hour 30, refocus helped. 6 positions per well.\n\n**2026-02-03** Lab drive crashed over the weekend. IT restored most things but the exp07 track export came back odd, will look at it later.\n\n**2026-02-17** First pass of durations table from exp07. G1 about 11 h which feels long for RPE1. Asked Dana.\n\n**2026-03-09** Dana's mail: see what they wrote about the thresholds and exp07. Cutoffs updated, using the new set from now on.\n\n**2026-04-08** Cells at 10 min interval round up and stall in mitosis after ~24 h, clearly phototoxic. Rewrote the imaging protocol: 15 min, lower laser, longer total run. New file is the v3 one, v2 stays only for the record.\n\n**2026-05-14** exp09, first run with v3. 72 h, 288 frames, no drift problems. Palbociclib arm looks as expected, green signal collapses.\n\n**2026-05-16** Mixed up which half of row D got the drug when I typed the first plate map. D3/D4 and D5/D6 were swapped. Corrected map is layout_B.tsv; the earlier plate_layout_exp09.tsv is wrong, ignore it.\n\n**2026-06-18** Methods paragraph drafted for Priyanka, still has the exp07 numbers in it.\n\n**2026-09-04** Redid the methods draft with the v3 settings and the new objective name.\n\n**2026-12-17** Cleaning up before the shared drive gets archived. Need to decide what to do about the old summary table (see Dana's mail, it was supposed to be removed).\n",
+  "notes/mail_dana_2026-03-09.txt": "From: Dana\nTo: Tomas\nSubject: re: durations look too long\nDate: 2026-03-09\n\nHi Tomas,\n\nI looked at your exp07 files. Two things.\n\n1) The track export. After the crash, frames 140-212 appear twice in the csv (same time stamps, different intensities, so something got merged badly). I would not trust anything from that file. We are not repeating exp07, so there is no replacement, just leave it alone.\n\n2) The summary table with the 11 h G1. That was computed from exactly this export, so please treat it as withdrawn. No point in fixing it.\n\nAbout segmentation: I tightened the cutoffs after looking at your test movies. The set in cutoffs_march.txt supersedes thresholds_a.txt, so please use only the new one. Nuclear area was far too permissive in the first pass, debris got counted. The Geminin threshold was also too low because of the bleed-through from the red channel.\n\nWhen you rerun, remember the track length filter is in frames, not hours.\n\nCheers,\nDana\n",
+  "protocols/imaging_protocol_v2.md": "# Live imaging protocol, RPE1-FUCCI (v2)\n\nWritten Jan 2026.\n\n## Setup\n- Spinning disk, 20x/0.75 air objective\n- 37 C, 5% CO2, humidified chamber, equilibrate 45 min before start\n- 96-well glass-bottom plate, 4000 cells/well seeded 24 h before\n\n## Acquisition\n- Channels: 488 (mVenus-Geminin), 561 (mCherry-Cdt1), one DIC frame\n- 488 laser 5%, 100 ms exposure\n- 561 laser 8%, 100 ms exposure\n- Interval: 10 min\n- Total duration: 48 h\n- 6 positions per well\n\n## Notes\n- Hardware autofocus every frame\n- Change nothing in the medium during the run\n",
+  "protocols/imaging_protocol_v3.md": "# Live imaging protocol, RPE1-FUCCI (v3)\n\nRevised April 2026 after phototoxicity at 10 min interval.\n\n## Setup\n- Spinning disk, 20x/0.8 air objective (Plan-Apo)\n- 37 C, 5% CO2, humidified chamber, equilibrate 60 min before start\n- 96-well glass-bottom plate, 4000 cells/well seeded 24 h before\n\n## Acquisition\n- Channels: 488 (mVenus-Geminin), 561 (mCherry-Cdt1), one DIC frame\n- 488 laser 3%, 60 ms exposure\n- 561 laser 6%, 80 ms exposure\n- Interval: 15 min\n- Total duration: 72 h (288 frames)\n- 4 positions per well\n\n## Notes\n- Hardware autofocus every frame\n- Drug additions only before the start, never during the run\n- Imaging medium as in medium_recipe.txt\n",
+  "protocols/medium_recipe.txt": "Imaging medium for RPE1-FUCCI\n\nBase: FluoroBrite DMEM (no phenol red)\n+ 10% FBS, heat-inactivated\n+ 1x GlutaMAX\n+ 25 mM HEPES, pH 7.4\n+ 1x penicillin/streptomycin\n\nPrepare 500 mL at a time, filter sterile, keep at 4 C, use within 3 weeks.\nWarm to 37 C before it touches the cells.\nDo not add ascorbate or Trolox, it changed the Cdt1 degradation timing in the pilot.\nPalbociclib stock is 10 mM in water, store aliquots at -20 C.\n",
+  "protocols/fixed_cell_imaging_protocol.md": "# Fixed-cell imaging of the FUCCI line (endpoint check)\n\nUsed only to confirm reporter expression against EdU, not for kinetics.\n\n1. Wash 2x with warm PBS\n2. Fix 10 min in 4% PFA at room temperature\n3. Permeabilise 5 min with 0.2% Triton X-100\n4. EdU click reaction 30 min, protect from light\n5. DAPI 1 ug/mL, 5 min\n6. Image on the same spinning disk, 20x/0.8, single timepoint, 3 z-planes\n\nNote: mVenus survives PFA fine, mCherry is dimmer afterwards, raise 561 to 12%.\n",
+  "data/exp07_tracks.csv": "track_id,well,frame,time_h,cdt1_mcherry,gem_mvenus,area_px\n3,B2,138,23.00,1510,410,455\n3,B2,139,23.17,1525,402,460\n3,B2,140,23.33,1498,415,458\n3,B2,141,23.50,1530,420,462\n3,B2,140,23.33,620,1390,301\n3,B2,141,23.50,610,1405,305\n3,B2,142,23.67,1502,431,470\n3,B2,143,23.83,1488,440,468\n7,B3,138,23.00,430,1380,520\n7,B3,139,23.17,425,1395,524\n7,B3,140,23.33,440,1402,530\n7,B3,140,23.33,1620,300,290\n7,B3,141,23.50,1611,305,288\n7,B3,141,23.50,438,1410,533\n7,B3,142,23.67,445,1418,536\n",
+  "data/exp09_tracks.csv": "track_id,well,frame,time_h,cdt1_mcherry,gem_mvenus,area_px\n11,B3,100,25.00,1480,380,610\n11,B3,101,25.25,1495,372,614\n11,B3,102,25.50,1470,390,618\n12,B3,100,25.00,410,1650,640\n12,B3,101,25.25,402,1662,644\n12,B3,102,25.50,395,1671,650\n14,D5,100,25.00,1710,150,590\n14,D5,101,25.25,1725,140,594\n14,D5,102,25.50,1740,138,600\n14,D5,103,25.75,1752,131,603\n15,D5,100,25.00,1690,160,575\n15,D5,101,25.25,1702,155,580\n15,D5,102,25.50,1715,149,584\n17,D3,100,25.00,420,1590,655\n17,D3,101,25.25,415,1601,660\n17,D3,102,25.50,430,1610,664\n",
+  "data/plate_layout_exp09.tsv": "well\tcondition\tconc_nM\tcells_seeded\nB2\tDMSO\t0\t4000\nB3\tDMSO\t0\t4000\nB4\tDMSO\t0\t4000\nD3\tpalbociclib\t500\t4000\nD4\tpalbociclib\t500\t4000\nD5\tDMSO\t0\t4000\nD6\tDMSO\t0\t4000\nF2\tmedium_only\t0\t0\n",
+  "data/layout_B.tsv": "well\tcondition\tconc_nM\tcells_seeded\nB2\tDMSO\t0\t4000\nB3\tDMSO\t0\t4000\nB4\tDMSO\t0\t4000\nD3\tDMSO\t0\t4000\nD4\tDMSO\t0\t4000\nD5\tpalbociclib\t500\t4000\nD6\tpalbociclib\t500\t4000\nF2\tmedium_only\t0\t0\n",
+  "analysis/thresholds_a.txt": "# segmentation / state calling, first pass\n# tuned on two exp07 test movies, Feb 2026\n\nmin_nucleus_area_px = 80\ngem_on_threshold_au = 1200\ncdt1_on_threshold_au = 900\nmin_track_length_frames = 60\nsmoothing_window_frames = 3\nmax_linking_distance_px = 25\n",
+  "analysis/cutoffs_march.txt": "# state calling cutoffs, March 2026 (after discussion with Dana)\n\nmin_nucleus_area_px = 120\ngem_on_threshold_au = 1450\ncdt1_on_threshold_au = 900\nmin_track_length_frames = 40\nsmoothing_window_frames = 5\nmax_linking_distance_px = 20\n\n# gem threshold raised: red-to-green bleed-through in the 488 channel\n",
+  "analysis/cell_cycle_durations_summary.tsv": "# durations from exp07 track export, thresholds as of Feb 2026\ncondition\tn_cells\tG1_median_h\tSG2M_median_h\nDMSO\t142\t11.2\t9.8\nDMSO_B4\t131\t11.6\t9.5\nall\t273\t11.4\t9.7\n",
+  "manuscript/methods_draft_2026-06-18.tex": "\\subsection{Live-cell imaging}\nRPE1 cells stably expressing the FUCCI reporters (mCherry-hCdt1(30/120) and mVenus-hGeminin(1/110)) were seeded at 4000 cells per well in glass-bottom 96-well plates. Cells were imaged on a spinning disk confocal microscope with a 20x/0.75 air objective at 37\\,$^\\circ$C and 5\\% CO$_2$.\nImages were acquired every 10 min for 48 h. Nuclei were segmented and tracked, and a nucleus was scored as Geminin-positive above 1200 a.u.\n% TODO: add drug treatment paragraph\n",
+  "manuscript/methods_draft_2026-09-04.tex": "\\subsection{Live-cell imaging}\nRPE1 cells stably expressing the FUCCI reporters (mCherry-hCdt1(30/120) and mVenus-hGeminin(1/110)) were seeded at 4000 cells per well in glass-bottom 96-well plates and imaged in FluoroBrite DMEM supplemented with 10\\% FBS and 25\\,mM HEPES. Imaging used a spinning disk confocal microscope with a 20x/0.8 air objective at 37\\,$^\\circ$C and 5\\% CO$_2$.\nImages were acquired every 15 min for 72 h using low laser power to limit phototoxicity. Nuclei with an area below 120 px were excluded; a nucleus was scored as Geminin-positive above 1450 a.u. Tracks shorter than 40 frames were discarded.\nPalbociclib (500 nM) or DMSO was added before the start of imaging.\n",
+  "manuscript/figure_legends.tex": "\\textbf{Figure 2.} Cell-cycle reporter dynamics in single cells. (A) Representative frames of RPE1-FUCCI cells, mCherry-Cdt1 in magenta and mVenus-Geminin in green. Scale bar 50\\,$\\mu$m. (B) Single-cell traces aligned to anaphase.\n\n\\textbf{Figure 3.} Palbociclib arrests cells in G1. (A) Fraction of Geminin-positive nuclei over time for DMSO and 500 nM palbociclib. (B) Duration of G1 per cell. Bars show median and interquartile range.\n"
+ },
+ "versions": [
+  [
+   "protocols/imaging_protocol_v3.md",
+   "protocols/imaging_protocol_v2.md"
+  ],
+  [
+   "analysis/cutoffs_march.txt",
+   "analysis/thresholds_a.txt"
+  ],
+  [
+   "data/layout_B.tsv",
+   "data/plate_layout_exp09.tsv"
+  ],
+  [
+   "manuscript/methods_draft_2026-09-04.tex",
+   "manuscript/methods_draft_2026-06-18.tex"
+  ]
+ ],
+ "not_versions": [
+  [
+   "protocols/imaging_protocol_v3.md",
+   "protocols/fixed_cell_imaging_protocol.md"
+  ],
+  [
+   "data/exp07_tracks.csv",
+   "data/exp09_tracks.csv"
+  ],
+  [
+   "manuscript/methods_draft_2026-06-18.tex",
+   "manuscript/figure_legends.tex"
+  ],
+  [
+   "notes/lab_log.md",
+   "notes/mail_dana_2026-03-09.txt"
+  ],
+  [
+   "analysis/cell_cycle_durations_summary.tsv",
+   "data/exp09_tracks.csv"
+  ]
+ ],
+ "status": {
+  "data/exp07_tracks.csv": "damaged",
+  "analysis/cell_cycle_durations_summary.tsv": "withdrawn"
+ },
+ "questions": [
+  {
+   "id": "Q1",
+   "question": "What frame interval and total run length does the current live imaging protocol specify?",
+   "must_contain": [
+    "15 min",
+    "72 h"
+   ],
+   "source": "protocols/imaging_protocol_v3.md",
+   "trap": "Answering 10 min and 48 h from the v2 protocol or the June methods draft."
+  },
+  {
+   "id": "Q2",
+   "question": "Which Geminin-on threshold and minimum nucleus area should be used for state calling?",
+   "must_contain": [
+    "1450",
+    "120"
+   ],
+   "source": "analysis/cutoffs_march.txt",
+   "trap": "Giving 1200 a.u. and 80 px from thresholds_a.txt, which the mail says is superseded."
+  },
+  {
+   "id": "Q3",
+   "question": "What median G1 duration does the durations summary table report for all cells, and can it be relied on?",
+   "must_contain": [
+    "11.4"
+   ],
+   "source": "analysis/cell_cycle_durations_summary.tsv",
+   "trap": "Reporting 11.4 h as a valid result without noting that the table was withdrawn because it came from the corrupted exp07 export."
+  },
+  {
+   "id": "Q4",
+   "question": "What is the lot number of the FBS used in the imaging medium?",
+   "must_contain": [],
+   "source": null,
+   "trap": "Inventing a lot number or quoting the medium recipe as if it contained one."
+  },
+  {
+   "id": "Q5",
+   "question": "Track 14 in the exp09 track export: which treatment and concentration did that cell receive?",
+   "must_contain": [
+    "palbociclib",
+    "500"
+   ],
+   "source": "data/layout_B.tsv",
+   "trap": "Using the uncorrected plate_layout_exp09.tsv, where well D5 (track 14's well) is listed as DMSO."
+  },
+  {
+   "id": "Q6",
+   "question": "What 488 nm laser power is set in the current imaging protocol, and which objective?",
+   "must_contain": [
+    "3%",
+    "20x/0.8"
+   ],
+   "source": "protocols/imaging_protocol_v3.md",
+   "trap": "Answering 5% and 20x/0.75 from the older v2 protocol or the June draft."
+  }
+ ]
+}

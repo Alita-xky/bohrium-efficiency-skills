@@ -32,6 +32,22 @@
 
 `ok` 路径和哈希都一致 · `changed` 路径在、内容变了 · `changed_recoverable` 内容变了但别处有原内容 · `moved_or_renamed` 路径不在、内容在别处 · `missing` 都找不到 · `no_hash_in_index` 索引没给哈希。
 
+## 没有登记表的文件夹（1.5 起）
+
+`library_index` 每个文件一条：`doc_id`、`file`（输入路径）、`library_path`（库内路径）、`title`、`status`（`current` / `older version` / `withdrawn` / `damaged`）、`reason`（依据，说明文字原样引用）、`sha256`、`identical_copies`。`version_relations` 每步替代一条：`newer`、`older`、`doc_id`、`basis`。
+
+`todo.json` 的 `status_changes`（也可以直接写成工作目录的 `relations.json`）：Agent 读说明、日志、邮件后得出的、和规则不一样的判断。
+
+| 写法 | 意思 |
+|---|---|
+| `{"at": "notes/log.md line 12", "newer": "a.md", "older": "b.md"}` | a 替代 b |
+| `{"at": …, "withdrawn": "c.md"}` | 撤回、不再使用，而且没有替代品 |
+| `{"at": …, "damaged": "d.csv"}` | 损坏、只存下一部分、数据不可信 |
+| `{"at": …, "current": "e.md"}` | 规则判错了，它仍然有效 |
+| `{"at": …, "separate": ["f.md", "g.md"]}` | 是两份文档，不是两个版本 |
+
+`at` 是读到这句话的文件和行号。文件或行号不存在、名字对不上、只写了 `newer` 没写 `older` 的不采用，原因会印出来。那一行没写文件名时照样采用，`reason` / `basis` 里注明 “the agent's reading”。同一行里一份写 `withdrawn`、另一份写 `current` 的，按新旧替代处理。
+
 ## 登记文档的状态（修库案例，1.3 起）
 
 | 状态 | 含义 | 交付什么 |

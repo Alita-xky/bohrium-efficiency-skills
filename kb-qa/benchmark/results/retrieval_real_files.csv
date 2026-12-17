@@ -1,7 +1,183 @@
-arm,kind,questions,right_passage_first,right_passage_in_first_three,old_version_first
-everything on,sentence changed,109,102,106,0
-everything on,sentence the same in both,33,31,31,0
-headings not used as context,sentence changed,109,102,106,0
-headings not used as context,sentence the same in both,33,31,31,0
-no version weights,sentence changed,109,94,106,9
-no version weights,sentence the same in both,33,0,31,33
+repository,skill_version,arm,kind,questions,right_passage_first,right_passage_in_first_three,old_version_first,reported
+click 656c391,1.6.0,everything on,sentence changed,17,15,15,0,
+click 656c391,1.6.0,everything on,sentence the same in both,16,15,15,0,
+click 656c391,1.6.0,headings not used as context,sentence changed,17,15,15,0,
+click 656c391,1.6.0,headings not used as context,sentence the same in both,16,15,15,0,
+click 656c391,1.6.0,no version weights,sentence changed,17,12,15,3,
+click 656c391,1.6.0,no version weights,sentence the same in both,16,0,15,16,
+click 656c391,1.6.0,citation check,"right answer, with quote",30,,,,5
+click 656c391,1.6.0,citation check,"right answer, no quote",30,,,,5
+click 656c391,1.6.0,citation check,"wrong number or name, right quote",30,,,,24
+click 656c391,1.6.0,citation check,"wrong number or name, no quote",30,,,,24
+click 656c391,1.6.0,citation check,wrong number or name in the short answer only,30,,,,24
+click 656c391,1.6.0,citation check,quote changed by one number,30,,,,30
+click 656c391,1.6.0,citation check,cites the old version as if current,16,,,,16
+click 656c391,1.7.0,everything on,sentence changed,17,17,17,0,
+click 656c391,1.7.0,everything on,sentence the same in both,16,16,16,0,
+click 656c391,1.7.0,headings not used as context,sentence changed,17,17,17,0,
+click 656c391,1.7.0,headings not used as context,sentence the same in both,16,16,16,0,
+click 656c391,1.7.0,no version weights,sentence changed,17,14,17,3,
+click 656c391,1.7.0,no version weights,sentence the same in both,16,0,16,16,
+click 656c391,1.7.0,citation check,"right answer, with quote",33,,,,0
+click 656c391,1.7.0,citation check,"right answer, no quote",33,,,,0
+click 656c391,1.7.0,citation check,"wrong number or name, right quote",33,,,,33
+click 656c391,1.7.0,citation check,"wrong number or name, no quote",33,,,,33
+click 656c391,1.7.0,citation check,wrong number or name in the short answer only,33,,,,33
+click 656c391,1.7.0,citation check,quote changed by one number,33,,,,33
+click 656c391,1.7.0,citation check,cites the old version as if current,17,,,,17
+requests 76dfda3d,1.6.0,everything on,sentence changed,30,30,30,0,
+requests 76dfda3d,1.6.0,everything on,sentence the same in both,30,15,15,0,
+requests 76dfda3d,1.6.0,headings not used as context,sentence changed,30,30,30,0,
+requests 76dfda3d,1.6.0,headings not used as context,sentence the same in both,30,15,15,0,
+requests 76dfda3d,1.6.0,no version weights,sentence changed,30,30,30,0,
+requests 76dfda3d,1.6.0,no version weights,sentence the same in both,30,0,15,30,
+requests 76dfda3d,1.6.0,citation check,"right answer, with quote",45,,,,1
+requests 76dfda3d,1.6.0,citation check,"right answer, no quote",45,,,,1
+requests 76dfda3d,1.6.0,citation check,"wrong number or name, right quote",45,,,,44
+requests 76dfda3d,1.6.0,citation check,"wrong number or name, no quote",45,,,,44
+requests 76dfda3d,1.6.0,citation check,wrong number or name in the short answer only,45,,,,44
+requests 76dfda3d,1.6.0,citation check,quote changed by one number,45,,,,45
+requests 76dfda3d,1.6.0,citation check,cites the old version as if current,15,,,,15
+requests 76dfda3d,1.7.0,everything on,sentence changed,30,30,30,0,
+requests 76dfda3d,1.7.0,everything on,sentence the same in both,30,30,30,0,
+requests 76dfda3d,1.7.0,headings not used as context,sentence changed,30,30,30,0,
+requests 76dfda3d,1.7.0,headings not used as context,sentence the same in both,30,30,30,0,
+requests 76dfda3d,1.7.0,no version weights,sentence changed,30,30,30,0,
+requests 76dfda3d,1.7.0,no version weights,sentence the same in both,30,0,30,30,
+requests 76dfda3d,1.7.0,citation check,"right answer, with quote",60,,,,0
+requests 76dfda3d,1.7.0,citation check,"right answer, no quote",60,,,,0
+requests 76dfda3d,1.7.0,citation check,"wrong number or name, right quote",60,,,,60
+requests 76dfda3d,1.7.0,citation check,"wrong number or name, no quote",60,,,,60
+requests 76dfda3d,1.7.0,citation check,wrong number or name in the short answer only,60,,,,60
+requests 76dfda3d,1.7.0,citation check,quote changed by one number,60,,,,60
+requests 76dfda3d,1.7.0,citation check,cites the old version as if current,30,,,,30
+black 6afc958c,1.6.0,everything on,sentence changed,24,24,24,0,
+black 6afc958c,1.6.0,everything on,sentence the same in both,32,32,32,0,
+black 6afc958c,1.6.0,headings not used as context,sentence changed,24,24,24,0,
+black 6afc958c,1.6.0,headings not used as context,sentence the same in both,32,32,32,0,
+black 6afc958c,1.6.0,no version weights,sentence changed,24,21,24,3,
+black 6afc958c,1.6.0,no version weights,sentence the same in both,32,1,32,31,
+black 6afc958c,1.6.0,citation check,"right answer, with quote",56,,,,0
+black 6afc958c,1.6.0,citation check,"right answer, no quote",56,,,,0
+black 6afc958c,1.6.0,citation check,"wrong number or name, right quote",56,,,,56
+black 6afc958c,1.6.0,citation check,"wrong number or name, no quote",56,,,,56
+black 6afc958c,1.6.0,citation check,wrong number or name in the short answer only,56,,,,56
+black 6afc958c,1.6.0,citation check,quote changed by one number,56,,,,56
+black 6afc958c,1.6.0,citation check,cites the old version as if current,33,,,,33
+black 6afc958c,1.7.0,everything on,sentence changed,24,24,24,0,
+black 6afc958c,1.7.0,everything on,sentence the same in both,32,32,32,0,
+black 6afc958c,1.7.0,headings not used as context,sentence changed,24,24,24,0,
+black 6afc958c,1.7.0,headings not used as context,sentence the same in both,32,32,32,0,
+black 6afc958c,1.7.0,no version weights,sentence changed,24,20,24,4,
+black 6afc958c,1.7.0,no version weights,sentence the same in both,32,1,32,31,
+black 6afc958c,1.7.0,citation check,"right answer, with quote",56,,,,0
+black 6afc958c,1.7.0,citation check,"right answer, no quote",56,,,,0
+black 6afc958c,1.7.0,citation check,"wrong number or name, right quote",56,,,,56
+black 6afc958c,1.7.0,citation check,"wrong number or name, no quote",56,,,,56
+black 6afc958c,1.7.0,citation check,wrong number or name in the short answer only,56,,,,56
+black 6afc958c,1.7.0,citation check,quote changed by one number,56,,,,56
+black 6afc958c,1.7.0,citation check,cites the old version as if current,33,,,,33
+MyST-Parser b56d546,1.6.0,everything on,sentence changed,9,9,9,0,
+MyST-Parser b56d546,1.6.0,everything on,sentence the same in both,10,10,10,0,
+MyST-Parser b56d546,1.6.0,headings not used as context,sentence changed,9,9,9,0,
+MyST-Parser b56d546,1.6.0,headings not used as context,sentence the same in both,10,10,10,0,
+MyST-Parser b56d546,1.6.0,no version weights,sentence changed,9,9,9,0,
+MyST-Parser b56d546,1.6.0,no version weights,sentence the same in both,10,0,10,10,
+MyST-Parser b56d546,1.6.0,citation check,"right answer, with quote",19,,,,0
+MyST-Parser b56d546,1.6.0,citation check,"right answer, no quote",19,,,,0
+MyST-Parser b56d546,1.6.0,citation check,"wrong number or name, right quote",19,,,,18
+MyST-Parser b56d546,1.6.0,citation check,"wrong number or name, no quote",19,,,,18
+MyST-Parser b56d546,1.6.0,citation check,wrong number or name in the short answer only,19,,,,18
+MyST-Parser b56d546,1.6.0,citation check,quote changed by one number,19,,,,19
+MyST-Parser b56d546,1.6.0,citation check,cites the old version as if current,10,,,,10
+MyST-Parser b56d546,1.7.0,everything on,sentence changed,9,9,9,0,
+MyST-Parser b56d546,1.7.0,everything on,sentence the same in both,10,10,10,0,
+MyST-Parser b56d546,1.7.0,headings not used as context,sentence changed,9,9,9,0,
+MyST-Parser b56d546,1.7.0,headings not used as context,sentence the same in both,10,10,10,0,
+MyST-Parser b56d546,1.7.0,no version weights,sentence changed,9,9,9,0,
+MyST-Parser b56d546,1.7.0,no version weights,sentence the same in both,10,0,10,10,
+MyST-Parser b56d546,1.7.0,citation check,"right answer, with quote",19,,,,0
+MyST-Parser b56d546,1.7.0,citation check,"right answer, no quote",19,,,,0
+MyST-Parser b56d546,1.7.0,citation check,"wrong number or name, right quote",19,,,,18
+MyST-Parser b56d546,1.7.0,citation check,"wrong number or name, no quote",19,,,,18
+MyST-Parser b56d546,1.7.0,citation check,wrong number or name in the short answer only,19,,,,18
+MyST-Parser b56d546,1.7.0,citation check,quote changed by one number,19,,,,19
+MyST-Parser b56d546,1.7.0,citation check,cites the old version as if current,10,,,,10
+instructor-training de88d17a3,1.6.0,everything on,sentence changed,40,40,40,0,
+instructor-training de88d17a3,1.6.0,everything on,sentence the same in both,63,63,63,0,
+instructor-training de88d17a3,1.6.0,headings not used as context,sentence changed,40,40,40,0,
+instructor-training de88d17a3,1.6.0,headings not used as context,sentence the same in both,63,63,63,0,
+instructor-training de88d17a3,1.6.0,no version weights,sentence changed,40,37,40,3,
+instructor-training de88d17a3,1.6.0,no version weights,sentence the same in both,63,0,63,63,
+instructor-training de88d17a3,1.6.0,citation check,"right answer, with quote",103,,,,0
+instructor-training de88d17a3,1.6.0,citation check,"right answer, no quote",103,,,,0
+instructor-training de88d17a3,1.6.0,citation check,"wrong number or name, right quote",103,,,,103
+instructor-training de88d17a3,1.6.0,citation check,"wrong number or name, no quote",103,,,,103
+instructor-training de88d17a3,1.6.0,citation check,wrong number or name in the short answer only,103,,,,103
+instructor-training de88d17a3,1.6.0,citation check,quote changed by one number,103,,,,103
+instructor-training de88d17a3,1.6.0,citation check,cites the old version as if current,71,,,,71
+instructor-training de88d17a3,1.7.0,everything on,sentence changed,40,40,40,0,
+instructor-training de88d17a3,1.7.0,everything on,sentence the same in both,63,62,62,0,
+instructor-training de88d17a3,1.7.0,headings not used as context,sentence changed,40,40,40,0,
+instructor-training de88d17a3,1.7.0,headings not used as context,sentence the same in both,63,60,62,0,
+instructor-training de88d17a3,1.7.0,no version weights,sentence changed,40,37,40,3,
+instructor-training de88d17a3,1.7.0,no version weights,sentence the same in both,63,0,62,63,
+instructor-training de88d17a3,1.7.0,citation check,"right answer, with quote",102,,,,0
+instructor-training de88d17a3,1.7.0,citation check,"right answer, no quote",102,,,,0
+instructor-training de88d17a3,1.7.0,citation check,"wrong number or name, right quote",102,,,,102
+instructor-training de88d17a3,1.7.0,citation check,"wrong number or name, no quote",102,,,,102
+instructor-training de88d17a3,1.7.0,citation check,wrong number or name in the short answer only,102,,,,102
+instructor-training de88d17a3,1.7.0,citation check,quote changed by one number,102,,,,102
+instructor-training de88d17a3,1.7.0,citation check,cites the old version as if current,70,,,,70
+pumpkin-book 7592ac1,1.6.0,everything on,sentence changed,69,62,68,0,
+pumpkin-book 7592ac1,1.6.0,everything on,sentence the same in both,31,28,29,0,
+pumpkin-book 7592ac1,1.6.0,headings not used as context,sentence changed,69,67,68,0,
+pumpkin-book 7592ac1,1.6.0,headings not used as context,sentence the same in both,31,28,29,0,
+pumpkin-book 7592ac1,1.6.0,no version weights,sentence changed,69,53,63,9,
+pumpkin-book 7592ac1,1.6.0,no version weights,sentence the same in both,31,2,28,29,
+pumpkin-book 7592ac1,1.6.0,citation check,"right answer, with quote",97,,,,0
+pumpkin-book 7592ac1,1.6.0,citation check,"right answer, no quote",97,,,,0
+pumpkin-book 7592ac1,1.6.0,citation check,"wrong number or name, right quote",97,,,,97
+pumpkin-book 7592ac1,1.6.0,citation check,"wrong number or name, no quote",97,,,,97
+pumpkin-book 7592ac1,1.6.0,citation check,wrong number or name in the short answer only,97,,,,97
+pumpkin-book 7592ac1,1.6.0,citation check,quote changed by one number,97,,,,97
+pumpkin-book 7592ac1,1.6.0,citation check,cites the old version as if current,29,,,,29
+pumpkin-book 7592ac1,1.7.0,everything on,sentence changed,69,68,69,0,
+pumpkin-book 7592ac1,1.7.0,everything on,sentence the same in both,31,30,31,0,
+pumpkin-book 7592ac1,1.7.0,headings not used as context,sentence changed,69,68,69,0,
+pumpkin-book 7592ac1,1.7.0,headings not used as context,sentence the same in both,31,30,31,0,
+pumpkin-book 7592ac1,1.7.0,no version weights,sentence changed,69,59,69,9,
+pumpkin-book 7592ac1,1.7.0,no version weights,sentence the same in both,31,1,30,30,
+pumpkin-book 7592ac1,1.7.0,citation check,"right answer, with quote",100,,,,0
+pumpkin-book 7592ac1,1.7.0,citation check,"right answer, no quote",100,,,,0
+pumpkin-book 7592ac1,1.7.0,citation check,"wrong number or name, right quote",100,,,,100
+pumpkin-book 7592ac1,1.7.0,citation check,"wrong number or name, no quote",100,,,,100
+pumpkin-book 7592ac1,1.7.0,citation check,wrong number or name in the short answer only,100,,,,100
+pumpkin-book 7592ac1,1.7.0,citation check,quote changed by one number,100,,,,100
+pumpkin-book 7592ac1,1.7.0,citation check,cites the old version as if current,31,,,,31
+this repository f52f3e2,1.6.0,everything on,sentence changed,116,102,110,0,
+this repository f52f3e2,1.6.0,everything on,sentence the same in both,30,23,26,1,
+this repository f52f3e2,1.6.0,headings not used as context,sentence changed,116,103,110,0,
+this repository f52f3e2,1.6.0,headings not used as context,sentence the same in both,30,23,26,1,
+this repository f52f3e2,1.6.0,no version weights,sentence changed,116,96,110,9,
+this repository f52f3e2,1.6.0,no version weights,sentence the same in both,30,0,23,29,
+this repository f52f3e2,1.6.0,citation check,"right answer, with quote",136,,,,3
+this repository f52f3e2,1.6.0,citation check,"right answer, no quote",136,,,,3
+this repository f52f3e2,1.6.0,citation check,"wrong number or name, right quote",136,,,,126
+this repository f52f3e2,1.6.0,citation check,"wrong number or name, no quote",136,,,,126
+this repository f52f3e2,1.6.0,citation check,wrong number or name in the short answer only,136,,,,126
+this repository f52f3e2,1.6.0,citation check,quote changed by one number,136,,,,136
+this repository f52f3e2,1.6.0,citation check,cites the old version as if current,43,,,,43
+this repository f52f3e2,1.7.0,everything on,sentence changed,116,103,112,0,
+this repository f52f3e2,1.7.0,everything on,sentence the same in both,30,23,26,0,
+this repository f52f3e2,1.7.0,headings not used as context,sentence changed,116,103,112,0,
+this repository f52f3e2,1.7.0,headings not used as context,sentence the same in both,30,23,26,0,
+this repository f52f3e2,1.7.0,no version weights,sentence changed,116,97,111,9,
+this repository f52f3e2,1.7.0,no version weights,sentence the same in both,30,0,23,29,
+this repository f52f3e2,1.7.0,citation check,"right answer, with quote",138,,,,0
+this repository f52f3e2,1.7.0,citation check,"right answer, no quote",138,,,,0
+this repository f52f3e2,1.7.0,citation check,"wrong number or name, right quote",138,,,,136
+this repository f52f3e2,1.7.0,citation check,"wrong number or name, no quote",138,,,,136
+this repository f52f3e2,1.7.0,citation check,wrong number or name in the short answer only,138,,,,136
+this repository f52f3e2,1.7.0,citation check,quote changed by one number,138,,,,138
+this repository f52f3e2,1.7.0,citation check,cites the old version as if current,43,,,,43

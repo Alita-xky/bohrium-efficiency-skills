@@ -212,7 +212,7 @@
  },
  "recovery": {
   "how": "recovery.sh: \"sh recovery.sh restore F003\" copies one file back from its source; \"sh recovery.sh undo\" removes everything this ingest copied; \"sha256sum -c SHA256SUMS\" checks the copies",
-  "verify": {"checked": 11, "ok": 11, "missing": [], "changed": [], "extra": [], "at": "2026-12-17T14:06:09+08:00"},
+  "verify": {"checked": 11, "ok": 11, "missing": [], "changed": [], "extra": [], "at": "2026-12-17T16:03:41+08:00"},
   "index_reconciliation": "see index.old_index_check",
   "damaged_or_unreadable": [],
   "documents": [
@@ -227,10 +227,10 @@
   ]
  },
  "change_records": [
-  "2026-12-17T14:06:09+08:00 start: inventory, fields, analysis",
-  "2026-12-17T14:06:09+08:00 ingest with template (every document keeps its own path in the library): {\"copied\": 11, \"not_copied_duplicate\": 1}",
-  "2026-12-17T14:06:09+08:00 kbqa start: 54 passages from 11 files",
-  "2026-12-17T14:06:09+08:00 answer: 4 answers, 0 citation problems"
+  "2026-12-17T16:03:41+08:00 start: inventory, fields, analysis",
+  "2026-12-17T16:03:41+08:00 ingest with template (every document keeps its own path in the library): {\"copied\": 11, \"not_copied_duplicate\": 1}",
+  "2026-12-17T16:03:41+08:00 kbqa start: 54 passages from 11 files",
+  "2026-12-17T16:03:41+08:00 answer: 4 answers, 0 citation problems"
  ],
  "index_file": {
   "file": "library/index.json",
@@ -265,8 +265,8 @@
   "work order W2: verify all: done_with_open_items (nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name)",
   "work order W6: restore DOC-99: not_possible (nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name)"
  ],
- "tool": "kbqa 1.6.0 + rfl 1.4.0-qa",
- "generated": "2026-12-17T14:06:09+08:00",
+ "tool": "kbqa 1.7.0 + rfl 1.5.0-qa",
+ "generated": "2026-12-17T16:03:41+08:00",
  "not_included": {
   "sections": ["metadata", "checksums", "directory", "manifest", "archive", "rules_applied"],
   "why": "the case contract does not ask for them; the questions are answered from the files in place"

@@ -1,5 +1,50 @@
 # Side-by-side runs (our own cases, not the platform cases)
 
+## 1.7.0 (2026-12-17): folders without a register
+
+Cases 1 to 3 below all bring a register and a work order. Cases 4 to 10 do not: what replaces what, what was withdrawn and what is damaged is
+written only in logs and mails. Case 4 is ours. Cases 5 to 10 were written, with their answer keys, by other models that did not know the Skill;
+we checked the keys against the files. Folders 5 to 7 were used to find faults. Folders 8 to 10 were run for the first time after the code was frozen.
+
+Checks passed, all runs (Claude Haiku in headless Claude Code, isolated):
+
+| folder | no Skill | 1.6.0 | 1.7.0, first version | 1.7.0, final |
+|---|---|---|---|---|
+| 4 notes_only | 15, 12, 15 of 15 | 8, 9, 12 of 15 | — | 15 of 15 |
+| 5 live_imaging | 22, 22 of 22 | 22, 19 of 22 | 20, 20 of 22 | 22, 22 of 22 |
+| 6 battery_cathode | 19, 16 of 19 | 16 of 19 | 18, 18 of 19 | 18, 18 of 19 |
+| 7 soil_respiration | 19 of 20 | 20 of 20 | 18 of 20 | 20, 20 of 20 |
+| 8 elisa_cohort (unseen) | 18, 18 of 18 | 17, 17 of 18 | — | 18, 18 of 18 |
+| 9 heat_sink_cfd (unseen) | 18, 18 of 19 | 19, 14 of 19 | — | 18, 18 of 19 |
+| 10 ligand_synthesis (unseen) | 18, 18 of 19 | 18, 19 of 19 | — | 19, 18 of 19 |
+| 8–10 together | 108/112 | 104/112 | — | 109/112 |
+| 8–10, median seconds / USD | 100 / 0.024 | 106 / 0.036 | — | 90 / 0.028 |
+
+Reading:
+
+- **The submitted version was worse than no Skill** (folders 5, 8 and 9; on 7 and 10 it was one check better). The agent read the mail and judged correctly, but the tool asked for a line that names
+  the file and refused the judgement, so the version table still said "current". Now the agent decides and the tool does the bookkeeping: it checks that file and line
+  exist, keeps the sentence as evidence, marks a line that does not name the file as the agent's reading, and rebuilds the version table.
+- On the unseen folders the new version is level with no Skill. The difference is 1 check of 112, which is within the spread between runs.
+  **This is no evidence that the Skill is more accurate**, only that it no longer gets in the way. What it adds there is the passage behind every
+  claim, checked quotes and the search record, which these checks do not count.
+- Time is slightly shorter on the unseen folders (median 90 s against 100 s). Cost per run is about the same or higher with the Skill.
+- What is still missed: the status of a withdrawn file on folders 9 and 10 (three of four runs), and one number on folder 6 (both runs).
+- One or two runs per cell. All numbers: `benchmark/results/folders_without_register.csv`.
+
+Cases 1 to 3 were repeated once with the new code: full marks in all three (84, 104 and 114 s). The five-run table below was measured with 1.6.0.
+
+Retrieval on six public repositories (click, requests, black, MyST-Parser, instructor-training, pumpkin-book), real documents with their real earlier
+versions, 371 questions, right passage first: 343 with 1.6.0, 368 with 1.7.0 (first three: 350 and 370); the old version never first. Without version
+weights: 171, the old version first 199 times. Most of the gain comes from passages that are no longer cut in the middle of a list item; 15 of the questions are
+the same sentence of the `requests` repository, so the gain counts it 15 times. On this repository, 146 questions: 125 and 126. Questions use words of the
+text; paraphrases are not measured. Per repository: `benchmark/results/retrieval_real_files.csv`.
+
+Citation check with injected faults on the same documents: right answers wrongly reported 6 of 350 with 1.6.0, 0 of 370 with 1.7.0; a wrong number or name found
+342 of 350 and 369 of 370; changed quotes and old versions cited as current are all found. A statement turned into its opposite is still never found.
+
+50 tests.
+
 ## 1.6.0 (2026-12-17): three cases, five isolated runs per arm, scored by script
 
 | case (5 runs per arm) | runs with full marks | extras | seconds: median (range) | USD, median |

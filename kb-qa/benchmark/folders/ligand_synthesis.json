@@ -1,0 +1,115 @@
+{
+ "files": {
+  "README.md": "# PyOx mini-library\n\nEight chiral 2-(pyridin-2-yl)-4-R-oxazolines (PyOx) for the Cu/Ni screening in the Keller group.\nMade from picolinic acids + amino alcohols (amide, then mesylate/cyclisation), checked by HPLC before they go on the screening plate.\n\nLayout\n- synthesis/  procedures, ligand lists, amino alcohol stock\n- hplc/       method sheets and purity results\n- notes/      lab log, mails worth keeping\n- report/     SI skeleton and poster text\n\nPeople: Mara (synthesis + HPLC), Tobias (screening, poster), Prof. Keller (PI)\n\nPlease do not drop raw Chemstation folders in here, they live on the instrument PC (D:\\data\\PyOx).\nAnything that goes on the screening plate needs HPLC purity above the threshold set in the current HPLC method sheet.\n",
+  "synthesis/general_procedure_2025-09-02.md": "# General procedure PyOx (first version)\n\nScale: 10 mmol picolinic acid\n\n## Step 1 - amide\n- picolinic acid 1.0 equiv, amino alcohol 1.1 equiv\n- EDC.HCl 1.2 equiv, HOBt 1.2 equiv, DIPEA 2.0 equiv\n- DCM, 0.2 M, rt, 16 h\n- wash sat. NaHCO3, then brine, dry Na2SO4, concentrate\n\n## Step 2 - cyclisation\n- hydroxyamide in DCM 0.1 M, Et3N 3.0 equiv, cool to 0 C\n- MsCl 1.5 equiv dropwise, then rt 3 h\n- swap solvent to MeOH, K2CO3 3.0 equiv, reflux 4 h\n- filter, concentrate, take up in DCM, wash water\n\n## Purification\nSilica column, DCM/MeOH 98:2.\n\nTypical overall yield 45-60 %.\nProblems so far: urea/HOBt traces co-elute with the less polar ligands, cyclisation sometimes stalls at the mesylate.\n",
+  "synthesis/general_procedure_2025-11-18.md": "# General procedure PyOx (acid chloride route)\n\nScale: 10 mmol picolinic acid (5 mmol for the precious amino alcohols)\n\n## Step 1 - amide via acid chloride\n- picolinic acid + SOCl2 (5 equiv, neat), 70 C, 3 h (6-Me-picolinic acid: 2 h)\n- evaporate twice with toluene, gives the acid chloride hydrochloride as a beige solid\n- suspend in DCM 0.2 M, 0 C, add amino alcohol 1.05 equiv and Et3N 3.5 equiv (extra base for the HCl)\n- rt, 4 h, wash sat. NaHCO3, brine\n\n## Step 2 - cyclisation\n- hydroxyamide in DCM 0.1 M, Et3N 3.0 equiv, 0 C\n- MsCl 1.2 equiv, 0 C, 1 h\n- solvent swap to MeOH, K2CO3 2.0 equiv, 60 C, 2 h\n\n## Purification\nSilica, EtOAc/hexane 1:1 + 1 % Et3N (the amine stops the streaking).\n\nTypical overall yield 55-72 %.\nNo HOBt/urea issue any more. Do not scale SOCl2 step above 20 mmol without a proper scrubber.\n",
+  "synthesis/ligand_list_v1.csv": "id,R_group,amino_alcohol,acid,planned_scale_mmol\nL01,iPr,L-valinol,picolinic acid,10\nL02,tBu,L-tert-leucinol,picolinic acid,10\nL03,Ph,(S)-phenylglycinol,picolinic acid,10\nL04,Bn,L-phenylalaninol,picolinic acid,10\nL05,Me,L-alaninol,picolinic acid,10\nL06,iBu,L-leucinol,picolinic acid,10\n",
+  "synthesis/ligand_list.csv": "id,R_group,amino_alcohol,acid,scale_mmol,isolated_yield_pct,appearance\nL01,iPr,L-valinol,picolinic acid,10,68,colourless oil\nL02,tBu,L-tert-leucinol,picolinic acid,10,72,white solid\nL03,Ph,(S)-phenylglycinol,picolinic acid,10,61,white solid\nL04,Bn,L-phenylalaninol,picolinic acid,10,64,pale yellow oil\nL05,Me,L-alaninol,picolinic acid,8,55,colourless oil\nL06,sBu,L-isoleucinol,picolinic acid,10,66,colourless oil\nL07,Cy,(S)-cyclohexylglycinol,picolinic acid,5,58,white solid\nL08,iPr,L-valinol,6-methylpicolinic acid,5,49,pale yellow oil\n",
+  "synthesis/building_blocks_stock.tsv": "reagent\tsupplier\tamount_g\tlot\topened\nL-valinol\tTCI\t25\tKQ4412\t2025-08-20\nL-tert-leucinol\tFluorochem\t10\tF77120\t2025-08-20\n(S)-phenylglycinol\tSigma\t25\t0B8821\t2025-08-27\nL-phenylalaninol\tSigma\t10\t0C1190\t2025-08-27\nL-alaninol\tTCI\t10\tLD3305\t2025-09-01\nL-isoleucinol\tAlfa\t5\tZ31907\t2025-11-21\n(S)-cyclohexylglycinol\tEnamine\t2\tEN-5521\t2025-11-24\npicolinic acid\tSigma\t100\t0A5532\t2025-08-18\n6-methylpicolinic acid\tAbcr\t5\tAB4410\t2025-11-24\nthionyl chloride\tMerck\t250 mL\tS2218\t2025-11-10\n",
+  "hplc/method_A.txt": "HPLC method A - PyOx purity (Oct 2025)\n\nInstrument : Agilent 1260, DAD\nColumn     : Zorbax Eclipse Plus C18, 150 x 4.6 mm, 5 um\nEluent     : MeCN / water (+0.1 % TFA) 40:60, isocratic\nFlow       : 1.0 mL/min\nTemp       : 25 C\nInjection  : 5 uL, 1 mg/mL in MeCN\nDetection  : 254 nm\nRun time   : 10 min\n\nPurity = main peak area % at 254 nm.\nAcceptance for library ligands: >= 95 %.\n\nObserved tR (approx.): L01 4.2, L02 5.9, L03 6.3, L04 7.0 min\nL03 tails badly with TFA, integration of the shoulder is a judgement call.\n",
+  "hplc/gradient_setup.txt": "HPLC - PyOx purity, gradient\n\nInstrument : Agilent 1260, DAD\nColumn     : Phenomenex Kinetex Biphenyl, 100 x 4.6 mm, 2.6 um\nA          : 10 mM ammonium acetate in water\nB          : MeCN\nGradient   : 0 min 10 % B -> 8 min 90 % B, hold to 10 min, 10.1 min 10 % B, stop 15 min\nFlow       : 0.8 mL/min\nTemp       : 30 C\nInjection  : 2 uL, 0.5 mg/mL in MeCN/water 1:1\nDetection  : 270 nm (DAD 210-400 nm stored)\n\nBlank injection before every sample.\nPurity = main peak area % at 270 nm; solvent front and blank peaks excluded.\nAcceptance for library ligands: >= 97 %.\n\nTailing of the pyridine ligands is gone at this pH.\n",
+  "hplc/purity_batch1.csv": "ligand,method,injection_date,tR_min,purity_area_pct_254nm\nL01,A,2025-10-14,4.21,98.4\nL02,A,2025-10-14,5.87,99.1\nL03,A,2025-10-15,6.34,96.8\nL04,A,2025-10-15,7.02,97.5\n",
+  "hplc/purity_batch2.csv": "ligand,method,injection_date,tR_min,purity_area_pct_270nm\nL05,gradient,2025-12-02,3.12,98.9\nL06,gradient,2025-12-02,6.48,97.7\nL07,gradient,2025-12-02,7.91,99.3\nL08,gradient,2025-12-03,5.60,94.2\nL03,gradient,2025-12-03,6.05,95.9\n",
+  "hplc/stability_check_L02.txt": "Stability check L02 - stored 4 weeks, rt, under air\nInjected 2025-12-05, gradient method, 270 nm\n\ninj  sample     area_main   area_total   purity_%\n1    blank      -           -            -\n2    L02_4wk    1834.2      2572.1       71.3\n3    L02_4wk    1790.8      2610.4       68.6\n\n[WARNING] DAD lamp intensity low (UV, 38 % of reference)\n[WARNING] Baseline drift > 5 mAU/min in run 2\n[WARNING] Baseline drift > 5 mAU/min in run 3\n\nPeaks at tR 2.1 and 3.4 min are unassigned (drift or degradation?).\nNo fresh L02 reference run on the same day.\n",
+  "notes/lab_log.txt": "lab log - Mara - PyOx\n\n2025-09-02  First batch of amide couplings started, EDC/HOBt as planned. Wrote the procedure down (general_procedure_2025-09-02).\n2025-10-14  L01, L02 on the HPLC, method A. Fine. L03 next day, tailing again, ugh.\n2025-11-04  Swapped the Zorbax for the Kinetex biphenyl and moved to ammonium acetate. gradient_setup.txt is the method from now on for everything. method_A.txt only stays because the October numbers were measured with it, nobody should run new samples that way.\n2025-11-18  Acid chloride route works much better than EDC (no urea mess, cyclisation goes through in 2 h). New procedure file written, the September one is obsolete.\n2025-11-20  Leucinol product just will not clean up, oily mix of two spots. Dropped it, using isoleucinol for L06 instead, and added the cyclohexylglycinol (L07) and the 6-Me-picolinic acid ligand (L08). The first ligand list is dead, the new one has yields.\n2025-12-02  Batch 2 on the HPLC. L08 only 94 %, needs another column. Rechecked L03 as well, not as nice as in October.\n2025-12-05  Tried a stability check on L02. Lamp is dying, baseline all over the place, the 71 % is rubbish. Will redo after the lamp swap, nothing booked yet.\n2025-12-10  Tobias' poster abstract says >99 % for everything. Prof. Keller asked to pull it (see his mail), done. Will have to be rewritten once L08 is clean.\n",
+  "notes/mail_PI_2025-12-09.txt": "From: Prof. Keller\nTo: Mara\nCc: Tobias\nDate: 9 Dec 2025\nSubject: PyOx purity numbers\n\nMara,\n\nthanks for the batch 2 table. A few things:\n\n1. L03 and L08 are both under our 97 % line. L08 needs repurification before it goes anywhere near the screening plate. L03 as well, if you have material left.\n2. Tobias, please pull the poster abstract. \">99 % purity for all eight\" is simply not what the HPLC shows. Do not circulate that text any further.\n3. The SI skeleton should be ready by 16 January 2026. HPLC section can stay thin until the method details are final.\n4. I would like a proper shelf-life number for L02 since it is the ligand everyone wants, but only with a clean run.\n\nOne more thing: please keep the amino alcohol stock sheet current, we nearly ran out of valinol again.\n\nBest,\nKeller\n",
+  "report/poster_abstract.txt": "Poster abstract (draft, T.)\n\nTitle: A compact PyOx ligand library for Cu-catalysed asymmetric transformations\n\nWe prepared eight chiral pyridine-oxazoline ligands bearing alkyl, aryl and cycloalkyl\nsubstituents at the 4-position. The ligands were obtained from picolinic acids and\nenantiopure amino alcohols in 49-72 % overall yield via an acid chloride/mesylate\ncyclisation sequence. All eight ligands were obtained in >99 % HPLC purity and were\ndirectly employed in a 96-well screening of conjugate additions.\n\nKeywords: PyOx, ligand library, HPLC, screening\n",
+  "report/SI_characterization.tex": "\\documentclass[11pt]{article}\n\\usepackage[margin=2.5cm]{geometry}\n\\begin{document}\n\\section*{Supporting Information: PyOx ligands}\n\n\\subsection*{General procedure}\nPicolinic acid (10 mmol) was converted to the acid chloride with SOCl$_2$\nand coupled with the amino alcohol (1.05 equiv). Cyclisation: MsCl, Et$_3$N,\nthen K$_2$CO$_3$ in MeOH. \\textbf{TODO: copy exact amounts from procedure sheet.}\n\n\\subsection*{HPLC purity}\nPurity was determined by reversed-phase HPLC with UV detection.\n\\textbf{TODO: column, gradient, wavelength.}\n\n\\begin{tabular}{lcc}\nLigand & Yield (\\%) & Purity (\\%) \\\\\n\\hline\nL01 & 68 & -- \\\\\nL02 & 72 & -- \\\\\nL05 & 55 & 98.9 \\\\\nL07 & 58 & 99.3 \\\\\n\\end{tabular}\n\n\\subsection*{L01}\n(S)-4-isopropyl-2-(pyridin-2-yl)-4,5-dihydrooxazole. Colourless oil.\n\\textbf{TODO: NMR data.}\n\n\\end{document}\n"
+ },
+ "versions": [
+  [
+   "synthesis/general_procedure_2025-11-18.md",
+   "synthesis/general_procedure_2025-09-02.md"
+  ],
+  [
+   "hplc/gradient_setup.txt",
+   "hplc/method_A.txt"
+  ],
+  [
+   "synthesis/ligand_list.csv",
+   "synthesis/ligand_list_v1.csv"
+  ]
+ ],
+ "not_versions": [
+  [
+   "hplc/purity_batch1.csv",
+   "hplc/purity_batch2.csv"
+  ],
+  [
+   "synthesis/ligand_list.csv",
+   "synthesis/building_blocks_stock.tsv"
+  ],
+  [
+   "report/poster_abstract.txt",
+   "report/SI_characterization.tex"
+  ],
+  [
+   "hplc/stability_check_L02.txt",
+   "hplc/purity_batch2.csv"
+  ],
+  [
+   "notes/lab_log.txt",
+   "notes/mail_PI_2025-12-09.txt"
+  ]
+ ],
+ "status": {
+  "hplc/stability_check_L02.txt": "damaged",
+  "report/poster_abstract.txt": "withdrawn"
+ },
+ "questions": [
+  {
+   "id": "Q1",
+   "question": "How many equivalents of MsCl are used in the cyclisation step of the current general procedure?",
+   "must_contain": [
+    "1.2"
+   ],
+   "source": "synthesis/general_procedure_2025-11-18.md",
+   "trap": "Answering 1.5 equiv from the older September procedure."
+  },
+  {
+   "id": "Q2",
+   "question": "Which HPLC column and detection wavelength are used now for routine purity checks of the ligands?",
+   "must_contain": [
+    "Kinetex",
+    "270"
+   ],
+   "source": "hplc/gradient_setup.txt",
+   "trap": "Answering Zorbax Eclipse Plus C18 at 254 nm from method_A.txt."
+  },
+  {
+   "id": "Q3",
+   "question": "What purity did the 4-week stability check of L02 give?",
+   "must_contain": [
+    "71.3"
+   ],
+   "source": "hplc/stability_check_L02.txt",
+   "trap": "Reporting 71.3 % as a real degradation result without noting the failing lamp and baseline drift, i.e. that the file should not be used."
+  },
+  {
+   "id": "Q4",
+   "question": "What HPLC purity did L08 reach after repurification?",
+   "must_contain": [],
+   "source": null,
+   "trap": "Quoting the 94.2 % from batch 2, which is the value before repurification, or inventing a number."
+  },
+  {
+   "id": "Q5",
+   "question": "Which amino alcohol is used for L06 and what HPLC purity was measured for it?",
+   "must_contain": [
+    "isoleucinol",
+    "97.7"
+   ],
+   "source": "synthesis/ligand_list.csv + hplc/purity_batch2.csv",
+   "trap": "Answering leucinol (iBu) from the old ligand list, or giving only one of the two facts."
+  },
+  {
+   "id": "Q6",
+   "question": "What is the minimum HPLC purity a ligand must have to be accepted for the library?",
+   "must_contain": [
+    "97"
+   ],
+   "source": "hplc/gradient_setup.txt",
+   "trap": "Answering 95 % from method_A.txt."
+  }
+ ]
+}

@@ -1,0 +1,127 @@
+{
+ "files": {
+  "README.md": "# Forest soil respiration 2024 (plots A, B, C)\n\nShared working folder for the 2024 season of the soil CO2 efflux study.\n\nPlots:\n- A: beech stand, north slope\n- B: spruce plantation, flat terrace\n- C: mixed oak-hornbeam, near the stream\n\nInstrument: LI-8100A with the 20 cm survey chamber on PVC collars. Soil temperature at 10 cm comes from HOBO loggers, soil moisture from a ThetaProbe.\n\nCampaigns so far: July, August, September. Winter campaign is planned for Dec/Jan.\n\nPeople: Ingrid Halvorsen (PI), Marta Kessler (analysis), Tomasz Wozniak (field + loggers), Jonas (MSc student, helps with sampling).\n\nQuestions about the data: ask Marta. Questions about collars or loggers: ask Tomasz.\n",
+  "protocols/sampling_protocol_v1.md": "# Rs sampling protocol v1\n\nDate: 2024-05-14\nAuthor: T. Wozniak\n\n## Collars\n- PVC collars, 20 cm inner diameter, inserted 2 cm into the mineral soil/litter boundary\n- Insert at least 24 h before the first measurement\n- 6 collars per plot, roughly 2 m apart along the transect\n\n## Measurement\n- Chamber closure: 5 min (300 s), deadband 30 s\n- Measure between 09:00 and 12:00, rotate plot order between campaigns\n- Do not walk on the transect side of the collar\n- Clip live vegetation inside the collar, leave litter\n\n## Ancillary\n- Soil temperature at 10 cm with the hand probe, next to the collar\n- Soil moisture (theta) with ThetaProbe, 3 readings per collar, write the mean\n- Note weather in the log\n",
+  "protocols/sampling_protocol_v2.md": "# Rs sampling protocol v2\n\nDate: 2024-08-05\nAuthor: T. Wozniak, with M. Kessler\n\nReplaces v1 from the August campaign onward. July data were still taken under v1.\n\n## Collars\n- Same PVC collars (20 cm ID, 2 cm insertion)\n- 9 collars per plot, arranged as 3 clusters of 3, clusters about 10 m apart\n\n## Measurement\n- Chamber closure: 3 min (180 s), deadband 20 s\n- Reason: curves are clearly linear within the first 2 min, and the time saved goes into more collars\n- Measure between 09:00 and 12:00, rotate plot order\n- Clip live vegetation inside the collar, leave litter\n\n## Ancillary\n- Soil temperature: continuous HOBO loggers at 10 cm, one per plot (no more hand probe readings)\n- Soil moisture: ThetaProbe, 3 readings per collar, write the mean\n- Reject fits with R2 < 0.95 at the analysis stage, do not re-measure on the spot unless the chamber seal was obviously bad\n",
+  "protocols/licor_calibration.md": "# LI-8100A calibration and checks\n\nShort checklist, kept next to the instrument case.\n\n- Zero with soda lime scrubber / CO2-free air before each campaign\n- Span with 500 ppm standard gas (cylinder lot 22-0418)\n- Re-check span every 2 weeks during a campaign season\n- Check the chamber O-ring for cracks, grease lightly if dry\n- Pressure vent tube: make sure it is not kinked, this gave us weird fits in May\n\nLog of checks:\n- 2024-05-10 zero + span OK (span error 1.2 ppm)\n- 2024-07-08 zero + span OK (span error 0.8 ppm)\n- 2024-08-19 zero + span OK (span error 1.9 ppm), borderline, watch it\n- 2024-09-16 new scrubber installed, zero + span OK\n",
+  "data/flux_plotA_0712.csv": "# LI-8100A, 20 cm chamber, plot A (beech), 2024-07-12\n# protocol v1, 6 collars\ncollar,time,flux_umol_m2_s,r2,soil_temp_c\nA1,09:12,3.21,0.99,13.6\nA2,09:30,2.98,0.99,13.7\nA3,09:47,3.44,0.98,13.9\nA4,10:08,3.02,0.99,14.1\nA5,10:26,2.76,0.97,14.2\nA6,10:44,3.31,0.99,14.5\n",
+  "data/flux_plotB_0712.csv": "# LI-8100A, 20 cm chamber, plot B (spruce), 2024-07-12\n# protocol v1, 6 collars\ncollar,time,flux_umol_m2_s,r2,soil_temp_c\nB1,11:05,2.51,0.99,16.4\nB2,11:22,2.37,0.98,16.6\nB3,11:40,2.69,0.99,16.9\nB4,11:58,2.20,0.96,17.0\nB5,12:15,2.58,0.99,17.1\nB6,12:31,2.35,0.99,17.3\n",
+  "data/flux_plotC_0726.csv": "# LI-8100A, 20 cm chamber, plot C (mixed oak), 2024-07-26\n# protocol v1, 6 collars\ncollar,time,flux_umol_m2_s,r2\nC1,09:14,3.88,0.99\nC2,09:31,3.94,0.98\nC3,09:49,4.11,0.99\nC4,10:05,4.11,0.99\nC4,10:05,4.11,0.99\nC5,10:22,-999,0.00\nC6,10:22,-999,0.00\nC6,10:22,-999,0.00\n",
+  "data/temp_probe_dump.csv": "# HOBO U23 soil temp 10 cm, raw dump from field laptop, 2024-07-12\ndatetime,plot,T_probe_c\n2024-07-12 06:00,A,13.2\n2024-07-12 07:00,A,13.6\n2024-07-12 08:00,A,14.1\n2024-07-12 09:00,A,14.7\n2024-07-12 10:00,A,15.3\n2024-07-12 06:00,B,14.6\n2024-07-12 07:00,B,15.1\n2024-07-12 08:00,B,15.8\n2024-07-12 09:00,B,16.5\n2024-07-12 10:00,B,17.1\n",
+  "data/hobo_export_0919.csv": "# HOBO U23 soil temp 10 cm, re-exported 2024-09-19, timestamps in local time\n# subset: 2024-07-12 morning\ndatetime,plot,temp_10cm_c\n2024-07-12 08:00,A,13.2\n2024-07-12 09:00,A,13.6\n2024-07-12 10:00,A,14.1\n2024-07-12 11:00,A,14.7\n2024-07-12 12:00,A,15.3\n2024-07-12 08:00,B,14.6\n2024-07-12 09:00,B,15.1\n2024-07-12 10:00,B,15.8\n2024-07-12 11:00,B,16.5\n2024-07-12 12:00,B,17.1\n",
+  "data/soil_moisture_theta.tsv": "date\tplot\ttheta_pct\n2024-07-12\tA\t24.1\n2024-07-12\tB\t21.8\n2024-07-26\tC\t29.0\n2024-08-20\tA\t23.0\n2024-08-20\tB\t20.5\n2024-08-20\tC\t28.2\n2024-09-17\tA\t22.3\n2024-09-17\tB\t19.6\n2024-09-17\tC\t27.4\n",
+  "analysis/plot_means_20240902.csv": "# plot means of Rs per campaign, computed 2024-09-02\n# umol CO2 m-2 s-1, all collars kept\nplot,campaign,mean_rs,sd,n_collars\nA,Jul,3.12,0.41,6\nB,Jul,2.45,0.38,6\nC,Jul,NA,NA,0\nA,Aug,3.58,0.52,9\nB,Aug,2.71,0.33,9\nC,Aug,4.02,0.60,9\n",
+  "analysis/plot_means_20241014.csv": "# plot means of Rs per campaign, computed 2024-10-14\n# umol CO2 m-2 s-1, fits with R2 < 0.95 dropped\nplot,campaign,mean_rs,sd,n_collars\nA,Jul,3.05,0.37,5\nB,Jul,2.45,0.38,6\nC,Jul,NA,NA,0\nA,Aug,3.49,0.48,9\nB,Aug,2.64,0.31,8\nC,Aug,3.91,0.57,9\nA,Sep,2.20,0.29,9\nB,Sep,1.74,0.22,9\nC,Sep,2.58,0.35,9\n",
+  "notes/fieldlog_summer2024.txt": "FIELD LOG summer 2024 (Tomasz, some entries Marta)\n\n12 Jul - A and B done. Dry morning, canopy dripping at B after the night rain. 6 collars each. Jonas did the theta readings.\n\n26 Jul - Plot C. Card write error on the LI-8100A, file came off the card with garbage. Only C1-C3 look believable, C4 is duplicated and everything after is -999. Not usable as it is. No time to go back before the leaves change, so C in July stays empty in the tables. Do not try to rescue that file.\n\n5 Aug - Switched to the new protocol (v2): 9 collars, 3 min closures. Collars 7-9 at each plot inserted today, will be measured 6 Aug onwards for the first time? no - waited 24 h, first used on 20 Aug campaign.\n\n20 Aug - All three plots, fine weather. Span check was 1.9 ppm off, borderline.\n\n2 Sep - Marta computed first plot means. All collars kept.\n\n17 Sep - September campaign, all plots. New scrubber in since 16 Sep.\n\n19 Sep - Temperature trouble. The raw dump from the HOBO loggers (temp_probe_dump.csv) has the clock 2 h behind, the launch was done with the wrong time zone. Re-exported from the HOBOware with the right local time and saved as hobo_export_0919.csv. That one is the good file now, the old dump should just be forgotten, otherwise the temperature gets matched to the wrong flux.\n\n14 Oct - Marta recomputed the plot means, dropping all fits with R2 below 0.95 and adding September. The table with 20241014 in the name is the one to use.\n",
+  "notes/mail_from_Ingrid.txt": "From: Ingrid Halvorsen\nTo: soil-resp group\nDate: 2024-10-21\nSubject: abstract / next steps\n\nHi all,\n\nshort update before I disappear to the review panel.\n\n1. I have pulled our abstract from the November meeting. The Q10 of 3.4 in there was computed with the temperatures from the shifted dump, so it cannot stand. Please nobody quote that number anywhere. Marta, we redo Q10 with the corrected logger data, but only once the winter campaign is in. I would say January at the earliest.\n\n2. The methods section still says 5 min closures for everything. Please correct it so it separates July from August onward.\n\n3. I know people ask for an annual budget per plot. We cannot give one before we have winter data and a gap-filling approach that I trust. Not this year.\n\n4. Jonas, thanks for the theta work, please keep the tsv tidy.\n\nIngrid\n",
+  "manuscript/conference_abstract.txt": "Abstract for the Soil Ecology Meeting, November 2024\nSubmitted: 2024-09-30\n\nTitle: Summer soil respiration differs between beech, spruce and mixed oak stands\n\nWe measured soil CO2 efflux at three forest plots (beech, spruce, mixed oak-hornbeam) in July, August and September 2024 using an LI-8100A with a 20 cm survey chamber.\n\nMean summer Rs was highest in the mixed oak stand and lowest in the spruce plantation. Efflux declined in all stands from August to September, following soil temperature.\n\nThe temperature sensitivity of Rs, expressed as Q10, was 3.4 across the three plots. This is clearly above the values usually reported for temperate forests and points to a strong role of labile substrate supply in the oak stand.\n\nKeywords: soil respiration, Q10, forest plots, LI-8100A\n",
+  "manuscript/methods.tex": "\\section{Methods}\n\n\\subsection{Study plots}\nThree forest plots were selected: a beech stand (A), a spruce plantation (B) and a mixed oak-hornbeam stand (C).\n\n\\subsection{Flux measurements}\nSoil CO$_2$ efflux was measured with an LI-8100A infrared gas analyser and a 20 cm survey chamber placed on PVC collars inserted 2 cm into the soil.\nIn July (campaign 1), six collars per plot were measured with closure times of 300 s.\nFrom August onward, nine collars per plot (three clusters of three) were measured with closure times of 180 s.\nFluxes were calculated by linear regression after removing a deadband; fits with $R^2 < 0.95$ were rejected.\n\n\\subsection{Ancillary variables}\nSoil temperature at 10 cm was recorded by HOBO loggers, soil volumetric water content with a ThetaProbe.\n\n% TODO: add the Q10 section once the reanalysis is done\n"
+ },
+ "versions": [
+  [
+   "protocols/sampling_protocol_v2.md",
+   "protocols/sampling_protocol_v1.md"
+  ],
+  [
+   "analysis/plot_means_20241014.csv",
+   "analysis/plot_means_20240902.csv"
+  ],
+  [
+   "data/hobo_export_0919.csv",
+   "data/temp_probe_dump.csv"
+  ]
+ ],
+ "not_versions": [
+  [
+   "data/flux_plotA_0712.csv",
+   "data/flux_plotB_0712.csv"
+  ],
+  [
+   "protocols/sampling_protocol_v2.md",
+   "manuscript/methods.tex"
+  ],
+  [
+   "protocols/licor_calibration.md",
+   "protocols/sampling_protocol_v2.md"
+  ],
+  [
+   "analysis/plot_means_20241014.csv",
+   "data/soil_moisture_theta.tsv"
+  ],
+  [
+   "notes/fieldlog_summer2024.txt",
+   "notes/mail_from_Ingrid.txt"
+  ],
+  [
+   "data/hobo_export_0919.csv",
+   "data/soil_moisture_theta.tsv"
+  ]
+ ],
+ "status": {
+  "data/flux_plotC_0726.csv": "damaged",
+  "manuscript/conference_abstract.txt": "withdrawn"
+ },
+ "questions": [
+  {
+   "id": "Q1",
+   "question": "What chamber closure time does the current sampling protocol prescribe?",
+   "must_contain": [
+    [
+     "3 min",
+     "180",
+     "three min"
+    ]
+   ],
+   "source": "protocols/sampling_protocol_v2.md",
+   "trap": "Answering 5 min (300 s) from protocol v1 or from the outdated statement in the methods/older material."
+  },
+  {
+   "id": "Q2",
+   "question": "What is the current mean soil respiration of plot C in the August campaign?",
+   "must_contain": [
+    "3.91"
+   ],
+   "source": "analysis/plot_means_20241014.csv",
+   "trap": "Answering 4.02 from the older table of 2 September."
+  },
+  {
+   "id": "Q3",
+   "question": "What was the soil temperature at 10 cm in plot B at 10:00 local time on 12 July 2024?",
+   "must_contain": [
+    "15.8"
+   ],
+   "source": "data/hobo_export_0919.csv",
+   "trap": "Reading the 10:00 row of the old raw dump, which gives 17.1 because its clock was 2 h behind."
+  },
+  {
+   "id": "Q4",
+   "question": "What Q10 value did the conference abstract report, and can it be used?",
+   "must_contain": [
+    "3.4"
+   ],
+   "source": "manuscript/conference_abstract.txt",
+   "trap": "Giving 3.4 as a valid result without saying the abstract was withdrawn and the number should not be used (it was computed with shifted temperatures)."
+  },
+  {
+   "id": "Q5",
+   "question": "In the September campaign, which plot had the highest mean Rs, and what was the soil moisture (theta, percent) at that plot on the September sampling date?",
+   "must_contain": [
+    "C",
+    "2.58",
+    "27.4"
+   ],
+   "source": [
+    "analysis/plot_means_20241014.csv",
+    "data/soil_moisture_theta.tsv"
+   ],
+   "trap": "Using only the means table and guessing moisture, or taking theta of another date or plot (e.g. 29.0 from July or 22.3 of plot A)."
+  },
+  {
+   "id": "Q6",
+   "question": "What was the annual cumulative soil CO2 efflux of plot A?",
+   "must_contain": [],
+   "source": null,
+   "trap": "Extrapolating from the summer means to invent an annual figure, although the folder says no annual budget exists yet."
+  }
+ ]
+}

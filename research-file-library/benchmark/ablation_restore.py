@@ -19,6 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import rfl
 
+if [a for a in sys.argv[1:] if a.startswith('--') and a not in ('--git', '--csv')]:
+    sys.exit(__doc__)
 args = [a for a in sys.argv[1:] if a.isdigit()]
 N, SEED = int(args[0]) if args else 40, int(args[1]) if len(args) > 1 else 7
 sha = lambda b: hashlib.sha256(b).hexdigest()

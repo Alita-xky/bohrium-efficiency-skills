@@ -647,6 +647,8 @@ def doc_graph(st, by):
             if f in rid:
                 cur = v['representative'] == d['current']
                 nodes.append({'doc_id': rid[f], 'path': lib(f) or by[f]['path'], 'role': ('current' if cur else 'withdrawn' if v.get('role') == 'deprecated' else v.get('role')) if len(vs) > 1 or v.get('role') == 'deprecated' and not cur else 'only version'})
+                if v.get('warning'):
+                    nodes[-1].update(role=v['warning']['note_says'], evidence=f'note {v["warning"]["at"]}', note_text=v['warning']['text'])
             if len(v['files']) > 1:
                 copies.append({'kept': name(f), 'identical_copies': [by[x]['path'] for x in v['files'] if x != f], 'sha256': by[f]['sha256']})
         for a, b in zip(vs, vs[1:]):

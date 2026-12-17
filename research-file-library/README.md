@@ -1,6 +1,6 @@
 # 科研资料入库、版本管理与归档（research-file-library）
 
-版本 1.4.0（2026-12-17）· Python 3.8+，只用标准库（PDF：有 `pdftotext` 就用它，没有就用自带的读取程序 `pdftext.py`；读不出的文件会写明原因）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
+版本 1.5.0（2026-12-17）· Python 3.8+，只用标准库（PDF：有 `pdftotext` 就用它，没有就用自带的读取程序 `pdftext.py`；读不出的文件会写明原因）· 不联网 · 运行环境：DeepSeek Harness（平台）；对照用 Claude Haiku（见 `references/measured_gain.md`）
 
 > **1.3.1 及以前的版本有错，请用本版。** 用真实文件测试时发现：数据文件会被误当成登记表、内容相同的两份文档只交付一份、相似的文档被说成新旧版本、`library_index` 只有摘要而不是每份文档一条。改动清单见 `SUBMISSION.md`，测量结果见 `references/measured_gain.md`。
 
@@ -10,6 +10,7 @@
 - **重复按内容判断**（sha256），**版本按说明文件、版本号、日期和正文判断**，不按文件名；每个判断都写出依据和冲突。
 - **元数据每个值都有出处**：伴随表格的哪一行哪一列、文档内嵌属性、正文第几行，或文件名；其他来源的不同值保留。
 - **修一个旧资料库**（1.3 新增）：读懂 `case.json` 里直接写的文档登记、别名、行政版本说明、元数据和工单；丢失或被覆盖的文件用**哈希与登记一致**的副本恢复，错误内容隔离保存；旧索引按原格式重建，逐行核对；工单逐条给出结果、前后哈希和依据，做不到的写明原因；最后删掉一份交付文件再用恢复脚本找回，实测恢复可用。
+- **没有登记表的文件夹**（1.5 新增）：把说明、日志、邮件原文带行号印出来；谁替代谁、哪份撤回或损坏由 Agent 判断，工具核对文件和行号、保留原文作依据，再重排版本、索引和文件库。
 - **源文件只读**：不移动、不改名、不覆盖；落库是复制，复制后重算哈希；所有操作写入日志，并生成可执行的恢复脚本。
 
 ## 目录
@@ -21,8 +22,8 @@
 | `scripts/repair.py` | 由 rfl.py 调用：案例自己声明了什么、每份登记文档的状态、工单、索引重建、版本关系图、恢复演练（1.3 新增） |
 | `scripts/pdftext.py`、`scripts/test_pdftext.py` | 没有 PDF 工具时读 PDF 正文（1.3.1 新增）；9 项测试 |
 | `scripts/test_repair.py` | 27 项测试（修库案例和它的其他写法、真实文件里见过的情况、大资料库、点名文档的检索） |
-| `scripts/test_rfl.py` | 18 项测试（开发案例全流程、auto、换模板重入库、任务文字里的问题、旧版 Python 语法 + 单元） |
-| `benchmark/` | 四个案例的生成脚本、标准答案、评分脚本、恢复规则的消融、逐次结果；说明见 `benchmark/README.md`，可直接用来测别的 Skill |
+| `scripts/test_rfl.py` | 28 项测试（开发案例全流程、auto、换模板重入库、没有登记表的文件夹、Agent 的判断怎样生效、旧版 Python 语法 + 单元） |
+| `benchmark/` | 十一个案例（其中六个文件夹由另一个模型编写）的生成脚本、标准答案、评分脚本、恢复规则的消融、逐次结果；说明见 `benchmark/README.md`，可直接用来测别的 Skill |
 | `references/field_dictionary.md` | 目录模板字段、元数据字段、清单列、操作日志、版本角色的字典 |
 | `references/measured_gain.md` | 与不加载 Skill 的基础 Agent 的对照记录 |
 | `examples/minimal/` | 最小调用示例（输入 + 示意输出，均标明为示例） |
@@ -33,7 +34,7 @@
 ```sh
 R="python3 scripts/rfl.py --case /input/case.json --work /app/work --out /app/output"
 $R auto                          # 一条命令：start → ingest（修库案例同时恢复文件、重建索引、做工单）→ verify → ask → archive → result
-$R result --todo /app/work/todo.json --final   # auto 把留给 Agent 的问题和工单条目写进 todo.json，编号和证据已填好；填完收尾
+$R result --todo /app/work/todo.json --final   # auto 把留给 Agent 的问题和工单条目写进 todo.json，编号和证据已填好；新旧、撤回、损坏的判断写在 status_changes；填完收尾
 # 或者分步（zsh 里把 $R 写成 ${=R}）：
 $R start                         # 盘点 + 哈希 + 类型 + 权限 + 字段（带出处）+ 重复/版本 + 说明文件 + 旧索引核对；写出 partial 的 result.json
 $R ingest [--plan plan.json]     # 按目录模板复制落库（旧版本进 _versions/，重复只记录），复制后校验哈希，写清单/日志/恢复脚本
@@ -57,7 +58,7 @@ $R result --answers answers.json --final
 |---|---|
 | 文件类型 | 按内容头字节判断（PDF、DOCX/XLSX/PPTX、ZIP、TAR、GZIP、PNG、JPEG、TIFF、HDF5、NetCDF、SQLite、文本类），扩展名不符记为问题 |
 | 元数据 | PDF Info 与 XMP（有 `pdfinfo` 时用它，能读压缩对象流里的 Info）、Office `core.xml`、图片尺寸与 EXIF 时间、文本中的 title/author 行、DOI、正文第一处日期；伴随表格（CSV/TSV/XLSX/JSON）按文件名列对上文件；优先级：表格 > 内嵌属性 > 正文 > 文件名 |
-| 同一文档 | 别名表、说明文件同一行提到两个文件、同 DOI、同题名、正文规范化后相同、去掉版本/日期/副本/定稿标记后文件名相同（仅同类文件）、正文 5 词片段重合 ≥ 0.5 |
+| 同一文档 | 别名表、说明文件同一行提到两个文件、同 DOI 且正文有重合、同题名、正文规范化后相同、去掉版本/日期/副本/定稿标记后文件名相同（仅同类文件）、正文 5 词片段重合 ≥ 0.5 |
 | 版本先后 | 说明文件里“A 替代 B / B → A / supersedes”优先；其次两边都有的版本号、定稿标记、说明/文件名里的日期、内嵌日期，最后才是修改时间（拷贝会改修改时间）；信号互相矛盾时写进 `conflicts` |
 | 当前版本 | 说明文件指明“最终/当前/以此为准”的；否则是没被标为作废或损坏的最新版本 |
 | 旧索引 | 每行路径 + 哈希：一致 / 内容变了 / 内容变了但别处有原内容（可恢复）/ 路径没了但内容在别处（移动或改名）/ 丢失；以及不在索引里的文件 |

@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -133,7 +134,7 @@ class Draft(unittest.TestCase):
             subprocess.run([sys.executable, str(HERE.parent / 'benchmark' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
             A = ['--case', str(d / 'in' / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
             kbqa.main(A + ['auto'])
-            dr = {x['id']: x for x in json.loads((d / 'w' / 'answers.draft.json').read_text())}
+            dr = {x['id']: x for x in json.loads((d / 'w' / 'answers.draft.json').read_text())['answers']}
             self.assertEqual((dr['Q5']['status'], dr['Q6']['status']), ('no_evidence', 'blocked'))
             self.assertTrue(dr['Q4']['claims'][0]['quote'].startswith('sample=A'))
             self.assertTrue(any(c.get('about_old_version') for c in dr['Q1']['claims']))     # 48 h of the first draft
@@ -171,9 +172,86 @@ class Units(unittest.TestCase):
 
     def test_sentence_pieces(self):
         t = ' '.join(f'Sentence number {i} says something about films.' for i in range(30))
-        pieces = kbqa.split_sentences(t)
+        pieces = [t[x:y] for x, y in kbqa.pieces_of(t)]
         self.assertGreater(len(pieces), 3)
-        self.assertTrue(all(len(p) <= 700 for p in pieces))
+        self.assertTrue(all(len(p) <= 320 and p.endswith('.') for p in pieces))
+        self.assertEqual(' '.join(pieces), t)
+
+    def test_current_version_first_even_in_a_longer_passage(self):
+        line = 'Anneal the film at 85 degrees for 36 hours in nitrogen before the XRD scan.'
+        p = [{'file': f, 'role': ro, 'doc_id': 'D1', 'text': t, 'wordbag': kbqa.toks(t)} for f, ro, t in
+             (('F1', 'older version', line), ('F2', 'current', line + ' ' + ' '.join(f'Extra remark {i} about storage, labels and folders.' for i in range(12))), ('F2', 'current', 'Store the film.'))]
+        kb = {'passages': p, 'N': 3, 'avgdl': 25.0, 'df': {}}
+        self.assertEqual([h[2]['file'] for h in kbqa.search(kb, 'how many hours is the film annealed in nitrogen before the XRD scan')[1]][:2], ['F2', 'F1'])
+
+    def test_old_sentence_cut_in_two_by_the_new_version(self):
+        old = 'Films are annealed in nitrogen for 48 hours; the absorption edge is recorded at 780 nm.'
+        new = ['Films are annealed in nitrogen for 36 hours, after which the chamber is opened and the holder is cleaned.', 'The absorption edge is recorded at 775 nm with the integrating sphere and a slit of 2 nm.']
+        p = [{'file': f, 'role': ro, 'doc_id': 'D1', 'text': t, 'wordbag': kbqa.toks(t)} for f, ro, t in (('F1', 'older version', old), ('F2', 'current', new[0]), ('F2', 'current', new[1]))]
+        hits = kbqa.search({'passages': p, 'N': 3, 'avgdl': 12.0, 'df': {}}, 'films annealed in nitrogen hours absorption edge recorded nm')[1]
+        self.assertEqual(hits[0][2]['file'], 'F2')
+
+    def test_heading_without_a_blank_line(self):
+        got = [t for _, _, _, t, _ in kbqa.paragraphs('# References\n[1] A. Author. Films, 2015.\n## Next\nText.\n```\n# a comment\nx = 1\n```', True)]
+        self.assertEqual(got, ['# References', '[1] A. Author. Films, 2015.', '## Next', 'Text. ``` # a comment x = 1 ```'])
+
+    def test_names_with_digits(self):
+        bad = lambda c, seen, known='': [x for x, _ in kbqa.wrong_names(c, seen, known)]
+        self.assertEqual(bad('IL-6 rises', 'IL-10 rises'), ['IL-6'])
+        self.assertEqual(bad('CVE-2026-25644 is fixed', 'fixed CVE-2026-25645'), ['CVE-2026-25644'])
+        for c, seen, known in (('the PbI2 forms', 'lead iodide forms', ''), ('IL10 rises', 'IL-10 rises', ''), ('DOC-07 says', 'DOC-08 says', 'DOC-07 DOC-08'), ('S1 is dry', 'S2 and S1 are dry', ''), ('CO2 flow', 'CO2/N2 flow', '')):
+            self.assertEqual(bad(c, seen, known), [], c)
+
+    def test_long_text_without_digits_is_fast(self):
+        import time
+        t = time.time()
+        kbqa.wrong_names('x' * 4000 + ' ' + '-'.join(['abc'] * 2000), 'y' * 4000, '')
+        self.assertLess(time.time() - t, 1)
+
+    def test_withdrawn_document_is_not_used_silently(self):
+        d = Path(tempfile.mkdtemp(prefix='kbqa-'))
+        (d / 'in/files').mkdir(parents=True)
+        (d / 'in/files/buffer.md').write_text('# Buffer\n\nThe buffer is set to pH 7.4 with sodium hydroxide.\n', encoding='utf-8')
+        (d / 'in/files/changes.md').write_text('# Changes\n\nbuffer.md is withdrawn.\n', encoding='utf-8')
+        (d / 'in/case.json').write_text(json.dumps({'case_id': 'w', 'task': 'Answer.', 'materials': ['files'], 'questions': [{'id': 'Q1', 'question': 'To which pH is the buffer set?'}], 'output_contract': {'answers': 'with sources'}}), encoding='utf-8')
+        (d / 'in/task.md').write_text('Answer.', encoding='utf-8')
+        with contextlib.redirect_stdout(io.StringIO()):
+            kbqa.main(['--case', str(d / 'in/case.json'), '--work', str(d / 'w'), '--out', str(d / 'o'), 'auto'])
+        st = json.loads((d / 'w/state.json').read_text(encoding='utf-8'))
+        kb = kbqa.build_kb(st)
+        p = next(p for p in kb['passages'] if '7.4' in p['text'])
+        a = {'id': 'Q1', 'question': 'To which pH is the buffer set?', 'answer': 'pH 7.4', 'claims': [{'text': 'The buffer is set to pH 7.4.', 'cites': [p['pid']]}]}
+        self.assertEqual(kbqa.check_answers(st, kb, [a])[0][0]['level'], 'supported_with_problems')
+        self.assertEqual(kbqa.check_answers(st, kb, [{**a, 'caveats': 'The recipe is withdrawn.'}])[0][0]['level'], 'supported')
+
+    def test_list_items_stay_whole(self):
+        items = [f'- Item {i}: the option was removed after a long discussion. It returns an error now. {{pr}}`{3900 + i}`' for i in range(12)]
+        for text, marks in (('\n'.join(items), '- Item'), ('\n'.join(f'{i}. {l[2:]}' for i, l in enumerate(items, 1)), 'Item')):
+            got = kbqa.paragraphs(text)
+            self.assertGreater(len(got), 3)
+            self.assertTrue(all(re.match(r'(- |\d+\. )Item', t) and t.endswith('`') for _, _, _, t, _ in got), got)
+            self.assertTrue(all(t == ' '.join(text.splitlines()[a - 1:b]) for _, a, b, t, _ in got))
+
+    def test_reference_stays_with_its_sentence(self):
+        t = ' '.join(f'Author {i}. A study of films and their edges under light. J Films 2016. doi:10.1000/x{i} and more text follows here.' for i in range(9))
+        self.assertFalse([1 for x, y in kbqa.pieces_of(t) if t[x:y].startswith('doi')])
+
+    def test_formula_is_not_cut(self):
+        t = ' '.join(f'Step {i} uses the bound $p(x_{i}; \\theta_{i}) = f(x; y)$ of the first part. It holds for every $n; m$ in the set.' for i in range(9))
+        got = [t[x:y] for x, y in kbqa.pieces_of(t)]
+        self.assertGreater(len(got), 2)
+        self.assertTrue(all(g.count('$') % 2 == 0 for g in got), got)
+
+    def test_reference_list_is_cut_between_entries(self):
+        t = '# References\n' + '\n'.join(f'[{i}] A. Author. A title about thin films. Journal {i}, 201{i}.' for i in range(1, 10))
+        got = [x for _, _, _, x, _ in kbqa.paragraphs(t)]
+        self.assertTrue(len(got) > 1 and all(re.search(r'201\d\.$', g) for g in got), got)
+
+    def test_chinese_pieces_are_verbatim(self):
+        t = ''.join(f'第{i}次实验在氮气中进行，薄膜在八十五度下保持三十六小时。随后测量吸收光谱；结果写入记录。' for i in range(14))
+        got = [x for _, _, _, x, _ in kbqa.paragraphs(t)]
+        self.assertGreater(len(got), 1)
+        self.assertEqual(''.join(got), t)
 
 
 
@@ -303,6 +381,60 @@ class NamedDocument(unittest.TestCase):
         out = kbqa.check_answers(self.st, self.kb, [{'id': 'A', 'question': 'q', 'status': 'answered', 'answer': 'Step 0 was finished.', 'claims': [{'text': 'Step 0 was finished.', 'cites': [long[0]['pid']], 'quote': long[0]['text'][:60]}]}])
         self.assertNotIn('quote not found', json.dumps(out))
         self.assertTrue(next(p for p in self.kb['passages'] if '41 min' in p['text'])['lines'].endswith('4'))
+
+
+
+class Places(unittest.TestCase):
+    def test_a_citation_may_name_file_and_line(self):
+        d = Path(tempfile.mkdtemp(prefix='kb-'))
+        (d / 'in/data').mkdir(parents=True)
+        (d / 'in/data/rates.csv').write_text('# mass from weighing\n# 24 Nov\nsample,1C\nB1,172.7\nB2,181.4\n# mAh/g\n', encoding='utf-8')
+        (d / 'in/data/note.md').write_text('# Note\n\nThe film was annealed for 36 h.\n\nNothing else.\n', encoding='utf-8')
+        (d / 'in/case.json').write_text(json.dumps({'case_id': 'n', 'task': 'Answer.', 'materials': ['data'], 'questions': [{'id': 'Q1', 'question': 'Rate of B2 at 1C?'}], 'output_contract': {'answers': ''}}), encoding='utf-8')
+        A = ['--case', str(d / 'in/case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
+        with contextlib.redirect_stdout(io.StringIO()):
+            kbqa.main(A + ['auto'])
+        kb = json.loads((d / 'w/kb.json').read_text(encoding='utf-8'))
+        text = {p['pid'].split(':', 1)[1]: p['text'] for p in kb['passages'] if p['path'].endswith('rates.csv')}
+        self.assertEqual((text['row5'], text['row1'], text['row6']), ('sample=B2; 1C=181.4', 'mass from weighing', 'mAh/g'))
+        at = lambda c: [p['text'] for p in kb['passages'] if p['pid'] in kbqa.by_place(kb, c)]
+        self.assertEqual(at('data/rates.csv line 5'), ['sample=B2; 1C=181.4'])
+        self.assertEqual(at('note.md:3'), ['The film was annealed for 36 h.'])
+        self.assertEqual(at('rates.csv 第4-5行'), ['sample=B1; 1C=172.7', 'sample=B2; 1C=181.4'])
+        self.assertEqual((at('nothing.md line 3'), at('F001:row5')), ([], []))
+        st = json.loads((d / 'w/state.json').read_text(encoding='utf-8'))
+        c, _ = kbqa.check_answers(st, kb, [{'id': 'Q1', 'answer': '181.4', 'status': 'answered', 'claims': [{'text': 'B2 gives 181.4 at 1C', 'cites': ['data/rates.csv line 5'], 'quote': 'B2,181.4'}]}])
+        self.assertEqual((c[0]['level'], c[0]['problems']), ('supported', 0))
+
+
+class StatusChanges(unittest.TestCase):
+    def test_the_agents_reading_reorders_the_versions_before_the_citations_are_checked(self):
+        d = Path(tempfile.mkdtemp(prefix='kb-'))
+        (d / 'in/files').mkdir(parents=True)
+        for f, t in {'table_a.tsv': 'sample\tvalue\nB0925-1\t191.7\n', 'table_b.tsv': 'sample\tvalue\nB0925-1\t181.4\n', 'rct.csv': 'sample,ohm\nB0925-1,52.4\n',
+                     'minutes.md': '# Meeting\n\n- the first table used estimated masses, the second one was weighed: only the second from now on\n- the impedance fit was never checked, leave it alone\n'}.items():
+            (d / 'in/files' / f).write_text(t, encoding='utf-8')
+        (d / 'in/case.json').write_text(json.dumps({'case_id': 'n', 'task': 'Answer.', 'materials': ['files'], 'questions': [{'id': 'Q1', 'question': 'Which value holds for B0925-1?'}],
+                                                    'output_contract': {'library_index': 'status per document', 'version_relations': 'newer, older, basis', 'answers': ''}}), encoding='utf-8')
+        A = ['--case', str(d / 'in/case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            kbqa.main(A + ['auto'])
+            a = json.loads((d / 'w/answers.draft.json').read_text(encoding='utf-8'))
+            items = {i['id']: i['name'] for i in json.loads((d / 'w/state.json').read_text(encoding='utf-8'))['items']}
+            pid = {items.get(p['pid'].split(':')[0]): p['pid'] for p in json.loads((d / 'w/kb.json').read_text(encoding='utf-8'))['passages']}
+            a['status_changes'] = [{'at': 'files/minutes.md line 3', 'newer': 'table_b.tsv', 'older': 'table_a.tsv'}, {'at': 'files/minutes.md line 4', 'damaged': 'rct.csv'}]
+            a['answers'] = [{'id': 'Q1', 'answer': '191.7', 'status': 'answered', 'claims': [{'text': 'B0925-1 has 191.7', 'cites': [pid['table_a.tsv']], 'quote': '191.7'}]}]
+            (d / 'w/answers.json').write_text(json.dumps(a), encoding='utf-8')
+            kbqa.main(A + ['answer', '--answers', str(d / 'w/answers.json')])
+        self.assertIn('never checked, leave it alone', out.getvalue())                     # the note is printed in full, once
+        self.assertIn('table_b.tsv', out.getvalue().split('按 status_changes 重排了')[1])
+        with contextlib.redirect_stdout(io.StringIO()):
+            kbqa.main(A + ['result', '--final'])
+        r = json.loads((d / 'o/result.json').read_text(encoding='utf-8'))
+        self.assertEqual({x['file'].split('/')[-1]: x['status'] for x in r['library_index']}, {'table_a.tsv': 'older version', 'table_b.tsv': 'current', 'rct.csv': 'damaged', 'minutes.md': 'current'})
+        self.assertEqual([(x['newer'], x['older']) for x in r['version_relations']], [('files/table_b.tsv', 'files/table_a.tsv')])
+        self.assertTrue(any('table_b' in str(p) for c in r['answers'][0]['claims'] for p in c.get('problems') or []))          # the old value cited as current is reported
 
 
 if __name__ == '__main__':

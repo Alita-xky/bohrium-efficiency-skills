@@ -1,7 +1,9 @@
 """rfl.py tests on the synthetic development case (benchmark/make_dev_case.py): every planted situation must be handled
 and written down. Run: python3 -m unittest scripts/test_rfl.py"""
+import io
 import re
 import json
+import contextlib
 import os
 import shutil
 import subprocess
@@ -179,6 +181,141 @@ class OldPython(unittest.TestCase):
                 elif t.type == tokenize.STRING and stack:
                     self.assertNotIn(t.string.lstrip('rRbBuU')[0], [x[0] for x in stack if len(x) == 1], f'{p.name} line {t.start[0]}')
                     self.assertNotIn('\\', t.string, f'{p.name} line {t.start[0]}: backslash inside an f-string expression')
+
+
+
+class FolderWithoutRegister(unittest.TestCase):
+    """what belongs together, what is withdrawn and what the agent has to read, when nothing but the files and their notes is there"""
+    TEXT = [' '.join(f'word{(i * 7 + j * k) % 97}' for j in range(9)) + '.' for k in range(1, 9) for i in range(4)]
+
+    def library(self, files, relations=None, runs=1):
+        d = Path(tempfile.mkdtemp(prefix='rfl-'))
+        for f, t in files.items():
+            (d / 'in/files' / f).parent.mkdir(parents=True, exist_ok=True)
+            (d / 'in/files' / f).write_text(t, encoding='utf-8')
+        (d / 'in/case.json').write_text(json.dumps({'case_id': 'n', 'task': 'Organise.', 'materials': ['files'], 'output_contract': {'library_index': 'one record per document', 'version_relations': 'pairs'}}), encoding='utf-8')
+        (d / 'in/task.md').write_text('Organise.', encoding='utf-8')
+        (d / 'w').mkdir()
+        if relations:
+            (d / 'w/relations.json').write_text(json.dumps(relations), encoding='utf-8')
+        with contextlib.redirect_stdout(io.StringIO()):
+            rfl.main(['--case', str(d / 'in/case.json'), '--work', str(d / 'w'), '--out', str(d / 'o'), 'auto'])
+        self.st = json.loads((d / 'w/state.json').read_text(encoding='utf-8'))
+        self.res = json.loads((d / 'o/result.json').read_text(encoding='utf-8'))
+        return {x['file'].split('/')[-1]: x for x in self.res['library_index']}
+
+    def text(self, a, b):
+        return '\n'.join(self.TEXT[a:b])
+
+    def test_second_start_leaves_no_copies_of_the_first_and_answers_are_one_list(self):
+        d = Path(tempfile.mkdtemp(prefix='rfl-'))
+        (d / 'in/files').mkdir(parents=True)
+        for f, t in {'growth_sop.md': '# Growth\nAnneal for 48 h.\n' + self.text(0, 9), 'synthesis_guide.md': '# Guide\nAnneal for 36 h.\n' + self.text(12, 22), 'log.md': '# Log\n- 3 March: the furnace people moved to the other sheet.\n'}.items():
+            (d / 'in/files' / f).write_text(t, encoding='utf-8')
+        (d / 'in/case.json').write_text(json.dumps({'case_id': 'n', 'task': 'Organise and answer: How long is the film annealed?', 'materials': ['files'], 'questions': ['How long is the film annealed?'],
+                                                    'output_contract': {'answers': 'one per question'}}), encoding='utf-8')
+        run = lambda *x: rfl.main(['--case', str(d / 'in/case.json'), '--work', str(d / 'w'), '--out', str(d / 'o'), *x])
+        with contextlib.redirect_stdout(io.StringIO()):
+            run('auto')
+            first = {p.relative_to(d / 'o').as_posix() for p in (d / 'o/library').rglob('*') if p.is_file()}
+            (d / 'o/library/own_note.txt').write_text('not written by the tool', encoding='utf-8')
+            (d / 'w/relations.json').write_text(json.dumps([{'at': 'files/log.md line 2', 'newer': 'synthesis_guide.md', 'older': 'growth_sop.md'}]), encoding='utf-8')
+            (d / 'in/files/log.md').write_text('# Log\n- 3 March: growth_sop.md people moved to synthesis_guide.md.\n', encoding='utf-8')
+            run('auto')
+            (d / 'a.json').write_text(json.dumps([{'id': 'Q1', 'answer': '36 h', 'files': ['synthesis_guide.md'], 'evidence': 'line 2'}]), encoding='utf-8')
+            run('result', '--answers', str(d / 'a.json'))
+        now = {p.relative_to(d / 'o').as_posix() for p in (d / 'o/library').rglob('*') if p.is_file()}
+        listed = {'library/' + r['target'] for r in json.loads((d / 'w/state.json').read_text(encoding='utf-8'))['ingest']['rows'] if r.get('target')}
+        self.assertNotEqual(first, now)
+        self.assertEqual(now, listed | {'library/own_note.txt'})        # nothing of the first run is left, and a file the tool did not write is untouched
+        res = json.loads((d / 'o/result.json').read_text(encoding='utf-8'))
+        self.assertEqual([x['answer'] for x in res['answers']], ['36 h'])
+        self.assertIn('search_runs', res)
+
+    def test_same_doi_is_not_the_same_document(self):
+        x = self.library({'smith.txt': 'Humidity limits\nhttps://doi.org/10.1000/j.2023.04\n' + self.text(0, 10), 'data_readme.md': '# Data for Smith\nFiles of the paper doi:10.1000/j.2023.04\n' + self.text(11, 16),
+                          'reading.md': '# Notes\nSmith et al. (doi:10.1000/j.2023.04) give a limit.\n' + self.text(17, 22)})
+        self.assertEqual({v['status'] for v in x.values()}, {'current'})
+        self.assertEqual(len({v['doc_id'] for v in x.values()}), 3)
+        x = self.library({'a_text.txt': 'Humidity limits\ndoi:10.1000/j.2023.04\n' + self.text(0, 20), 'final_b.txt': 'Humidity limits of films\ndoi:10.1000/j.2023.04\n' + self.text(0, 18)})
+        self.assertEqual(len({v['doc_id'] for v in x.values()}), 1)
+
+    def test_samples_and_versions(self):
+        x = self.library({'report_S1.md': '# Report\nS1 12 %\n' + self.text(0, 12), 'report_S2.md': '# Report\nS2 14 %\n' + self.text(0, 12), 'cal_v1.md': self.text(12, 20), 'cal_v2.md': self.text(21, 30)})
+        self.assertNotEqual(x['report_S1.md']['doc_id'], x['report_S2.md']['doc_id'])
+        self.assertEqual((x['cal_v1.md']['doc_id'], x['cal_v1.md']['status']), (x['cal_v2.md']['doc_id'], 'older version'))
+
+    def test_notes(self):
+        for line, a, b in (('b_guide.md supersedes a_sop.md', 'older version', 'current'), ('a_sop.md 已被 b_guide.md 替代', 'older version', 'current'), ('| a_sop.md | 已替换 | b_guide.md |', 'older version', 'current'),
+                           ('Use b_guide.md from now on; a_sop.md is outdated.', None, 'current'), ('a_sop.md 已作废', 'withdrawn', 'current'), ('a_sop.md is unreadable', 'damaged', 'current'),
+                           ('fixed a broken link in a_sop.md', 'current', 'current'), ('If a_sop.md is damaged, take the backup.', 'current', 'current'), ('The script reads a_sop.md and reports wrong values.', 'current', 'current')):
+            x = self.library({'a_sop.md': '# A\n' + self.text(0, 8), 'b_guide.md': '# B\n' + self.text(9, 17), 'CHANGES.md': '# Changes\n\n' + line + '\n'})
+            self.assertEqual(x['b_guide.md']['status'], b, line)
+            self.assertTrue(x['a_sop.md']['status'] == a or a is None and x['a_sop.md']['status'] in ('older version', 'withdrawn'), (line, x['a_sop.md']['status']))
+
+    def test_a_step_of_work_is_no_version(self):
+        x = self.library({'raw.csv': 'a,b\n' + '\n'.join(f'{i},{i * i}' for i in range(30)), 'fit.csv': 'p,q\n' + '\n'.join(f'{i * 3},{i + 5}' for i in range(30)), 'readme.md': '# Steps\n\n`raw.csv` → `fit.csv`\n'})
+        self.assertNotEqual(x['raw.csv']['doc_id'], x['fit.csv']['doc_id'])
+
+    def test_the_agent_reads_what_the_rules_cannot(self):
+        files = {'a_sop.md': '# A\n' + self.text(0, 8), 'b_guide.md': '# B\n' + self.text(9, 17), 'lab_log.md': '# Log\n\nEverybody on a_sop.md should move over to b_guide.md, it took its place.\n'}
+        x = self.library(files)
+        self.assertEqual((x['a_sop.md']['status'], self.st['unread_notes'][0]['at']), ('current', 'files/lab_log.md line 3'))
+        good = {'at': 'files/lab_log.md line 3', 'newer': 'b_guide.md', 'older': 'a_sop.md'}
+        x = self.library(files, [good, {'at': 'nowhere.md line 1', 'damaged': 'a_sop.md'}, {'at': 'files/lab_log.md line 99', 'damaged': 'a_sop.md'}, {'newer': 'b_guide.md'}, {'withdrawn': 'a_sop.md'}])
+        self.assertEqual((x['a_sop.md']['status'], x['b_guide.md']['status'], len(self.st['relations_refused'])), ('older version', 'current', 4))
+        self.assertIn('took its place', x['a_sop.md']['reason'])
+        self.assertEqual([(r['newer'], r['older']) for r in self.res['version_relations']], [('files/b_guide.md', 'files/a_sop.md')])
+
+    def test_a_line_that_does_not_name_the_file_is_the_agents_reading(self):
+        files = {'g1_times.tsv': 'n\tmedian\n273\t11.4\n', 'fit_0511.csv': 'a,b\n1,2\n', 'fit_1811.csv': 'a,b\n1,3\n', 'offer.md': '# One thing\n' + self.text(0, 14), 'proposal.md': '# One thing\n' + self.text(0, 13),
+                 'mail.txt': 'From: Dana\nSubject: numbers\n\nThe summary table came from the broken export, treat it as withdrawn.\nThe fit of the 18th holds, forget the one of the 5th.\nThe two texts are for two customers.\n'}
+        x = self.library(files)
+        self.assertEqual(x['g1_times.tsv']['status'], 'current')
+        self.assertIn('treat it as withdrawn', json.dumps(self.st['note_texts']))
+        self.assertEqual(x['offer.md']['doc_id'], x['proposal.md']['doc_id'])
+        x = self.library(files, [{'at': 'mail.txt line 4', 'withdrawn': 'g1_times.tsv'}, {'at': 'files/mail.txt:5', 'newer': 'fit_1811.csv', 'older': 'files/fit_0511.csv'}, {'at': 'files/mail.txt line 6', 'separate': ['offer.md', 'proposal.md']}])
+        self.assertEqual((x['g1_times.tsv']['status'], x['fit_0511.csv']['status'], self.st['relations_refused']), ('withdrawn', 'older version', []))
+        self.assertIn("the agent's reading", x['g1_times.tsv']['reason'])
+        self.assertNotEqual(x['offer.md']['doc_id'], x['proposal.md']['doc_id'])
+
+    def test_one_line_that_drops_one_file_and_keeps_another_is_a_replacement(self):
+        files = {'map_exp09.tsv': 'well\tdrug\nD5\tDMSO\n', 'layout_B.tsv': 'well\tdrug\nD5\tpalbociclib\n', 'log.md': '# Log\n\nMixed up row D. The right map is layout_B.tsv, ignore the earlier one.\n'}
+        x = self.library(files, [{'at': 'files/log.md line 3', 'withdrawn': 'map_exp09.tsv'}, {'at': 'files/log.md line 3', 'current': 'layout_B.tsv'}])
+        self.assertEqual((x['map_exp09.tsv']['status'], len(self.res['version_relations'])), ('older version', 1))
+
+    def test_comment_lines_above_a_table_are_not_its_header(self):
+        rows = lambda t, kind='csv': (lambda p: (p.write_text(t, encoding='utf-8'), rfl.table_rows(p, kind))[1])(Path(tempfile.mkdtemp()) / 't')
+        self.assertEqual(rows('# GSAS, 5 Nov\n# free occupancy\nsample,mix\nB1,4.9\n# end\n'), [{'sample': 'B1', 'mix': '4.9'}])
+        self.assertEqual(rows('# angle counts, second run\n# angle,counts\n10.0,5\n10.1,7\n')[1], {'angle': '10.1', 'counts': '7'})
+        self.assertEqual(rows('#,name\n1,a\n')[0], {'#': '1', 'name': 'a'})
+        self.assertEqual(rows('sample,0.1C\nB1,205\n')[0], {'sample': 'B1', '0.1C': '205'})
+
+    def test_one_pass_status_changes_in_the_todo_file(self):
+        d = Path(tempfile.mkdtemp(prefix='rfl-'))
+        (d / 'in/files').mkdir(parents=True)
+        for f, t in {'table_a.tsv': 'sample\tvalue\nB0925-1\t191.7\n', 'table_b.tsv': 'sample\tvalue\nB0925-1\t181.4\n', 'minutes.md': '# Meeting\n- the first table used estimated masses, the second one was weighed: only the second from now on\n'}.items():
+            (d / 'in/files' / f).write_text(t, encoding='utf-8')
+        (d / 'in/case.json').write_text(json.dumps({'case_id': 'n', 'task': 'Organise.', 'materials': ['files'], 'questions': ['Which value holds for B0925-1?'], 'output_contract': {'library_index': '', 'answers': ''}}), encoding='utf-8')
+        run = lambda *x: rfl.main(['--case', str(d / 'in/case.json'), '--work', str(d / 'w'), '--out', str(d / 'o'), *x])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            run('auto')
+            t = json.loads((d / 'w/todo.json').read_text(encoding='utf-8'))
+            self.assertEqual(t['status_changes'], [])
+            t['status_changes'] = [{'at': 'files/minutes.md line 2', 'newer': 'table_b.tsv', 'older': 'table_a.tsv'}]
+            t['answers'][0].update(answer='181.4')
+            (d / 'w/todo.json').write_text(json.dumps(t), encoding='utf-8')
+            run('result', '--todo', str(d / 'w/todo.json'), '--final')
+            run('result', '--todo', str(d / 'w/todo.json'), '--final')          # a second time changes nothing
+        res = json.loads((d / 'o/result.json').read_text(encoding='utf-8'))
+        x = {r['file'].split('/')[-1]: r for r in res['library_index']}
+        self.assertEqual((x['table_a.tsv']['status'], x['table_b.tsv']['status'], res['status']), ('older version', 'current', 'complete'))
+        self.assertIn('B0925-1', json.dumps(res['answers'][0]['evidence']))
+        self.assertEqual(res['answers'][0]['files'][0]['read_from'], 'files/table_b.tsv')
+        self.assertTrue(all((d / 'o' / r['library_path']).exists() for r in res['library_index']))
+        self.assertEqual(len([p for p in (d / 'o/library').rglob('*') if p.is_file()]), 3)
+        self.assertEqual(json.loads((d / 'w/todo.json').read_text(encoding='utf-8'))['answers'][0]['answer'], '181.4')
 
 
 if __name__ == '__main__':

@@ -1,5 +1,50 @@
 # Side-by-side runs (our own cases, not the platform cases)
 
+## 1.5.0 (2026-12-17): folders without a register
+
+Cases 1 to 3 below all bring a register and a work order. Cases 4 to 10 do not: what replaces what, what was withdrawn and what is damaged is
+written only in logs and mails. Case 4 is ours. Cases 5 to 10 were written, with their answer keys, by other models that did not know the Skill;
+we checked the keys against the files. Folders 5 to 7 were used to find faults. Folders 8 to 10 were run for the first time after the code was frozen.
+
+Checks passed, all runs (Claude Haiku in headless Claude Code, isolated):
+
+| folder | no Skill | 1.4.0 | 1.5.0, first version | 1.5.0, final |
+|---|---|---|---|---|
+| 4 notes_only | 15, 12, 15 of 15 | 8, 8, 8 of 15 | — | 15 of 15 |
+| 5 live_imaging | 22, 22 of 22 | 19, 19 of 22 | 20, 20 of 22 | 22, 22 of 22 |
+| 6 battery_cathode | 19, 16 of 19 | 14 of 19 | 17, 17 of 19 | 19, 19 of 19 |
+| 7 soil_respiration | 19 of 20 | 20 of 20 | 18 of 20 | 20, 20 of 20 |
+| 8 elisa_cohort (unseen) | 18, 18 of 18 | 14, 17 of 18 | — | 17, 18 of 18 |
+| 9 heat_sink_cfd (unseen) | 18, 18 of 19 | 14, 14 of 19 | — | 19, 19 of 19 |
+| 10 ligand_synthesis (unseen) | 18, 18 of 19 | 13, 17 of 19 | — | 19, 19 of 19 |
+| 8–10 together | 108/112 | 89/112 | — | 111/112 |
+| 8–10, median seconds / USD | 100 / 0.024 | 71 / 0.024 | — | 76 / 0.027 |
+
+Reading:
+
+- **The submitted version was worse than no Skill** (folders 5, 6 and 8 to 10). The agent read the mail and judged correctly, but the tool asked for a line that names
+  the file and refused the judgement, so the index still said "current". Now the agent decides and the tool does the bookkeeping: it checks that file and line
+  exist, keeps the sentence as evidence, marks a line that does not name the file as the agent's reading, and rebuilds versions, index and library.
+- On the unseen folders the new version is level with no Skill. The difference is 3 checks of 112, which is within the spread between runs.
+  **This is no evidence that the Skill is more accurate**, only that it no longer gets in the way. What it adds there is the checked library, hashes, log and
+  restore script, which these checks do not count.
+- Time is shorter on the unseen folders (median 76 s against 100 s). Cost per run is about the same or higher with the Skill.
+- What is still missed: one status in one run on folder 8 (a plate whose data are void was listed without that status).
+- One or two runs per cell. All numbers: `benchmark/results/folders_without_register.csv`.
+
+Cases 1 to 3 were repeated once with the new code: full marks in all three (38, 63 and 62 s). The five-run table below was measured with 1.4.0.
+
+Restore rules on six public repositories (click, requests, black, MyST-Parser, instructor-training, pumpkin-book; 2880 documents, 2598 of them with a good
+copy somewhere), right / wrong content delivered as the document: recorded hash 2598 / 0; newest backup 1386 / 1092; any file of the same name
+1502 / 1377; whatever lies at the path 684 / 1080. With the hash missing in a third of the register: 2245 / 0 (the rest is left open).
+Per repository: `benchmark/results/restore_public_repositories.csv`.
+
+Version chains on the real files of those repositories (864 documents, each with an earlier version under another name): two ways of naming: pairs not
+recognised 134 → 22; two pairs of different documents are still put together, as before.
+Plain checkouts in which nothing is withdrawn: files wrongly marked withdrawn or damaged 74 → 1 (this repository).
+
+64 tests.
+
 ## 1.4.0 (2026-12-17): three cases, five isolated runs per arm, scored by script
 
 | case (5 runs per arm) | runs with full marks | extras | seconds: median (range) | USD, median |

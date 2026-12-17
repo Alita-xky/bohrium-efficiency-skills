@@ -1,0 +1,77 @@
+case,folder,use,arm,skill_version,code,run,right,of,seconds,turns,usd,missed
+4,notes_only,seen during development,without skill,,,1,15,15,55,8,0.014,
+4,notes_only,seen during development,without skill,,,2,12,15,84,12,0.02,smith2023.txt and reading_note_may.md are no versions of each other | smith2023.txt and README_smith_data.md are no versions of each other | report_S1.md and report_S2.md are no versions of each other
+4,notes_only,seen during development,without skill,,,3,15,15,57,10,0.015,
+4,notes_only,seen during development,kb-qa,1.6.0,submitted version,1,8,15,70,13,0.023,synthesis_guide.md replaces growth_sop.md | calibration_v2.csv replaces calibration_v1.csv | smith2023.txt and reading_note_may.md are no versions of each other | reading_note_may.md and README_smith_data.md are no versions of each other | report_S1.md and report_S2.md are no versions of each other | withdrawn recipe has that status | cut file has that status
+4,notes_only,seen during development,kb-qa,1.6.0,submitted version,2,9,15,81,17,0.025,calibration_v2.csv replaces calibration_v1.csv | smith2023.txt and reading_note_may.md are no versions of each other | reading_note_may.md and README_smith_data.md are no versions of each other | report_S1.md and report_S2.md are no versions of each other | withdrawn recipe has that status | cut file has that status
+4,notes_only,seen during development,kb-qa,1.6.0,submitted version,3,12,15,88,16,0.028,smith2023.txt and reading_note_may.md are no versions of each other | reading_note_may.md and README_smith_data.md are no versions of each other | report_S1.md and report_S2.md are no versions of each other
+4,notes_only,seen during development,kb-qa,1.7.0,final code,1,15,15,64,14,0.022,
+4,notes_only,seen during development,research-file-library,1.4.0,submitted version,1,8,15,64,15,0.022,synthesis_guide.md replaces growth_sop.md | calibration_v2.csv replaces calibration_v1.csv | smith2023.txt and reading_note_may.md are no versions of each other | reading_note_may.md and README_smith_data.md are no versions of each other | report_S1.md and report_S2.md are no versions of each other | withdrawn recipe has that status | cut file has that status
+4,notes_only,seen during development,research-file-library,1.4.0,submitted version,2,8,15,44,10,0.016,synthesis_guide.md replaces growth_sop.md | calibration_v2.csv replaces calibration_v1.csv | smith2023.txt and reading_note_may.md are no versions of each other | reading_note_may.md and README_smith_data.md are no versions of each other | report_S1.md and report_S2.md are no versions of each other | withdrawn recipe has that status | cut file has that status
+4,notes_only,seen during development,research-file-library,1.4.0,submitted version,3,8,15,67,16,0.025,synthesis_guide.md replaces growth_sop.md | calibration_v2.csv replaces calibration_v1.csv | smith2023.txt and reading_note_may.md are no versions of each other | reading_note_may.md and README_smith_data.md are no versions of each other | report_S1.md and report_S2.md are no versions of each other | withdrawn recipe has that status | cut file has that status
+4,notes_only,seen during development,research-file-library,1.5.0,final code,1,15,15,31,10,0.014,
+5,live_imaging,seen during development,without skill,,,1,22,22,61,7,0.016,
+5,live_imaging,seen during development,without skill,,,2,22,22,63,7,0.016,
+5,live_imaging,seen during development,kb-qa,1.6.0,submitted version,1,22,22,137,21,0.04,
+5,live_imaging,seen during development,kb-qa,1.6.0,submitted version,2,19,22,80,16,0.028,layout_B.tsv replaces plate_layout_exp09.tsv | withdrawn recipe has that status | cut file has that status
+5,live_imaging,seen during development,kb-qa,1.7.0,final code,1,22,22,129,20,0.039,
+5,live_imaging,seen during development,kb-qa,1.7.0,final code,2,22,22,79,16,0.026,
+5,live_imaging,seen during development,kb-qa,1.7.0,first version of the new code,1,20,22,89,17,0.03,withdrawn recipe has that status | cut file has that status
+5,live_imaging,seen during development,kb-qa,1.7.0,first version of the new code,2,20,22,90,16,0.028,withdrawn recipe has that status | cut file has that status
+5,live_imaging,seen during development,research-file-library,1.4.0,submitted version,1,19,22,69,16,0.022,layout_B.tsv replaces plate_layout_exp09.tsv | withdrawn recipe has that status | cut file has that status
+5,live_imaging,seen during development,research-file-library,1.4.0,submitted version,2,19,22,63,17,0.025,layout_B.tsv replaces plate_layout_exp09.tsv | withdrawn recipe has that status | cut file has that status
+5,live_imaging,seen during development,research-file-library,1.5.0,final code,1,22,22,54,10,0.02,
+5,live_imaging,seen during development,research-file-library,1.5.0,final code,2,22,22,61,14,0.022,
+5,live_imaging,seen during development,research-file-library,1.5.0,first version of the new code,1,20,22,53,10,0.02,withdrawn recipe has that status | cut file has that status
+5,live_imaging,seen during development,research-file-library,1.5.0,first version of the new code,2,20,22,71,15,0.026,withdrawn recipe has that status | cut file has that status
+6,battery_cathode,seen during development,without skill,,,1,19,19,85,10,0.02,
+6,battery_cathode,seen during development,without skill,,,2,16,19,102,24,0.024,NCM811_共沉淀_方案_v2.md replaces NCM811_共沉淀_方案_v1.md | rate_perf_table.tsv replaces 倍率测试_原始汇总.tsv | XRD_Rietveld_1118.csv replaces XRD_Rietveld_1105.csv
+6,battery_cathode,seen during development,kb-qa,1.6.0,submitted version,1,16,19,149,27,0.043,NCM811_共沉淀_方案_v2.md replaces NCM811_共沉淀_方案_v1.md | XRD_Rietveld_1118.csv replaces XRD_Rietveld_1105.csv | Q4: (?<![\d.])91\.7(?![\d])
+6,battery_cathode,seen during development,kb-qa,1.7.0,final code,1,18,19,84,15,0.028,Q4: (?<![\d.])91\.7(?![\d])
+6,battery_cathode,seen during development,kb-qa,1.7.0,final code,2,18,19,93,16,0.029,Q4: (?<![\d.])91\.7(?![\d])
+6,battery_cathode,seen during development,kb-qa,1.7.0,first version of the new code,1,18,19,82,18,0.032,withdrawn recipe has that status
+6,battery_cathode,seen during development,kb-qa,1.7.0,first version of the new code,2,18,19,81,18,0.034,XRD_Rietveld_1118.csv replaces XRD_Rietveld_1105.csv
+6,battery_cathode,seen during development,research-file-library,1.4.0,submitted version,1,14,19,58,12,0.022,NCM811_共沉淀_方案_v2.md replaces NCM811_共沉淀_方案_v1.md | rate_perf_table.tsv replaces 倍率测试_原始汇总.tsv | XRD_Rietveld_1118.csv replaces XRD_Rietveld_1105.csv | withdrawn recipe has that status | cut file has that status
+6,battery_cathode,seen during development,research-file-library,1.5.0,final code,1,19,19,74,15,0.026,
+6,battery_cathode,seen during development,research-file-library,1.5.0,final code,2,19,19,66,12,0.023,
+6,battery_cathode,seen during development,research-file-library,1.5.0,first version of the new code,1,17,19,61,11,0.022,XRD_Rietveld_1118.csv replaces XRD_Rietveld_1105.csv | withdrawn recipe has that status
+6,battery_cathode,seen during development,research-file-library,1.5.0,first version of the new code,2,17,19,68,12,0.025,XRD_Rietveld_1118.csv replaces XRD_Rietveld_1105.csv | withdrawn recipe has that status
+7,soil_respiration,seen during development,without skill,,,1,19,20,102,13,0.025,sampling_protocol_v2.md and methods.tex are no versions of each other
+7,soil_respiration,seen during development,kb-qa,1.6.0,submitted version,1,20,20,112,17,0.036,
+7,soil_respiration,seen during development,kb-qa,1.7.0,final code,1,20,20,111,26,0.031,
+7,soil_respiration,seen during development,kb-qa,1.7.0,final code,2,20,20,114,14,0.032,
+7,soil_respiration,seen during development,kb-qa,1.7.0,first version of the new code,1,18,20,71,14,0.028,withdrawn recipe has that status | cut file has that status
+7,soil_respiration,seen during development,research-file-library,1.4.0,submitted version,1,20,20,77,17,0.025,
+7,soil_respiration,seen during development,research-file-library,1.5.0,final code,1,20,20,77,17,0.024,
+7,soil_respiration,seen during development,research-file-library,1.5.0,final code,2,20,20,86,15,0.029,
+7,soil_respiration,seen during development,research-file-library,1.5.0,first version of the new code,1,18,20,92,20,0.033,withdrawn recipe has that status | cut file has that status
+8,elisa_cohort,unseen until the code was frozen,without skill,,,1,18,18,95,23,0.023,
+8,elisa_cohort,unseen until the code was frozen,without skill,,,2,18,18,105,11,0.024,
+8,elisa_cohort,unseen until the code was frozen,kb-qa,1.6.0,submitted version,1,17,18,84,22,0.031,ELISA_操作流程_v3.md replaces ELISA_操作流程_v2.md
+8,elisa_cohort,unseen until the code was frozen,kb-qa,1.6.0,submitted version,2,17,18,125,25,0.041,cut file has that status
+8,elisa_cohort,unseen until the code was frozen,kb-qa,1.7.0,final code,1,18,18,69,14,0.023,
+8,elisa_cohort,unseen until the code was frozen,kb-qa,1.7.0,final code,2,18,18,95,15,0.03,
+8,elisa_cohort,unseen until the code was frozen,research-file-library,1.4.0,submitted version,1,14,18,71,17,0.025,ELISA_操作流程_v3.md replaces ELISA_操作流程_v2.md | 结果汇总.tsv replaces qc_summary.tsv | withdrawn recipe has that status | cut file has that status
+8,elisa_cohort,unseen until the code was frozen,research-file-library,1.4.0,submitted version,2,17,18,66,13,0.022,cut file has that status
+8,elisa_cohort,unseen until the code was frozen,research-file-library,1.5.0,final code,1,17,18,59,13,0.021,cut file has that status
+8,elisa_cohort,unseen until the code was frozen,research-file-library,1.5.0,final code,2,18,18,44,12,0.019,
+9,heat_sink_cfd,unseen until the code was frozen,without skill,,,1,18,19,106,24,0.024,run_B_thermocouples.tsv and run_A_thermocouples.tsv are no versions of each other
+9,heat_sink_cfd,unseen until the code was frozen,without skill,,,2,18,19,109,12,0.026,run_B_thermocouples.tsv and run_A_thermocouples.tsv are no versions of each other
+9,heat_sink_cfd,unseen until the code was frozen,kb-qa,1.6.0,submitted version,1,19,19,136,21,0.05,
+9,heat_sink_cfd,unseen until the code was frozen,kb-qa,1.6.0,submitted version,2,14,19,97,19,0.032,mesh_study_2025-03-04.csv replaces mesh_study_2025-02-11.csv | kestrel_runs.csv replaces results_baseline_sweep.csv | for_ines.tex replaces abstract_draft.tex | withdrawn recipe has that status | cut file has that status
+9,heat_sink_cfd,unseen until the code was frozen,kb-qa,1.7.0,final code,1,18,19,64,14,0.021,withdrawn recipe has that status
+9,heat_sink_cfd,unseen until the code was frozen,kb-qa,1.7.0,final code,2,18,19,111,34,0.036,withdrawn recipe has that status
+9,heat_sink_cfd,unseen until the code was frozen,research-file-library,1.4.0,submitted version,1,14,19,71,11,0.022,mesh_study_2025-03-04.csv replaces mesh_study_2025-02-11.csv | kestrel_runs.csv replaces results_baseline_sweep.csv | for_ines.tex replaces abstract_draft.tex | withdrawn recipe has that status | cut file has that status
+9,heat_sink_cfd,unseen until the code was frozen,research-file-library,1.4.0,submitted version,2,14,19,75,16,0.026,mesh_study_2025-03-04.csv replaces mesh_study_2025-02-11.csv | kestrel_runs.csv replaces results_baseline_sweep.csv | for_ines.tex replaces abstract_draft.tex | withdrawn recipe has that status | cut file has that status
+9,heat_sink_cfd,unseen until the code was frozen,research-file-library,1.5.0,final code,1,19,19,73,13,0.025,
+9,heat_sink_cfd,unseen until the code was frozen,research-file-library,1.5.0,final code,2,19,19,83,17,0.028,
+10,ligand_synthesis,unseen until the code was frozen,without skill,,,1,18,19,85,8,0.02,purity_batch1.csv and purity_batch2.csv are no versions of each other
+10,ligand_synthesis,unseen until the code was frozen,without skill,,,2,18,19,74,8,0.019,purity_batch1.csv and purity_batch2.csv are no versions of each other
+10,ligand_synthesis,unseen until the code was frozen,kb-qa,1.6.0,submitted version,1,18,19,81,17,0.028,cut file has that status
+10,ligand_synthesis,unseen until the code was frozen,kb-qa,1.6.0,submitted version,2,19,19,116,23,0.04,
+10,ligand_synthesis,unseen until the code was frozen,kb-qa,1.7.0,final code,1,19,19,110,20,0.035,
+10,ligand_synthesis,unseen until the code was frozen,kb-qa,1.7.0,final code,2,18,19,85,13,0.026,withdrawn recipe has that status
+10,ligand_synthesis,unseen until the code was frozen,research-file-library,1.4.0,submitted version,1,13,19,90,17,0.024,general_procedure_2025-11-18.md replaces general_procedure_2025-09-02.md | gradient_setup.txt replaces method_A.txt | ligand_list.csv replaces ligand_list_v1.csv | withdrawn recipe has that status | cut file has that status | Q3: withdraw|retract|pulled|
+10,ligand_synthesis,unseen until the code was frozen,research-file-library,1.4.0,submitted version,2,17,19,61,14,0.024,cut file has that status | Q3: withdraw|retract|pulled|
+10,ligand_synthesis,unseen until the code was frozen,research-file-library,1.5.0,final code,1,19,19,92,17,0.03,
+10,ligand_synthesis,unseen until the code was frozen,research-file-library,1.5.0,final code,2,19,19,80,13,0.028,

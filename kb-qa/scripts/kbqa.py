@@ -13,8 +13,10 @@ each cited passage and quote of the agent's answer; a contract-complete result.j
          $K start ; $K ask --all ; (write answers.json) ; $K answer --answers answers.json ; $K result --final
 """
 import argparse
+import contextlib
 import csv
 import html
+import io
 import json
 import math
 import os
@@ -27,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rfl  # noqa: E402
 rfl.QA_MODE = True      # every command of kbqa, not only start
 
-VERSION = '1.6.0'
+VERSION = '1.7.0'
 STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
            'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
            'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
@@ -38,12 +40,18 @@ ZH_STOP = re.compile(r'哪个|哪些|哪份|哪一|什么|怎么|如何|是否|�
 TABLE_LINE = re.compile(r'^\|?[\s:|-]*-{2,}[\s:|-]*\|?$')
 
 
-def paragraphs(text):
+def paragraphs(text, markdown=False):
     """(paragraph number, first line, last line, text, header of the table) — blank lines separate paragraphs, a long paragraph is cut at sentence ends, a table into rows"""
-    blocks, buf = [], []
+    blocks, buf, code = [], [], False
     lines = text.splitlines()
     for i, l in enumerate(lines + [''], 1):
-        if l.strip():
+        if markdown and l.lstrip().startswith(('```', '~~~')):
+            code = not code
+        if markdown and not code and re.match(r'#{1,6}\s', l):            # a heading is a block of its own, also without a blank line around it
+            blocks += [buf] if buf else []
+            blocks.append([(i, l.strip())])
+            buf = []
+        elif l.strip():
             buf.append((i, l.strip()))
         elif buf:
             blocks.append(buf)
@@ -60,35 +68,42 @@ def paragraphs(text):
             t += ' ' if t else ''
             at.append((len(t), n))
             t += l
-        pieces, pos = split_sentences(t), 0
-        for k, s in enumerate(pieces, 1):
-            f = t.find(s, pos)
-            f = pos if f < 0 else f
-            pos = f + len(s)
-            own = [n for (x, n), y in zip(at, [x for x, _ in at[1:]] + [len(t) + 1]) if x < pos and y > f + 1]
-            res.append((str(pn) if len(pieces) == 1 else f'{pn}.{k}', own[0] if own else b[0][0], own[-1] if own else b[-1][0], s, None))
+        pieces = pieces_of(t, [x for (x, _), (_, l) in zip(at, b) if LIST_ITEM.match(l)])
+        for k, (f, g) in enumerate(pieces, 1):
+            own = [n for (x, n), y in zip(at, [x for x, _ in at[1:]] + [len(t) + 1]) if x < g and y > f + 1]
+            res.append((str(pn) if len(pieces) == 1 else f'{pn}.{k}', own[0] if own else b[0][0], own[-1] if own else b[-1][0], t[f:g], None))
     return res
 
 
-def split_sentences(t, size=320):
-    """a paragraph longer than ~size characters is cut at sentence ends into pieces of about that size (¶3.2 = paragraph 3, piece 2)"""
+LIST_ITEM = re.compile(r'(?:[-*+•·]|\d{1,3}[.)、]|[(（\[]\d{1,3}[)）\]])\s*(?=\S)')
+SENTENCE_END = re.compile(r'(?<=[.!?;])\s+(?![{(\[]|doi\b|https?:)|(?<=[。！？；])\s*(?![{(\[（【」』”’）)]|doi\b)', re.I)      # a reference after the full stop stays with its sentence
+
+
+def pieces_of(t, items=(), size=320):
+    """(start, end) of the pieces of one paragraph (¶3.2 = paragraph 3, piece 2): up to ~size characters whole; a longer one is cut between
+    list items, and only an item or a text that is itself longer at sentence ends (not inside a formula). A piece is always a verbatim part of the paragraph."""
     if len(t) <= size:
-        return [t]
-    sents = re.split(r'(?<=[.!?。！？；;])\s+|(?<=[。！？；])', t)
-    out, cur = [], ''
-    for s in sents:
-        if not s:
-            continue
-        if cur and len(cur) + len(s) > size:
-            out.append(cur.strip())
-            cur = ''
-        cur += (' ' if cur else '') + s
-        while len(cur) > 2 * size:
-            out.append(cur[:size].strip())
-            cur = cur[size:]
-    if cur.strip():
-        out.append(cur.strip())
-    return out or [t]
+        return [(0, len(t))]
+    out, starts = [], sorted({0, *items})
+    for a, b in zip(starts, starts[1:] + [len(t)]):
+        ends = [m.end() + a for m in SENTENCE_END.finditer(t[a:b])] if b - a > size else []
+        ends = [e for e in ends if '$' not in t[a:b] or len(re.findall(r'(?<!\\)\$', t[a:e])) % 2 == 0 and t[a:e].count('$$') % 2 == 0]      # never inside $a; b$
+        for k, (x, y) in enumerate(zip([a] + ends, ends + [b])):
+            joins = out and y - out[-1][0] <= size and (k or b - a <= size)          # a long item begins a piece of its own
+            if joins:
+                out[-1][1] = y
+            else:
+                out.append([x, y])
+            while out[-1][1] - out[-1][0] > 2 * size:                                # no sentence end for a long stretch
+                x0, y0 = out[-1]
+                cut = t.rfind(' ', x0 + size // 2, x0 + size) + 1 or x0 + size
+                out[-1:] = [[x0, cut], [cut, y0]]
+    res = []
+    for x, y in out:
+        s = t[x:y]
+        if s.strip():
+            res.append((x + len(s) - len(s.lstrip()), x + len(s.rstrip())))
+    return res
 
 
 def passages_of(it):
@@ -135,10 +150,17 @@ def passages_of(it):
             return out, 'first sheet, one passage per row (header joined)'
         if kind in ('csv', 'tsv'):
             t, _ = rfl.read_text(p)
-            rows = list(csv.reader(t.splitlines(), delimiter='\t' if kind == 'tsv' else ','))
-            hdr = rows[0] if rows else []
-            raw = t.splitlines() if len(t.splitlines()) == len(rows) else []      # no line breaks inside cells: row number = line number
-            for i, r in enumerate(rows[1:2001], 2):
+            lines, dl = t.splitlines(), '\t' if kind == 'tsv' else ','
+            hdr, start = rfl.table_head(lines, dl)
+            for i, l in enumerate(lines[:start], 1):                                # comment lines above the header: units, instrument, how it was computed
+                if rfl.COMMENT.match(l):
+                    out.append({'pid': f'{fid}:row{i}', 'row': i, 'text': l.strip(' #%"\t,'), 'raw_line': l})
+            rows = [[]] * start + list(csv.reader(lines[start:], delimiter=dl))
+            raw = lines if len(lines) == len(rows) else []                        # no line breaks inside cells: row number = line number
+            for i, r in enumerate(rows[start:start + 2000], start + 1):
+                if r and rfl.COMMENT.match(r[0]):
+                    out.append({'pid': f'{fid}:row{i}', 'row': i, 'text': dl.join(r).strip(' #%"\t,'), **({'raw_line': raw[i - 1]} if raw else {})})
+                    continue
                 txt = '; '.join(f'{hdr[j] if j < len(hdr) else j}={v}' for j, v in enumerate(r) if str(v).strip())
                 if txt:
                     out.append({'pid': f'{fid}:row{i}', 'row': i, 'text': txt, **({'raw_line': raw[i - 1]} if raw else {})})
@@ -148,7 +170,7 @@ def passages_of(it):
             if kind == 'xml/html':
                 t = html.unescape(re.sub(r'(?s)<(script|style)\b.*?</\1>|<!--.*?-->|<[^>]+>', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), t))      # line numbers stay
             sect = None
-            for pn, a, b, txt, hdr in paragraphs(t):
+            for pn, a, b, txt, hdr in paragraphs(t, kind == 'markdown'):
                 h = re.match(r'^(#{1,6})\s+(.*)', txt) if kind == 'markdown' else None
                 if h:
                     sect = h.group(2)[:80]
@@ -199,6 +221,26 @@ def numbers(s):
 
 
 values = rfl.values
+DAY = re.compile(r'(?<![\w-])\d{4}-\d{2}(?:-\d{2})?(?![\w-])')          # a date that stands alone, not the middle of CVE-2026-25645
+WORD = re.compile(r'[A-Za-z0-9]+(?:[-_‑–][A-Za-z0-9]+)*')
+names = lambda t: [w for w in WORD.findall(rfl.unicodedata.normalize('NFKC', t or '')) if w[0].isalpha() and re.search(r'\d', w)]
+
+
+def wrong_names(claim, seen, allowed):
+    """IL-6 in the claim while the cited text only has IL-10, SHA-1 for SHA-256: a name with digits whose sister stands there and it does not.
+    A name without a sister is left alone: it may be another way to write something (PbI2 for lead iodide)"""
+    form = lambda t: re.sub(r'[-_‑–]', '', t).lower()
+    shape = lambda t: re.sub(r'\d+', '#', form(t))
+    flat = lambda t: {form(x) for x in names(t)}
+    have, known = flat(seen), flat(allowed)
+    out = []
+    for x in names(claim):
+        f = form(x)
+        if f not in have | known and not re.fullmatch(r'v(?:er|ersion)?\d+', f) and not any(h.startswith(f) and not h[len(f):len(f) + 1].isdigit() for h in have):
+            sisters = sorted(h for h in have if shape(h) == shape(f))
+            if sisters:
+                out.append((x, sisters[:3]))
+    return out
 
 
 def case_ids(st):
@@ -220,7 +262,7 @@ def build_kb(st, fold=True, sections=True):
         for v in d['versions']:
             for f in v['files']:
                 role[f] = {'doc_id': d['doc_id'], 'version': real.index(v) + 1 if v in real else None, 'of': len(real), 'role': v['role'], 'sha256': v['sha256'],
-                           'current_file': d['current']}
+                           'current_file': d['current'], 'warning': v.get('warning')}
                 rep_of[f] = v['representative'] if fold else f
     reg = case_ids(st)
     short = defaultdict(str)                 # the case's own short names count as words of their document
@@ -245,7 +287,7 @@ def build_kb(st, fold=True, sections=True):
                     p['weight'] = 0.4
             elif head:
                 p['section'] = head[:120]
-            p.update(file=it['id'], path=it['path'], **{k: r.get(k) for k in ('doc_id', 'version', 'of', 'role', 'sha256')})
+            p.update(file=it['id'], path=it['path'], **{k: r.get(k) for k in ('doc_id', 'version', 'of', 'role', 'sha256')}, **({'warning': r['warning'], 'weight': 0.7} if r.get('warning') else {}))
             p['also_in'] = [f for f, rp in rep_of.items() if rp == it['id'] and f != it['id']]
             p['wordbag'] = toks(p['text'] + ' ' + it['name'] + short[it['path']] + ' ' + (p.get('section') or '' if sections else '') + ' ' + (p.get('columns') or '') + (' ' + str(rfl.title_of(it) or '') if p.get('row') else ''))      # a row of numbers says nothing without the name of its table
             if it['id'] in reg:
@@ -282,29 +324,45 @@ ROLE_W = {'current': 1.0, 'older version': 0.8, 'deprecated': 0.6, 'damaged': 0.
 
 
 def search(kb, q, k=8):
+    """BM25 with weights. An older version never stands before its own current version when a passage of the current one (or two together)
+    has the same words of the question (it may be longer and score a little lower): that passage takes the place, the old one follows."""
     qt = [t for t in toks(q)]
     N, avg, df = kb['N'] or 1, kb['avgdl'] or 1.0, kb['df']
     named = {x['file'] for x in rfl.named_docs(kb['names'], q) if x['file']} if kb.get('names') else set()
-    hits = []
+    hits, weigh = [], {}
     for p in kb['passages']:
         tf = Counter(p['wordbag'])
         dl = len(p['wordbag']) or 1
-        s = 0.0
+        s, has = 0.0, set()
         for t in set(qt):
             if t in tf:
                 idf = math.log(1 + (N - df.get(t, 0) + 0.5) / (df.get(t, 0) + 0.5))
+                has.add(t)
+                weigh[t] = idf
                 s += idf * tf[t] * 2.2 / (tf[t] + 1.2 * (0.25 + 0.75 * dl / avg))
         if s > 0:
             boost = NAME_BOOST if p['file'] in named or named & set(p.get('also_in') or []) else 1.0      # the question names this document (id, short name, file name or title)
-            hits.append((s * boost * p.get('weight', 1.0) * ROLE_W.get(p.get('role'), 0.9), s, p))
+            hits.append([s * boost * p.get('weight', 1.0) * ROLE_W.get(p.get('role'), 0.9), s, p, has])
+    now = defaultdict(list)
+    for h in hits:
+        if h[2].get('role') == 'current' and h[2].get('doc_id'):
+            now[h[2]['doc_id']].append(h)
+    if ROLE_W['current'] > ROLE_W['older version']:                  # equal only in the ablation test
+        for h in sorted(hits, key=lambda h: -h[0]):
+            if h[2].get('role') not in (None, 'current'):
+                cs = sorted(now.get(h[2].get('doc_id'), []), key=lambda c: -c[0])
+                covers = lambda *c: sum(weigh[t] for t in h[3] & set().union(*(x[3] for x in c))) >= 0.95 * sum(weigh[t] for t in h[3])
+                best = next((c for c in cs if covers(c)), None) or (cs[0] if len(cs) > 1 and covers(*cs[:2]) else None)          # one passage, or cut into two in the new version
+                if best and best[0] <= h[0]:
+                    best[0] = h[0] * 1.001
     hits.sort(key=lambda h: -h[0])
-    return qt, hits[:k]
+    return qt, [tuple(h[:3]) for h in hits[:k]]
 
 
 def coord(p):
     parts = [p['path']]
     if p.get('doc_id'):
-        parts.append(f'{p.get("case_id") or p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]})' if p['version'] else 'set aside: has the name of a document, not its recorded content (not a version)')
+        parts.append(f'{p.get("case_id") or p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]}{"; a note says: " + p["warning"]["note_says"] if p.get("warning") else ""})' if p['version'] else 'set aside: has the name of a document, not its recorded content (not a version)')
     if p.get('section'):
         parts.append(f'§ {p["section"]}')
     if p.get('columns'):
@@ -432,13 +490,27 @@ def norm(s):
     return re.sub(r'\s+', ' ', rfl.unicodedata.normalize('NFKC', s or '').lower()).strip()
 
 
+def by_place(kb, cite):
+    """a citation written as a place ("data/x.csv line 4", "notes.md:12-14", "x.csv row 4"): the passages of that file that cover the first line named"""
+    m = re.match(r'\[?(.+?)(?:\s+(?:lines?|rows?|L)\s*|\s*:\s*(?:L|lines? |rows? ?)?|\s*第\s*)(\d+)(?:\s*[-–~到至]\s*(\d+))?\s*[行\]]*$', str(cite).strip())
+    if not m or m.group(1).strip() == 'case.json':
+        return []
+    f, a, b = m.group(1).strip(), int(m.group(2)), int(m.group(3) or m.group(2))
+    files = {p['path'] for p in kb['passages'] if p['path'] == f} or {p['path'] for p in kb['passages'] if p['path'].endswith('/' + f)}
+    if len(files) != 1:
+        return []
+    span = lambda p: tuple(int(x) for x in str(p['lines']).split('-')) if p.get('lines') else (p['row'], p['row']) if p.get('row') else (0, 0)
+    return [p['pid'] for p in kb['passages'] if p['path'] in files and span(p)[0] <= b and span(p)[-1] >= a][:6]
+
+
 def check_answers(st, kb, answers):
     P = {p['pid']: p for p in kb['passages']}
     ids = case_ids(st)
     byfile = defaultdict(list)
     for p in kb['passages']:
         byfile[p['file']].append(p)
-    dates = set(re.findall(r'\d{4}-\d{2}(?:-\d{2})?', ' '.join(f'{p["path"]} {p["text"]}' for p in kb['passages'])))
+    dates = set(DAY.findall(' '.join(re.sub(r'[/_]', ' ', p['path']) + ' ' + p['text'] for p in kb['passages'])))
+    allnames = ' '.join(f'{f["path"]} {f.get("doc_id") or ""}' for f in kb['files']) + ' ' + ' '.join(str(x) for r in (st.get('registry') or {}).values() for x in (r['id'],)) + ' ' + ' '.join(str(x.get('alias') or '') for x in st.get('alias_map') or [])
     out, rows = [], []
     for a in answers:
         claims = a.get('claims') or []
@@ -446,12 +518,18 @@ def check_answers(st, kb, answers):
         checked, said = [], values(a.get('question')) | values(a.get('caveats')) | values(a.get('missing'))
         for ci, c in enumerate(claims, 1):
             cites = c.get('cites') or c.get('citations') or []
+            cites = [str(x) for x in (cites if isinstance(cites, list) else [cites])]
+            cites = list(dict.fromkeys(y for x in cites for y in ([x] if x in P else by_place(kb, x) or [x])))
+            if len(cites) > 1 and c.get('quote'):                 # several passages cover the place: those that hold the quote
+                cites = [x for x in cites if x not in P or norm(c['quote']) in norm(P[x]['text'] + '\n' + (P[x].get('raw_line') or ''))] or cites
             res = {'claim': c.get('text') or c.get('claim'), 'cites': [], 'problems': []}
             seen = ' '.join(f'{P[str(x)]["text"]} {P[str(x)].get("raw_line") or ""} {coord(P[str(x)])}' for x in cites if str(x) in P)
             alien = values(res['claim']) - values(seen, True) - values(a.get('question'))
             whole = ' '.join(p['text'] for f in {P[str(x)]['file'] for x in cites if str(x) in P} for p in byfile[f])
             alien = {v for v in alien if v.count('.') < 2 or v not in whole}          # the version number of a cited document may stand elsewhere in it
             said |= {v for v in values(a.get('answer')) if v.count('.') > 1 and v in whole}
+            for x, sisters in (wrong_names(res['claim'], seen, f'{allnames} {a.get("question")}') if seen else []):
+                res['problems'].append(f'{x} stands in none of the cited passages, they have {", ".join(sisters)}: correct the name or cite the passage that has it')
             if c.get('computed'):
                 res['computed'] = c['computed']                 # how the number was worked out: shown in the answer, not checked
             elif alien and seen:
@@ -484,12 +562,18 @@ def check_answers(st, kb, answers):
                     cite['version_warning'] = f'cites {p["role"]} {"v%s/%s" % (p["version"], p["of"]) if p["version"] else "content"} ({p.get("case_id") or p.get("doc_id")}); current version is {ids[cur["id"]] + " " if cur and cur["id"] in ids else ""}{cur["path"] if cur else "?"}'
                     if not c.get('about_old_version'):
                         res['problems'].append(cite['version_warning'] + ' (set "about_old_version": true if the claim is about that version)')
+                if p.get('warning') and not re.search(r'withdraw|deprecat|obsolete|superseded|retract|damag|corrupt|作废|撤回|废弃|停用|失效|不再|损坏|残缺', f'{res["claim"]} {a.get("answer")} {a.get("caveats")} {a.get("missing")}', re.I):
+                    cite['version_warning'] = f'{p.get("case_id") or p["path"]} is marked {p["warning"]["note_says"]} in {p["warning"]["at"]} and no other version exists'
+                    res['problems'].append(cite['version_warning'] + ': say so in the answer or in "caveats"')
                 res['cites'].append(cite)
                 rows.append({'question': a.get('id'), 'claim': ci, 'pid': pid, 'file': p['path'], 'doc_id': p.get('doc_id'), 'version': p.get('version'),
                              'role': p.get('role'), 'page': p.get('page'), 'para': p.get('para'), 'row': p.get('row'), 'lines': p.get('lines'),
                              'sha256': p.get('sha256'), 'quote_found': cite.get('quote_found'), 'text': p['text'][:300]})
             checked.append(res)
-        loose = values(re.sub(r'\d{4}-\d{2}(?:-\d{2})?', lambda m: ' ' if m.group(0) in dates else m.group(0), str(a.get('answer') or ''))) - said if claims else set()      # a source may be named by its date
+        loose = values(DAY.sub(lambda m: ' ' if m.group(0) in dates else m.group(0), str(a.get('answer') or ''))) - said if claims else set()      # a source may be named by its date
+        cited = ' '.join(f'{P[str(x)]["text"]} {P[str(x)].get("raw_line") or ""} {coord(P[str(x)])}' for c in claims for x in (c.get('cites') or c.get('citations') or []) if str(x) in P)
+        for x, sisters in (wrong_names(str(a.get('answer') or ''), cited, f'{allnames} {a.get("question")} {a.get("caveats")} {a.get("missing")}') if cited else []):
+            checked.append({'claim': '(whole answer)', 'cites': [], 'problems': [f'the answer says {x}, the cited passages have {", ".join(sisters)}: correct it']})
         if loose:
             checked.append({'claim': '(whole answer)', 'cites': [], 'problems': [f'the answer says {", ".join(sorted(loose))}, but no claim and no cited passage does: correct it or add the claim']})
         if a.get('draft'):
@@ -549,9 +633,11 @@ def cmd_ask(a):
     rfl.save(a, st)
     (Path(a.work) / 'ask.json').write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding='utf-8')
     dp = Path(a.work) / 'answers.draft.json'
-    old_d = {x['id']: x for x in (json.loads(dp.read_text(encoding='utf-8')) if dp.exists() else [])}
-    old_d.update({x['id']: x for x in draft(res)})
-    dp.write_text(json.dumps(list(old_d.values()), ensure_ascii=False, indent=1), encoding='utf-8')
+    if not getattr(a, 'keep_draft', False):
+        was = json.loads(dp.read_text(encoding='utf-8')) if dp.exists() else {}
+        old_d = {x['id']: x for x in (was.get('answers') or [] if isinstance(was, dict) else was)}
+        old_d.update({x['id']: x for x in draft(res)})
+        dp.write_text(json.dumps({'status_changes': was.get('status_changes') or [] if isinstance(was, dict) else [], 'answers': list(old_d.values())}, ensure_ascii=False, indent=1), encoding='utf-8')
     for r in res:
         print(f'\n[{r["id"]}] {r["question"]}')
         print(f'  覆盖 {r["coverage"]}（缺：{r["missing_terms"][:8]}）；建议等级 {r["suggested_level"]}' + (f'；不能检索的文件 {len(r["blocked_files"])}' if r['blocked_files'] else '')
@@ -568,8 +654,15 @@ def cmd_ask(a):
     if left:
         (Path(a.work) / 'ops.json').write_text(json.dumps(left, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
         print(f'\n工单里留给你做的条目：{[x["op_id"] for x in left]}，已列在 {Path(a.work) / "ops.json"}：做完填 status / result / evidence，最后 result --final --ops {Path(a.work) / "ops.json"}')
-    print(f'\n草稿：{Path(a.work) / "answers.draft.json"}（每题按建议等级预填了状态、引用段落和逐字引文）。复制成 /app/work/answers.json，'
-          '逐题改写答案和论断、删掉 "draft": true，然后 answer --answers /app/work/answers.json')
+    if not st.get('registry'):
+        print('\n===== status of every file')
+        rfl.print_statuses(st)
+    aj = Path(a.work) / 'answers.json'
+    print(f'\n草稿：{dp}。复制成 {aj}，然后：\n'
+          f' 1. status_changes：读上面的说明、日志、邮件原文和各文件的开头。谁替代谁、哪份撤回不用、哪份损坏（含只存下一部分、数据不可信、需要重测），只要和上面列的状态不一样，就写一条，格式 {rfl.STATUS_HELP}。'
+          '那一行没写文件名（“那张汇总表”“11-05 那版”）也照写，由你判断指的是哪个文件。\n'
+          f' 2. answers：每题已预填状态、引用段落和逐字引文；逐题改写答案和论断，删掉 "draft": true。\n'
+          f' 然后 answer --answers {aj}：先按 status_changes 重排版本，再核对引用，不用重跑 auto。')
 
 
 def cmd_auto(a):
@@ -581,11 +674,21 @@ def cmd_auto(a):
 
 
 def cmd_answer(a):
+    answers = json.loads(Path(a.answers).read_text(encoding='utf-8'))
+    if isinstance(answers, dict) and rfl.add_relations(a, answers.get('status_changes') or []):
+        before = rfl.load(a)
+        with contextlib.redirect_stdout(io.StringIO()):           # versions, passages and evidence again with the agent's readings; passage ids stay the same
+            cmd_start(a)
+            cmd_ask(argparse.Namespace(**{**vars(a), 'questions': [], 'all': True, 'top': 3, 'chars': 200, 'keep_draft': True}))
+        st = rfl.load(a)
+        st.update({k: before[k] for k in ('fill', 'op_notes') if before.get(k) is not None})
+        rfl.save(a, st)
+        print('按 status_changes 重排了版本和状态：')
+        rfl.told(st)
     st = rfl.load(a)
     kb = json.loads(kb_path(a).read_text(encoding='utf-8'))
-    answers = json.loads(Path(a.answers).read_text(encoding='utf-8'))
     if isinstance(answers, dict):
-        answers = answers.get('answers') or [answers]
+        answers = answers.get('answers') or ([answers] if 'status_changes' not in answers else [])
     checked, rows = check_answers(st, kb, answers)
     st['qa_answers'], st['qa_rows'] = checked, rows
     st['answers'] = [{'id': c['id'], 'answer': c['answer'] or c['level']} for c in checked]   # rfl's completeness check
@@ -633,7 +736,7 @@ QA_ALIAS = [('unresolved', 'unresolved'), ('open', 'unresolved'), ('未解决', 
             ('confidence', 'uncertainty'), ('置信', 'uncertainty'), ('uncertain', 'uncertainty'), ('不确定', 'uncertainty'), ('limit', 'uncertainty'),
             ('chunk', 'index'), ('index', 'index'), ('索引', 'index'), ('分块', 'index'),
             ('catalog', 'catalog'), ('inventory', 'catalog'), ('清单', 'catalog'), ('盘点', 'catalog'), ('files', 'catalog'), ('文件', 'catalog'),
-            ('metadata', 'metadata'), ('元数据', 'metadata'), ('version', 'versions'), ('版本', 'versions'), ('duplicat', 'duplicates'), ('重复', 'duplicates'), ('去重', 'duplicates'),
+            ('metadata', 'metadata'), ('元数据', 'metadata'), ('version', 'versions'), ('版本', 'versions'), ('relation', 'version_relations'), ('版本关系', 'version_relations'), ('替代', 'version_relations'), ('supersed', 'version_relations'), ('duplicat', 'duplicates'), ('重复', 'duplicates'), ('去重', 'duplicates'),
             ('permission', 'permissions'), ('权限', 'permissions'), ('access', 'permissions'), ('hash', 'checksums'), ('哈希', 'checksums'), ('checksum', 'checksums'), ('校验', 'checksums'),
             ('fail', 'failures'), ('error', 'failures'), ('失败', 'failures'), ('skip', 'failures'), ('跳过', 'failures'), ('conflict', 'conflicts'), ('冲突', 'conflicts'), ('矛盾', 'conflicts'),
             ('recover', 'recovery'), ('恢复', 'recovery'), ('repair', 'recovery'), ('log', 'operations'), ('日志', 'operations'), ('operation', 'operations'), ('操作', 'operations'),
@@ -706,8 +809,8 @@ def write_result(a, st, kb, final=False):
         return v
     inv = resolve('inventory') or []
     sec = {k: resolve(k) for k in ('summary', 'metadata', 'versions', 'duplicates', 'checksums', 'operations', 'provenance', 'permissions', 'failures',
-                                   'recovery', 'directory', 'manifest', 'archive', 'rules_applied', 'change_records', 'aliases', 'unresolved', 'index_file', 'operation_log', 'alias_details')}
-    sec = {k: v for k, v in sec.items() if v is not None or k not in ('index_file', 'operation_log', 'alias_details')}
+                                   'recovery', 'directory', 'manifest', 'archive', 'rules_applied', 'change_records', 'aliases', 'unresolved', 'index_file', 'operation_log', 'alias_details', 'version_relations')}
+    sec = {k: v for k, v in sec.items() if v is not None or k not in ('index_file', 'operation_log', 'alias_details', 'version_relations')}
     L = lambda zh, en: zh if st.get('lang', 'zh') == 'zh' else en
     lib_index = resolve('index') or {}
     if not sec.get('aliases'):
