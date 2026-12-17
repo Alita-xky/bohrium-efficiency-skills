@@ -46,5 +46,14 @@
    "path": "library/reports/batch3_summary.md",
    "sha256": "9dbbe158f835b826…"
   }
+ ],
+ "missing_entries": [
+  {
+   "id": "DOC-99",
+   "path": "library/data/eqe_batch2.csv",
+   "sha256": "283bb9deef02e684…",
+   "status": "missing",
+   "evidence": "nothing at library/data/eqe_batch2.csv; none of the 12 readable input files has the recorded hash or name"
+  }
  ]
 }

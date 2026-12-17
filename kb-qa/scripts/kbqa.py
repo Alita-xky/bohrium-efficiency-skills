@@ -27,42 +27,46 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rfl  # noqa: E402
 rfl.QA_MODE = True      # every command of kbqa, not only start
 
-VERSION = '1.5.1'
+VERSION = '1.6.0'
 STOP = set('the a an of in on for and or to is are was were be been by with as at from that this these those it its which what who whom where when '
            'how why does do did can could should would will shall may might must about into than then there their they them we our you your i '
            'file files document documents version versions latest current find list show give tell please answer question according based many much'.split())
-ZH_STOP = re.compile(r'哪个|哪些|哪份|哪一|什么|怎么|如何|是否|多少|找出|列出|检索|根据|请|的|是|了|和|与|及|在|中|里|对|吗|呢|这|那|文件|资料|版本|最新|当前|问题')
+ZH_STOP = re.compile(r'哪个|哪些|哪份|哪一|什么|怎么|如何|是否|多少|找出|列出|检索|根据|请|的|是|了|和|与|及|在|中|里|对|吗|呢|这|那|文件|资料|版本|最新|当前|问题|现行|原因|为什么|怎样|分别|数值|请问|被|把|为')
 
 
 # ============================================================================ text of a file, with coordinates
+TABLE_LINE = re.compile(r'^\|?[\s:|-]*-{2,}[\s:|-]*\|?$')
+
+
 def paragraphs(text):
-    """(paragraph number, first line, last line, text) — blank lines separate paragraphs; long ones are windowed"""
-    out, buf, start, n = [], [], None, 0
+    """(paragraph number, first line, last line, text, header of the table) — blank lines separate paragraphs, a long paragraph is cut at sentence ends, a table into rows"""
+    blocks, buf = [], []
     lines = text.splitlines()
     for i, l in enumerate(lines + [''], 1):
         if l.strip():
-            if start is None:
-                start = i
-            buf.append(l.strip())
+            buf.append((i, l.strip()))
         elif buf:
-            n += 1
-            out.append((n, start, i - 1, ' '.join(buf)))
-            buf, start = [], None
-    if len(out) == 1 and len(lines) > 12:          # no blank lines at all: groups of 6 lines
-        out, n = [], 0
-        for i in range(0, len(lines), 6):
-            seg = [l.strip() for l in lines[i:i + 6] if l.strip()]
-            if seg:
-                n += 1
-                out.append((n, i + 1, min(i + 6, len(lines)), ' '.join(seg)))
+            blocks.append(buf)
+            buf = []
+    if len(blocks) == 1 and len(lines) > 12 and not TABLE_LINE.match(blocks[0][1][1] if len(blocks[0]) > 1 else ''):          # no blank lines at all: groups of 6 lines
+        blocks = [g for g in ([(i + k + 1, l.strip()) for k, l in enumerate(lines[i:i + 6]) if l.strip()] for i in range(0, len(lines), 6)) if g]
     res = []
-    for pn, a, b, t in out:
-        pieces = split_sentences(t)
-        if len(pieces) == 1:
-            res.append((str(pn), a, b, t))
-        else:
-            for k, s in enumerate(pieces, 1):
-                res.append((f'{pn}.{k}', a, b, s))
+    for pn, b in enumerate(blocks, 1):
+        if len(b) > 2 and b[0][1].startswith('|') and TABLE_LINE.match(b[1][1]):                # a Markdown table: one passage per row, the header goes with it
+            res += [(f'{pn}.{k}', n, n, l, b[0][1]) for k, (n, l) in enumerate(b[2:], 1)]
+            continue
+        t, at = '', []                         # at: where each line begins in the joined text, so that a piece knows its own lines
+        for n, l in b:
+            t += ' ' if t else ''
+            at.append((len(t), n))
+            t += l
+        pieces, pos = split_sentences(t), 0
+        for k, s in enumerate(pieces, 1):
+            f = t.find(s, pos)
+            f = pos if f < 0 else f
+            pos = f + len(s)
+            own = [n for (x, n), y in zip(at, [x for x, _ in at[1:]] + [len(t) + 1]) if x < pos and y > f + 1]
+            res.append((str(pn) if len(pieces) == 1 else f'{pn}.{k}', own[0] if own else b[0][0], own[-1] if own else b[-1][0], s, None))
     return res
 
 
@@ -97,8 +101,8 @@ def passages_of(it):
         if kind == 'pdf':
             pages, how = rfl.pdftext.pdf_pages(p)
             for pg, t in enumerate(pages, 1):
-                for pn, a, b, txt in paragraphs(t):
-                    out.append({'pid': f'{fid}:p{pg}:¶{pn}', 'page': pg, 'para': pn, 'lines': f'{a}-{b}', 'text': txt})
+                for pn, a, b, txt, hdr in paragraphs(t):
+                    out.append({'pid': f'{fid}:p{pg}:¶{pn}', 'page': pg, 'para': pn, 'lines': f'{a}-{b}', 'text': txt, **({'columns': hdr} if hdr else {})})
             return out, how if out else f'{how}; not searchable'
         if kind == 'docx':
             import zipfile
@@ -133,21 +137,26 @@ def passages_of(it):
             t, _ = rfl.read_text(p)
             rows = list(csv.reader(t.splitlines(), delimiter='\t' if kind == 'tsv' else ','))
             hdr = rows[0] if rows else []
+            raw = t.splitlines() if len(t.splitlines()) == len(rows) else []      # no line breaks inside cells: row number = line number
             for i, r in enumerate(rows[1:2001], 2):
                 txt = '; '.join(f'{hdr[j] if j < len(hdr) else j}={v}' for j, v in enumerate(r) if str(v).strip())
                 if txt:
-                    out.append({'pid': f'{fid}:row{i}', 'row': i, 'text': txt})
+                    out.append({'pid': f'{fid}:row{i}', 'row': i, 'text': txt, **({'raw_line': raw[i - 1]} if raw else {})})
             return out, 'one passage per row (header joined)' + ('; first 2000 rows' if len(rows) > 2001 else '')
         if kind in ('text', 'markdown', 'latex', 'code', 'json', 'jsonl', 'xml/html', 'bibtex', 'ris'):
             t, _ = rfl.read_text(p)
             if kind == 'xml/html':
                 t = html.unescape(re.sub(r'(?s)<(script|style)\b.*?</\1>|<!--.*?-->|<[^>]+>', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), t))      # line numbers stay
             sect = None
-            for pn, a, b, txt in paragraphs(t):
+            for pn, a, b, txt, hdr in paragraphs(t):
                 h = re.match(r'^(#{1,6})\s+(.*)', txt) if kind == 'markdown' else None
                 if h:
                     sect = h.group(2)[:80]
-                out.append({'pid': f'{fid}:L{a}-{b}', 'para': pn, 'lines': f'{a}-{b}', 'text': txt, **({'section': sect} if sect else {})})
+                out.append({'pid': f'{fid}:L{a}-{b}', 'para': pn, 'lines': f'{a}-{b}', 'text': txt, **({'section': sect} if sect else {}), **({'columns': hdr} if hdr else {})})
+            used = Counter()                       # two pieces of one long line have the same line number: the second is L12-12.2
+            for p in out:
+                used[p['pid']] += 1
+                p['pid'] += f'.{used[p["pid"]]}' if used[p['pid']] > 1 else ''
             return out, 'paragraphs separated by blank lines'
     except Exception as e:
         return [], f'text extraction failed: {type(e).__name__}: {str(e)[:120]}'
@@ -189,12 +198,20 @@ def numbers(s):
     return set(re.findall(r'(?<![\w.])\d+(?:\.\d+)?(?![\w.])', s or ''))
 
 
+values = rfl.values
+
+
 def case_ids(st):
     """file -> document id given by the case; a table row without an id column is registered under its path, which is no id"""
     return {r['file']: r['id'] for r in (st.get('registry') or {}).values() if r.get('file') and r['id'] not in {p['path'] for p in r['paths']}}
 
 
-def build_kb(st):
+HEADING = re.compile(r'^#{1,6} [^\n]{1,160}$')
+
+
+def build_kb(st, fold=True, sections=True):
+    """fold: identical copies give one set of passages; sections: a paragraph is found by the heading above it too, and a heading
+    alone ranks low, because it names a subject and answers nothing (both off only in the ablation test)"""
     items = [i for i in st['items']]
     role = {}
     rep_of = {}
@@ -204,8 +221,12 @@ def build_kb(st):
             for f in v['files']:
                 role[f] = {'doc_id': d['doc_id'], 'version': real.index(v) + 1 if v in real else None, 'of': len(real), 'role': v['role'], 'sha256': v['sha256'],
                            'current_file': d['current']}
-                rep_of[f] = v['representative']
+                rep_of[f] = v['representative'] if fold else f
     reg = case_ids(st)
+    short = defaultdict(str)                 # the case's own short names count as words of their document
+    for x in st.get('alias_map') or []:
+        if x.get('alias') and x.get('file'):
+            short[x['file']] += ' ' + str(x['alias'])
     index_files = {t['id'] for t in st.get('tables', []) if t.get('id') and 'index' in t['roles']}
     passages, files = [], []
     for it in items:
@@ -215,14 +236,22 @@ def build_kb(st):
         if it['status'] == 'ok' and it['id'] != rep_of.get(it['id'], it['id']):
             how = f'identical to {rep_of[it["id"]]} (same sha256): its passages are those of that file'
         r = role.get(it['id'], {})
+        head = ''
         for p in ps:
+            if HEADING.match(p['text'].strip()):
+                head = p['text'].strip('# \n')
+                p.pop('section', None)
+                if sections:
+                    p['weight'] = 0.4
+            elif head:
+                p['section'] = head[:120]
             p.update(file=it['id'], path=it['path'], **{k: r.get(k) for k in ('doc_id', 'version', 'of', 'role', 'sha256')})
             p['also_in'] = [f for f, rp in rep_of.items() if rp == it['id'] and f != it['id']]
-            p['wordbag'] = toks(p['text'] + ' ' + it['name'])
+            p['wordbag'] = toks(p['text'] + ' ' + it['name'] + short[it['path']] + ' ' + (p.get('section') or '' if sections else '') + ' ' + (p.get('columns') or '') + (' ' + str(rfl.title_of(it) or '') if p.get('row') else ''))      # a row of numbers says nothing without the name of its table
             if it['id'] in reg:
                 p['case_id'] = reg[it['id']]
             if it['id'] in index_files:
-                p['weight'] = 0.4
+                p['weight'] = min(p.get('weight', 1), 0.4)
         passages += ps
         files.append({'id': it['id'], 'path': it['path'], 'type': it.get('type'), 'status': it['status'], 'passages': len(ps), 'how': how,
                       'searchable': bool(ps) or it['id'] != rep_of.get(it['id'], it['id']), **r})
@@ -235,21 +264,27 @@ def build_kb(st):
             for at, *v in rows:
                 t = '; '.join(f'{k}: {x if isinstance(x, (str, int, float)) else json.dumps(x, ensure_ascii=False)}' for k, x in v[0].items() if x not in (None, '') and not rfl.rp.TEXT_COL.match(str(k))) if kind == 'rows' else ' -> '.join(map(str, v))
                 if t.strip():
-                    passages.append({'pid': f'case:{at}', 'text': t[:700], 'file': 'case.json', 'path': 'case.json', 'row': at, 'sha256': h, 'also_in': [], 'wordbag': toks(t), 'weight': 0.8})
+                    passages.append({'pid': f'case:{at}', 'text': t[:700], 'file': 'case.json', 'path': 'case.json', 'row': at, 'sha256': h, 'also_in': [], 'wordbag': toks(t), 'weight': 0.8 if kind == 'rows' or not sections else 0.3})      # "short name -> id" points to an answer, it is none
+    lost = [{'doc_id': r['id'], 'path': r['path'], 'title': next((str(x['row'][c]) for x in st.get('index_rows') or [] if r['id'] in map(str, x['row'].values()) for c in x['row'] if re.search(r'title|标题|题名|名称', c, re.I)), (r.get('declared') or {}).get('title') or '')}
+            for r in (st.get('registry') or {}).values() if not r.get('file')]
+    for p in passages:                     # a register row about a lost document shows that it existed, not what it said
+        if any(x['doc_id'] in p['text'] for x in lost) and (p['file'] == 'case.json' or p['file'] in index_files):
+            p['about_lost'] = True
     df = Counter()
     for p in passages:
         df.update(set(p['wordbag']))
-    return {'aliases': [a for a in st.get('alias_map') or [] if a.get('alias')], 'passages': passages, 'files': files, 'df': dict(df), 'N': len(passages),
+    return {'lost_documents': lost, 'names': {**{k: st.get(k) for k in ('registry', 'alias_map', 'index_rows')}, 'items': [{'id': i['id'], 'path': i['path']} for i in items]}, 'passages': passages, 'files': files, 'df': dict(df), 'N': len(passages),
             'avgdl': (sum(len(p['wordbag']) for p in passages) / len(passages)) if passages else 1.0}
 
 
+NAME_BOOST = 1.5
 ROLE_W = {'current': 1.0, 'older version': 0.8, 'deprecated': 0.6, 'damaged': 0.5, 'displaced': 0.4, None: 0.9}
 
 
 def search(kb, q, k=8):
     qt = [t for t in toks(q)]
     N, avg, df = kb['N'] or 1, kb['avgdl'] or 1.0, kb['df']
-    named = [a for a in kb.get('aliases') or [] if len(a['alias']) > 2 and a['alias'].lower() in q.lower()]
+    named = {x['file'] for x in rfl.named_docs(kb['names'], q) if x['file']} if kb.get('names') else set()
     hits = []
     for p in kb['passages']:
         tf = Counter(p['wordbag'])
@@ -260,7 +295,7 @@ def search(kb, q, k=8):
                 idf = math.log(1 + (N - df.get(t, 0) + 0.5) / (df.get(t, 0) + 0.5))
                 s += idf * tf[t] * 2.2 / (tf[t] + 1.2 * (0.25 + 0.75 * dl / avg))
         if s > 0:
-            boost = 1.5 if any(p['path'] == a.get('file') for a in named) else 1.0      # the question uses an alias of this document
+            boost = NAME_BOOST if p['file'] in named or named & set(p.get('also_in') or []) else 1.0      # the question names this document (id, short name, file name or title)
             hits.append((s * boost * p.get('weight', 1.0) * ROLE_W.get(p.get('role'), 0.9), s, p))
     hits.sort(key=lambda h: -h[0])
     return qt, hits[:k]
@@ -269,7 +304,11 @@ def search(kb, q, k=8):
 def coord(p):
     parts = [p['path']]
     if p.get('doc_id'):
-        parts.append(f'{p.get("case_id") or p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]})' if p['version'] else 'wrong content found at the path of a document, set aside (not a version)')
+        parts.append(f'{p.get("case_id") or p["doc_id"]} v{p["version"]}/{p["of"]} ({p["role"]})' if p['version'] else 'set aside: has the name of a document, not its recorded content (not a version)')
+    if p.get('section'):
+        parts.append(f'§ {p["section"]}')
+    if p.get('columns'):
+        parts.append('columns ' + p['columns'][:90])
     if p.get('page'):
         parts.append(f'p.{p["page"]}')
     if p.get('para'):
@@ -284,9 +323,14 @@ def coord(p):
 def analyse_question(st, kb, qid, q):
     qt, hits = search(kb, q)
     content = [t for t in dict.fromkeys(qt) if not t.isdigit()]
-    top = [h[2] for h in hits[:3]]
+    top = [h[2] for h in hits if not h[2].get('about_lost')][:3]
     found = {t for t in content if any(t in p['wordbag'] for p in top)}
-    missing = [t for t in content if t not in found]
+    zh = re.compile(r'[一-鿿]')
+    lost = rfl.zh_missing(ZH_STOP.sub(' ', rfl.unicodedata.normalize('NFKC', q)), lambda b: any(b in p['wordbag'] for p in top))
+    content = [t for t in content if t in found or not zh.search(t) or kb['df'].get(t) or any(t in w for w in lost)]      # a pair of characters across two known words is no word
+    missing = [t for t in content if t not in found and not zh.search(t)] + lost
+    seen = {n for p in top for n in numbers(p['text'] + ' ' + p['path'])} | {x for p in top for x in re.findall(r'\d{4}', p['text'] + ' ' + p['path'])}
+    missing += [n for n in dict.fromkeys(re.findall(r'(?<![\w.-])\d{4}(?![\w.-])', q)) if n not in seen]                # a year or number asked for and found in no top passage
     N = kb['N'] or 1
     idf = lambda t: math.log(1 + (N - kb['df'].get(t, 0) + 0.5) / (kb['df'].get(t, 0) + 0.5))   # rare words decide; a word absent from the library weighs most
     coverage = round(sum(idf(t) for t in found) / sum(idf(t) for t in content), 2) if content else 0.0
@@ -297,19 +341,27 @@ def analyse_question(st, kb, qid, q):
         for _, _, b in rel[i + 1:]:
             if a['file'] == b['file']:
                 continue
-            ov = rfl.jacc(set(a['wordbag']), set(b['wordbag']))
+            ov = rfl.jacc(*(set(toks(x['text'] + ' ' + Path(x['path']).name)) for x in (a, b)))
             na, nb = numbers(a['text']), numbers(b['text'])
-            if ov >= 0.35 and na and nb and na != nb:
+            apart = a.get('doc_id') != b.get('doc_id') and (len(na ^ nb) > 6 or ov < 0.5 and len(na ^ nb) > 4)      # two long texts full of numbers are no contradiction
+            if ov >= 0.35 and na and nb and na != nb and not apart:
                 conflicts.append({'a': a['pid'], 'b': b['pid'], 'same_document': a.get('doc_id') == b.get('doc_id'),
                                   'a_role': a.get('role'), 'b_role': b.get('role'), 'numbers_only_in_a': sorted(na - nb)[:6], 'numbers_only_in_b': sorted(nb - na)[:6],
                                   'note': 'versions of one document disagree: use the current one and say what changed' if a.get('doc_id') == b.get('doc_id')
                                   else 'two different files disagree: report both'})
+    # the question asks for a registered document whose file is lost: its title or path has words of the question that the passages found do not have
+    gone = [x for x in kb.get('lost_documents') or [] if set(toks(x['title'] + ' ' + re.sub(r'[/_.-]', ' ', x['path']))) & set(content) and any(m in x['title'] + x['path'] or set(toks(m)) & set(toks(x['title'] + ' ' + re.sub(r'[/_.-]', ' ', x['path']))) for m in missing)]
+    named_docs = named = rfl.named_docs(kb['names'], q) if kb.get('names') else []
+    if any(not x['lost'] for x in named):                       # the question names a document that is there
+        gone = [x for x in gone if x['doc_id'] in {n['doc_id'] for n in named}]
+    elif named:                                                 # it names only lost ones: passages of other documents answer another question
+        gone += [x for x in kb['lost_documents'] if x['doc_id'] in {n['doc_id'] for n in named} and x not in gone]
     blocked = [f['path'] for f in kb['files'] if f['status'] != 'ok' or (not f['searchable'])]
     # a question names an unreadable file when it uses a word that only that file's path contains (nothing searchable has it)
     named = [f['path'] for f in kb['files'] if not f['searchable'] and (set(toks(f['path'].replace('/', ' '))) & set(content)) - set(kb['df'])]
     if named and coverage < 0.67:
         level = 'blocked'
-    elif not hits or coverage < 0.4:
+    elif not hits or coverage < 0.4 or gone and not any(not x['lost'] for x in named_docs):
         level = 'insufficient'
     elif conflicts and any(not c['same_document'] for c in conflicts):
         level = 'conflicting'
@@ -318,9 +370,9 @@ def analyse_question(st, kb, qid, q):
     else:
         level = 'supported'
     return {'id': qid, 'question': q, 'terms': qt, 'coverage': coverage, 'missing_terms': missing, 'suggested_level': level,
-            'blocked_files': blocked, 'blocked_files_named_by_question': named, 'conflicts': conflicts[:6],
+            'blocked_files': blocked, 'blocked_files_named_by_question': named, **({'lost_documents_asked_for': gone} if gone else {}), 'conflicts': conflicts[:6],
             'evidence': [{'pid': p['pid'], 'score': round(s, 2), 'coordinate': coord(p), 'role': p.get('role'), 'also_in': p.get('also_in') or [],
-                          'text': p['text'][:400], 'matched': [t for t in dict.fromkeys(qt) if t in p['wordbag']]} for s0, s, p in hits]}
+                          'text': p['text'][:400], **({'raw_line': p['raw_line']} if p.get('raw_line') else {}), 'matched': [t for t in dict.fromkeys(qt) if t in p['wordbag']]} for s0, s, p in hits]}
 
 
 # ============================================================================ draft answers from the evidence
@@ -349,11 +401,11 @@ def draft(ev):
             d['missing'] = 'unreadable file(s): ' + ', '.join(e.get('blocked_files_named_by_question') or e.get('blocked_files') or [])
         elif d['status'] == 'no_evidence':
             d['answer'] = 'The library has no passage that answers this.'
-            d['missing'] = 'no passage contains: ' + ', '.join(e['missing_terms'][:8])
+            d['missing'] = '; '.join([f'{x["doc_id"]} ({x["path"]}) is registered but its file is lost' for x in e.get('lost_documents_asked_for') or []] + (['no passage contains: ' + ', '.join(e['missing_terms'][:8])] if e['missing_terms'] else []))
         else:
             used_docs = set()
             for x in e['evidence'][:4]:
-                if x['role'] not in ('current', None) or x['score'] < 0.5 * e['evidence'][0]['score']:
+                if x['role'] not in ('current', None) or x['score'] < 0.5 * e['evidence'][0]['score'] or x['text'].startswith('#') and len(e['evidence']) > 1:      # a heading answers nothing
                     continue
                 q = best_sentence(x['text'], x['matched'], x['pid'])
                 d['claims'].append({'text': q, 'cites': [x['pid']], 'quote': q})
@@ -368,7 +420,7 @@ def draft(ev):
                         q = best_sentence(oldx['text'], oldx['matched'], old)
                         d['claims'].append({'text': f'An earlier version said: {q}', 'cites': [old], 'quote': q, 'about_old_version': True})
                         break
-            d['answer'] = ' '.join(c['quote'] for c in d['claims'][:2]) or 'No passage found.'
+            d['answer'] = ' '.join(c['quote'] for c in d['claims'][:2] if not c.get('about_old_version')) or 'No passage found.'
             if lvl == 'partial':
                 d['caveats'] = 'some words of the question were not found: ' + ', '.join(e['missing_terms'][:6])
         out.append(d)
@@ -386,14 +438,25 @@ def check_answers(st, kb, answers):
     byfile = defaultdict(list)
     for p in kb['passages']:
         byfile[p['file']].append(p)
+    dates = set(re.findall(r'\d{4}-\d{2}(?:-\d{2})?', ' '.join(f'{p["path"]} {p["text"]}' for p in kb['passages'])))
     out, rows = [], []
     for a in answers:
         claims = a.get('claims') or []
         qstat = a.get('status') or 'answered'
-        checked = []
+        checked, said = [], values(a.get('question')) | values(a.get('caveats')) | values(a.get('missing'))
         for ci, c in enumerate(claims, 1):
             cites = c.get('cites') or c.get('citations') or []
             res = {'claim': c.get('text') or c.get('claim'), 'cites': [], 'problems': []}
+            seen = ' '.join(f'{P[str(x)]["text"]} {P[str(x)].get("raw_line") or ""} {coord(P[str(x)])}' for x in cites if str(x) in P)
+            alien = values(res['claim']) - values(seen, True) - values(a.get('question'))
+            whole = ' '.join(p['text'] for f in {P[str(x)]['file'] for x in cites if str(x) in P} for p in byfile[f])
+            alien = {v for v in alien if v.count('.') < 2 or v not in whole}          # the version number of a cited document may stand elsewhere in it
+            said |= {v for v in values(a.get('answer')) if v.count('.') > 1 and v in whole}
+            if c.get('computed'):
+                res['computed'] = c['computed']                 # how the number was worked out: shown in the answer, not checked
+            elif alien and seen:
+                res['problems'].append(f'{", ".join(sorted(alien))} stands in none of the cited passages: correct the number, cite the passage that has it, or say how it was worked out in "computed"')
+            said |= values(res['claim']) | values(seen, True) | values(str(c.get('computed') or ''))
             if not cites:
                 res['problems'].append('no citation')
             for pid in cites:
@@ -403,13 +466,15 @@ def check_answers(st, kb, answers):
                     near = [x for x in P if x.startswith(pid.split(':')[0] + ':')][:3]
                     res['problems'].append(f'{pid} is not a passage id' + (f' (passages of that file: {near} …)' if near else ''))
                     continue
-                cite = {'pid': pid, 'coordinate': coord(p), 'sha256': p.get('sha256'), 'role': p.get('role')}
+                cite = {'pid': pid, 'coordinate': coord(p), 'sha256': p.get('sha256'), 'role': p.get('role'), **({'raw_line': p['raw_line']} if p.get('raw_line') else {})}
                 q = c.get('quote')
                 if q:
-                    cite['quote_found'] = norm(q) in norm(p['text'])
+                    cite['quote_found'] = norm(q) in norm(p['text']) or bool(p.get('raw_line')) and norm(q) in norm(p['raw_line'])
                     if not cite['quote_found']:
                         res['problems'].append(f'quote not found verbatim in {pid}')
                     cite['quote'] = q
+                    if p.get('raw_line') and norm(q) not in norm(p['raw_line']):          # quoted as "column=value": the line of the file is the verbatim quote
+                        cite.update(quote=p['raw_line'], quoted_by_the_agent=q)
                 ov = len(set(toks(res['claim'] or '')) & set(p['wordbag'])) / max(1, len(set(toks(res['claim'] or ''))))
                 cite['term_overlap'] = round(ov, 2)
                 if ov < 0.2 and not q:
@@ -424,6 +489,9 @@ def check_answers(st, kb, answers):
                              'role': p.get('role'), 'page': p.get('page'), 'para': p.get('para'), 'row': p.get('row'), 'lines': p.get('lines'),
                              'sha256': p.get('sha256'), 'quote_found': cite.get('quote_found'), 'text': p['text'][:300]})
             checked.append(res)
+        loose = values(re.sub(r'\d{4}-\d{2}(?:-\d{2})?', lambda m: ' ' if m.group(0) in dates else m.group(0), str(a.get('answer') or ''))) - said if claims else set()      # a source may be named by its date
+        if loose:
+            checked.append({'claim': '(whole answer)', 'cites': [], 'problems': [f'the answer says {", ".join(sorted(loose))}, but no claim and no cited passage does: correct it or add the claim']})
         if a.get('draft'):
             checked.append({'claim': '(whole answer)', 'cites': [], 'problems': ['still the automatic draft: rewrite the answer/claims from the passages and remove "draft": true']})
         ok = all(not r['problems'] for r in checked) and bool([r for r in checked if r['cites']])
@@ -487,10 +555,11 @@ def cmd_ask(a):
     for r in res:
         print(f'\n[{r["id"]}] {r["question"]}')
         print(f'  覆盖 {r["coverage"]}（缺：{r["missing_terms"][:8]}）；建议等级 {r["suggested_level"]}' + (f'；不能检索的文件 {len(r["blocked_files"])}' if r['blocked_files'] else '')
+              + (f'；问的是登记过但文件已丢失的 {[x["doc_id"] for x in r["lost_documents_asked_for"]]}：现有资料答不了' if r.get('lost_documents_asked_for') else '')
               + (f'；问题点名的文件读不了：{r["blocked_files_named_by_question"]}' if r['blocked_files_named_by_question'] else ''))
         for e in r['evidence'][:a.top]:
             print(f'  {e["score"]:>6} {e["pid"]} — {e["coordinate"]}' + (f' (= {", ".join(e["also_in"])})' if e['also_in'] else ''))
-            print(f'         {e["text"][:a.chars]}')
+            print(f'         {e["text"][:a.chars]}' + (f'   原文行：{e["raw_line"][:200]}' if e.get('raw_line') else ''))
         for c in r['conflicts']:
             print(f'  冲突：{c["a"]} ({c["a_role"]}) vs {c["b"]} ({c["b_role"]})：数字 {c["numbers_only_in_a"]} vs {c["numbers_only_in_b"]} — {c["note"]}')
     write_result(a, st, kb)
@@ -627,8 +696,8 @@ def write_result(a, st, kb, final=False):
         """a section of rfl's result under its own name, following 见/同 pointers and merged compound fields"""
         v = base.get(k)
         for _ in range(3):
-            if isinstance(v, str) and (v.startswith('见 ') or v.startswith('同 ')):
-                holder = v[2:].split('（')[0].split(',')[0].strip()
+            if isinstance(v, str) and re.match(r'(见|同|see) ', v):
+                holder = v.split(' ', 1)[1].split('（')[0].split(' (')[0].split(',')[0].strip()
                 v = base.get(holder)
                 if isinstance(v, dict) and k in v:
                     v = v[k]
@@ -637,7 +706,9 @@ def write_result(a, st, kb, final=False):
         return v
     inv = resolve('inventory') or []
     sec = {k: resolve(k) for k in ('summary', 'metadata', 'versions', 'duplicates', 'checksums', 'operations', 'provenance', 'permissions', 'failures',
-                                   'recovery', 'directory', 'manifest', 'archive', 'rules_applied', 'change_records', 'aliases', 'unresolved')}
+                                   'recovery', 'directory', 'manifest', 'archive', 'rules_applied', 'change_records', 'aliases', 'unresolved', 'index_file', 'operation_log', 'alias_details')}
+    sec = {k: v for k, v in sec.items() if v is not None or k not in ('index_file', 'operation_log', 'alias_details')}
+    L = lambda zh, en: zh if st.get('lang', 'zh') == 'zh' else en
     lib_index = resolve('index') or {}
     if not sec.get('aliases'):
         sec.pop('aliases')
@@ -650,9 +721,22 @@ def write_result(a, st, kb, final=False):
     ev = st.get('qa_evidence') or []
     put = {r['id']: 'library/' + r['target'] for r in (st.get('ingest') or {}).get('rows', []) if r.get('target')}
     ids = case_ids(st)
+    src = {i['path']: i['id'] for i in st['items']}
+
+    def delivered(ct):
+        """a citation as the reader of the delivered library needs it: path there, the file it was read from when that is another one"""
+        x = {k: v for k, v in ct.items() if k in ('pid', 'coordinate', 'quote', 'quote_found', 'raw_line', 'version_warning', 'sha256')}
+        f, _, rest = str(x.get('coordinate') or '').partition(' · ')
+        new = put.get(src.get(f))
+        if new and new != f:
+            x['coordinate'] = new + (' · ' + rest if rest else '')
+            if not f.endswith(new):
+                x['read_from'] = f
+        return x
     ans = [{'id': c['id'], 'question': c.get('question') or next((e['question'] for e in ev if e['id'] == c['id']), None), 'answer': c.get('answer'), 'level': c['level'],
-            'claims': [{'claim': r['claim'], 'citations': [{k: v for k, v in ct.items() if k in ('pid', 'coordinate', 'quote', 'quote_found', 'version_warning', 'sha256')} for ct in [{**c0, 'sha256': rfl.short(c0.get('sha256'))} for c0 in r['cites']]],
-                        **({'problems': r['problems']} if r['problems'] else {})} for r in c['claims']],
+            # passages shown with a "not in the library" answer do not support an answer: they are named for what they are
+            ('related_passages' if c['level'] in ('no_evidence', 'insufficient', 'blocked') and c['claims'] else 'claims'): [
+                {'claim': r['claim'], 'citations': [delivered(ct) for ct in r['cites']], **({'computed': r['computed']} if r.get('computed') else {}), **({'problems': r['problems']} if r['problems'] else {})} for r in c['claims']],
             **({'missing': c['missing']} if c.get('missing') else {}), **({'caveats': c['caveats']} if c.get('caveats') else {})} for c in qa]
     for x in ans:                                        # the documents behind each answer, in the case's ids, with the delivered path
         fs = dict.fromkeys(r['file'] for r in st.get('qa_rows') or [] if r.get('question') == x['id'] and r.get('file'))
@@ -667,7 +751,7 @@ def write_result(a, st, kb, final=False):
     for q in st.get('questions') or []:
         if q['id'] not in answered and q['id'] not in {e['id'] for e in ev}:
             ans.append({'id': q['id'], 'question': q['question'], 'answer': None, 'level': 'not answered yet'})
-    evidence = {'citations': [{k: r[k] for k in ('question', 'pid', 'file', 'page', 'para', 'row', 'lines', 'role', 'quote_found') if r.get(k) not in (None, '')}
+    evidence = {'citations': [{k: {**r, 'file': put.get(src.get(r['file']), r['file'])}[k] for k in ('question', 'pid', 'file', 'page', 'para', 'row', 'lines', 'role', 'quote_found') if r.get(k) not in (None, '')}
                               for r in (st.get('qa_rows') or [])], 'file': 'evidence.csv (one row per citation with the passage text and the file hash)',
                 'passages_file': 'passages.jsonl in the work folder (every passage with its id, file, version, page, paragraph, lines)',
                 'coordinate_format': 'file · document vN/M (role) · p.page · ¶paragraph · lines a-b (rows for tables)'}
@@ -677,38 +761,43 @@ def write_result(a, st, kb, final=False):
                                    **next(({'answer': rfl.clip(c.get('answer'), 240), 'level': c['level']} for c in qa if c['id'] == e['id']), {})} for e in ev]}
     conflicts = [{'question': e['id'], **c} for e in ev for c in e['conflicts']]
     levels = Counter(x['level'] for x in ans)
-    unc = ['等级：supported = 每个论断都引到当前版本的段落且核对无误；supported_with_problems = 有引用问题（见 problems）；partial / insufficient / no_evidence = 资料不足，写明缺什么；conflicting = 来源互相矛盾；blocked = 相关文件不可读/无权限/无文字层',
-           '检索按词项匹配（BM25），不理解同义改写；问题的关键词在资料里一个都找不到时判为缺证据，而不是硬答']
+    unc = list(resolve('uncertainty') or []) if st.get('index_rebuilt') else []      # limits of the repair come first
+    unc += [L('等级：supported = 每个论断都引到当前版本的段落且核对无误；supported_with_problems = 有引用问题（见 problems）；no_evidence = 资料不足，写明缺什么，related_passages 只是相关段落；conflicting = 来源互相矛盾；blocked = 相关文件不可读/无权限/无文字层',
+              'levels: supported = every claim cites a passage of the current version and passed the check; supported_with_problems = see problems; no_evidence = the library has no answer, missing says what would be needed, related_passages are only related; conflicting = sources disagree; blocked = the file needed cannot be read'),
+            L('检索按词项匹配（BM25），不理解同义改写；问题的关键词在资料里一个都找不到时判为缺证据，而不是硬答', 'retrieval matches words (BM25) and does not know synonyms; words of a question found nowhere are reported as missing evidence instead of being answered')]
     nos = [f for f in kb['files'] if not f['searchable']]
     if nos:
-        unc.append('以下文件不能检索，答案可能因此不完整：' + '；'.join(f'{f["path"]}（{f["how"] or f["status"]}）' for f in nos[:10]))
+        unc.append(L('以下文件不能检索，答案可能因此不完整：', 'these files cannot be searched, answers may be incomplete: ') + '; '.join(f'{f["path"]} ({f["how"] or f["status"]})' for f in nos[:10]))
     notes = resolve('status_notes')
     notes = list(notes) if isinstance(notes, list) else []
-    notes = [n for n in notes if '检索问题' not in n and 'ingest' not in n]       # QA does not need the library to be copied
-    notes = [n.replace('— 未入库，所以整体状态是 partial', '— 没有读到内容，答案里用不到它') for n in notes]
+    notes = [n for n in notes if '检索问题' not in n and 'have no answer yet' not in n and 'ingest' not in n]       # QA does not need the library to be copied
+    notes = [n.replace('— 未入库，所以整体状态是 partial', '— 没有读到内容，答案里用不到它').replace('— not delivered, so the status is partial', '— content not read, no answer uses it') for n in notes]
     left = [x['id'] for x in ans if x['level'] == 'not answered yet']
     if left:
-        notes.append(f'还没有回答的问题：{left}')
+        notes.append(L(f'还没有回答的问题：{left}', f'questions without an answer: {left}'))
     bad = [x['id'] for x in ans if x['level'] == 'supported_with_problems']
     if bad:
-        notes.append(f'引用核对有问题的回答：{bad}（见 answers[].claims[].problems）')
+        notes.append(L(f'引用核对有问题的回答：{bad}（见 answers[].claims[].problems）', f'answers with citation problems: {bad} (see claims[].problems)'))
     blocked_q = [x['id'] for x in ans if x['level'] == 'blocked']
     if blocked_q:
-        notes.append(f'因文件不可读/无权限而无法回答的问题：{blocked_q}：拿到读取权限或可读副本后可以补答')
+        notes.append(L(f'因文件不可读/无权限而无法回答的问题：{blocked_q}：拿到读取权限或可读副本后可以补答', f'questions blocked by unreadable files: {blocked_q}; they can be answered once a readable copy or read permission is there'))
     complete = bool(final and not left and not bad and not blocked_q and not (sec.get('unresolved') and st.get('ops')))      # questions decide the status; open library items count only when a work order asked for them
     gaps = [{'id': x['id'], 'question': x.get('question'), 'level': x['level'], **({'missing': x['missing']} if x.get('missing') else {}),
              **({'suggested_level': x['suggested_level']} if x.get('suggested_level') else {}),
              'missing_terms': next((e['missing_terms'] for e in ev if e['id'] == x['id']), None),
              'unreadable_files_named': next((e.get('blocked_files_named_by_question') for e in ev if e['id'] == x['id']), None)}
             for x in ans if x['level'] not in ('supported',)]
+    search_index = {'passages': kb['N'], 'files_with_passages': sum(1 for f in kb['files'] if f['passages']), 'passages_per_file': {f['path']: f['passages'] for f in kb['files'] if f['passages']},
+                    'not_searchable': [{k: f.get(k) for k in ('path', 'status', 'how')} for f in nos]}
+    acc = (sec.get('permissions') or {}).get('access_scope')
+    if isinstance(acc, dict) and acc.get('limited_documents'):           # an answer that quotes a restricted document passes its content on
+        acc['limited_documents_cited'] = [{'question': x['id'], 'doc_id': d['doc_id']} for x in ans for d in x.get('documents') or [] if d.get('doc_id') in acc['limited_documents']] or 'none: no answer quotes a restricted document'
     res = {'case_id': st.get('case_id'), 'status': 'complete' if complete else 'partial',
            'summary': {'questions': len(ans), 'levels': dict(levels), 'passages_indexed': kb['N'], 'files': len(kb['files']),
                        'files_not_searchable': len(nos), 'documents': len(st['docs']), 'citations': len(st.get('qa_rows') or []), **(sec['summary'] or {})},
            'answers': ans, 'evidence': evidence, 'gaps': gaps, 'retrieval': retrieval, 'uncertainty': unc, 'conflicts': conflicts,
-           'catalog': inv, 'index': {**({k: v for k, v in lib_index.items() if k != 'old_index_check'} if st.get('index_rebuilt') else {}), 'search_index': {'passages': kb['N'], 'files_with_passages': sum(1 for f in kb['files'] if f['passages']),
-                                     'passages_per_file': {f['path']: f['passages'] for f in kb['files'] if f['passages']},
-                                     'not_searchable': [{k: f.get(k) for k in ('path', 'status', 'how')} for f in nos]},
-                                     **({'old_index_check': lib_index['old_index_check'].get('states')} if lib_index.get('old_index_check') else {})},
+           'catalog': inv, 'index': lib_index if isinstance(lib_index, list) else {'search_index': search_index, **({'old_index_check': lib_index['old_index_check'].get('states')} if lib_index.get('old_index_check') else {})},
+           **({'search_index': search_index} if isinstance(lib_index, list) else {}),
            **{k: v for k, v in sec.items() if k != 'summary'}, 'status_notes': notes, 'tool': f'kbqa {VERSION} + rfl {rfl.VERSION}', 'generated': rfl.NOW()}
     contract = st.get('contract') or {}
     fill = st.get('fill') or {}
@@ -717,40 +806,38 @@ def write_result(a, st, kb, final=False):
         if key in lay:
             filled[key] = 'same name'
             continue
-        if key in fill:
-            lay[key], filled[key] = fill[key], 'written by the agent'
-            continue
         if key in res:
             lay[key], filled[key] = res[key], 'same name'
             moved[key] = key
             continue
         secs = pick_sections(key, contract.get(key), res)
         if not secs:
-            lay[key], filled[key] = {'status': 'not_produced', 'reason': '没有对应的产出；见 status_notes'}, 'not produced'
+            lay[key], filled[key] = {'status': 'not_produced', 'reason': L('没有对应的产出；见 status_notes', 'nothing of this kind was produced; see status_notes')}, 'not produced'
         elif all(s in moved for s in secs):
-            lay[key], filled[key] = f'同 {", ".join(moved[s] for s in secs)}（同一份内容只写一次）', '= ' + ' + '.join(secs)
+            lay[key], filled[key] = f'{L("同", "see")} {", ".join(moved[s] for s in secs)}' + L('（同一份内容只写一次）', ' (same content, written once)'), '= ' + ' + '.join(secs)
         elif len(secs) == 1:
             lay[key], filled[key] = res[secs[0]], f'= {secs[0]}'
             moved[secs[0]] = key
         else:
-            lay[key] = {s: (res[s] if s not in moved else f'见 {moved[s]}') for s in secs[:3]}
+            lay[key] = {s: (res[s] if s not in moved else f'{L("见", "see")} {moved[s]}') for s in secs[:3]}
             filled[key] = '= ' + ' + '.join(secs[:3])
             for s in secs[:3]:
                 moved.setdefault(s, key)
+    rfl.add_fill(lay, filled, fill if isinstance(fill, dict) else {}, contract)
     lay['contract_map'] = filled
     other = []
     for k, v in res.items():
         if k in lay:
             continue
         if k in moved:
-            lay[k] = f'见 {moved[k]}（同一份内容只写一次）'
-        elif k in QA_KEEP or (st.get('ops') or (st.get('plan') or {}).get('targets')) and k in ('operations', 'recovery', 'aliases', 'unresolved'):
+            continue                           # written once, under the contract's name: contract_map says which
+        if k in QA_KEEP or (st.get('ops') or (st.get('plan') or {}).get('targets')) and k in ('operations', 'recovery', 'aliases', 'unresolved', 'index_file', 'operation_log', 'alias_details', 'search_index'):
             lay[k] = v
         else:
             other.append(k)               # library bookkeeping the case did not ask for: kept out of result.json
     if other:
         lay['not_included'] = {'sections': other, 'why': 'the case contract does not ask for them; the questions are answered from the files in place'}
-    lay = rfl.fit(lay)
+    lay = rfl.fit(lay, keep=set(st.get('contract') or {}))
     (out / 'result.json').write_text(rfl.pretty(lay) + '\n', encoding='utf-8')
     return lay
 

@@ -1,0 +1,7 @@
+arm,kind,questions,right_passage_first,right_passage_in_first_three,old_version_first
+everything on,sentence changed,109,102,106,0
+everything on,sentence the same in both,33,31,31,0
+headings not used as context,sentence changed,109,102,106,0
+headings not used as context,sentence the same in both,33,31,31,0
+no version weights,sentence changed,109,94,106,9
+no version weights,sentence the same in both,33,0,31,33

@@ -1,4 +1,6 @@
-"""kbqa tests on the synthetic QA development case (dev/make_dev_case.py). Run: python3 -m unittest scripts/test_kbqa.py"""
+"""kbqa tests on the synthetic QA development case (benchmark/make_dev_case.py). Run: python3 -m unittest scripts/test_kbqa.py"""
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -19,7 +21,7 @@ class QA(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.d = Path(tempfile.mkdtemp(prefix='kbqa-'))
-        subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(cls.d / 'in')], check=True, capture_output=True)
+        subprocess.run([sys.executable, str(HERE.parent / 'benchmark' / 'make_dev_case.py'), str(cls.d / 'in')], check=True, capture_output=True)
         cls.A = ['--case', str(cls.d / 'in' / 'case.json'), '--work', str(cls.d / 'w'), '--out', str(cls.d / 'o')]
         kbqa.main(cls.A + ['start'])
         kbqa.main(cls.A + ['ask', '--all'])
@@ -83,6 +85,29 @@ class QA(unittest.TestCase):
         self.assertEqual((lv['Q5']['level'], lv['Q6']['level']), ('no_evidence', 'blocked'))
         self.assertEqual(rows[0]['page'], 1)
 
+    def test_numbers_without_a_source_are_reported(self):
+        cur = self.pid('perovskite_submitted_final.pdf', '36 h')
+        st = json.loads((self.d / 'w' / 'state.json').read_text())
+        a = lambda text, answer='36 h', **k: kbqa.check_answers(st, self.kb, [{'id': 'Q1', 'answer': answer, 'claims': [{'text': text, 'cites': [cur], **k}]}])[0][0]
+        self.assertEqual(a('PbI2 forms after 36 h')['level'], 'supported')
+        self.assertIn('63 stands in none', a('PbI2 forms after 63 h')['claims'][0]['problems'][0])          # no quote given: the number alone gives it away
+        self.assertIn('63', a('PbI2 forms after 36 h', '63 h')['claims'][-1]['problems'][0])                # the claim is right, the short answer is not
+        self.assertEqual(a('PbI2 forms after 1.5 days', '1.5 days', computed='36 h / 24')['level'], 'supported')
+
+    def test_answer_line_ranks_before_its_heading(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / 'in/files').mkdir(parents=True)
+            for n, (name, t) in enumerate((('zeolite', 350), ('silica', 420))):
+                (d / f'in/files/note_{n}.md').write_text(f'# Calcination of {name}\n\nThe furnace temperature is {t} °C.\n', encoding='utf-8')
+            (d / 'in/case.json').write_text(json.dumps({'case_id': 'h', 'task': 'Answer the question.', 'materials': ['files'], 'questions': ['What is the furnace temperature for the calcination of silica?']}), encoding='utf-8')
+            with contextlib.redirect_stdout(io.StringIO()):
+                kbqa.main(['--case', str(d / 'in/case.json'), '--work', str(d / 'w'), '--out', str(d / 'o'), 'start'])
+            kb = kbqa.build_kb(json.loads((d / 'w/state.json').read_text(encoding='utf-8')))
+            top = kbqa.search(kb, 'What is the furnace temperature for the calcination of silica?')[1][0][2]
+            self.assertIn('420', top['text'])
+            self.assertIn('§ Calcination of silica', kbqa.coord(top))
+
     def test_result_contract_and_status(self):
         good = [{'id': q, 'answer': 'see', 'status': 'no_evidence', 'claims': []} for q in ('Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6')]
         (self.d / 'a.json').write_text(json.dumps(good))
@@ -105,7 +130,7 @@ class Draft(unittest.TestCase):
     def test_auto_writes_a_checkable_draft(self):
         d = Path(tempfile.mkdtemp(prefix='kbqa-auto-'))
         try:
-            subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
+            subprocess.run([sys.executable, str(HERE.parent / 'benchmark' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
             A = ['--case', str(d / 'in' / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
             kbqa.main(A + ['auto'])
             dr = {x['id']: x for x in json.loads((d / 'w' / 'answers.draft.json').read_text())}
@@ -182,7 +207,7 @@ class NoPdftotext(unittest.TestCase):
     def test_current_value_found_first(self):
         """1.0-1.5.0 lost the line "... after 36 h (corrected time axis)" on machines without pdftotext and offered the old 48 h"""
         d = Path(tempfile.mkdtemp(prefix='kbqa-'))
-        subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
+        subprocess.run([sys.executable, str(HERE.parent / 'benchmark' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
         A = ['--case', str(d / 'in' / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
         with mock.patch.object(kbqa.rfl.pdftext.shutil, 'which', lambda *a, **k: None):
             kbqa.main(A + ['start'])
@@ -199,7 +224,7 @@ class OldPython(unittest.TestCase):
         import tokenize
         if not hasattr(tokenize, 'FSTRING_START'):
             return                                     # an old Python would have failed at import already
-        for p in sorted(HERE.glob('*.py')) + sorted((HERE.parent / 'dev').glob('*.py')):
+        for p in sorted(HERE.glob('*.py')) + sorted((HERE.parent / 'benchmark').glob('*.py')):
             stack = []
             for t in tokenize.generate_tokens(io.StringIO(p.read_text(encoding='utf-8')).readline):
                 if t.type == tokenize.FSTRING_START:
@@ -211,6 +236,73 @@ class OldPython(unittest.TestCase):
                 elif t.type == tokenize.STRING and stack:
                     self.assertNotIn(t.string.lstrip('rRbBuU')[0], [x[0] for x in stack if len(x) == 1], f'{p.name} line {t.start[0]}')
                     self.assertNotIn('\\', t.string, f'{p.name} line {t.start[0]}: backslash inside an f-string expression')
+
+
+class NamedDocument(unittest.TestCase):
+    """the question names a document by short name, title or id: that one is searched first; when its file is lost, no other document answers for it"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = Path(tempfile.mkdtemp(prefix='kbqa-named-'))
+        (cls.d / 'files/library').mkdir(parents=True)
+        long = ' '.join(f'Step {n} of the furnace log was finished without remarks by the operator on duty.' for n in range(12))
+        (cls.d / 'files/library/furnace.md').write_text(f'# Furnace guide\n\n{long}\nThe dwell time is 41 min.\n\n| part | limit |\n|---|---|\n| tube | 900 C |\n| boat | 750 C |\n', encoding='utf-8')
+        (cls.d / 'files/library/furnace_old.md').write_text('# Furnace guide\n\nThe dwell time is 35 min.\n', encoding='utf-8')
+        docs = [{'doc_id': 'K1', 'path': 'library/furnace.md', 'title': 'Furnace guide 2024'}, {'doc_id': 'K2', 'path': 'library/furnace_old.md', 'title': 'Furnace guide 2019'},
+                {'doc_id': 'K3', 'path': 'library/glovebox.md', 'title': 'Glovebox guide'}]
+        (cls.d / 'case.json').write_text(json.dumps({'case_id': 'named', 'task': 'Answer the questions.', 'materials': ['files'], 'documents': docs, 'aliases': {'furnace sheet': 'K1', 'old furnace sheet': 'K2'},
+                                                     'questions': [{'id': 'A', 'question': 'What is the dwell time in the old furnace sheet?'}, {'id': 'B', 'question': 'What is the dwell time in the furnace sheet?'},
+                                                                   {'id': 'C', 'question': 'What limit does the Glovebox guide give for the tube?'}, {'id': 'D', 'question': 'What limit does the Furnace guide 2024 give for the boat?'}]}), encoding='utf-8')
+        with contextlib.redirect_stdout(io.StringIO()):
+            kbqa.main(['--case', str(cls.d / 'case.json'), '--work', str(cls.d / 'w'), '--out', str(cls.d / 'o'), 'start'])
+            kbqa.main(['--case', str(cls.d / 'case.json'), '--work', str(cls.d / 'w'), '--out', str(cls.d / 'o'), 'ask', '--all'])
+        cls.ev = {e['id']: e for e in json.loads((cls.d / 'w/ask.json').read_text(encoding='utf-8'))}
+        cls.st = json.loads((cls.d / 'w/state.json').read_text(encoding='utf-8'))
+        cls.kb = kbqa.build_kb(cls.st)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.d, ignore_errors=True)
+
+    def test_the_longest_name_counts(self):
+        self.assertEqual([x['doc_id'] for x in kbqa.rfl.named_docs(self.st, 'the old furnace sheet')], ['K2'])
+        self.assertEqual({x['doc_id'] for x in kbqa.rfl.named_docs(self.st, 'compare the old furnace sheet with the furnace sheet')}, {'K1', 'K2'})
+        self.assertIn('35', self.ev['A']['evidence'][0]['text'])
+        self.assertIn('41', self.ev['B']['evidence'][0]['text'])
+
+    def test_a_table_row_is_quoted_as_it_stands_in_the_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / 'files').mkdir()
+            (d / 'files/aba.csv').write_text('day,treatment,root_aba\n14,Well-watered,12\n14,Drought,41\n', encoding='utf-8')
+            (d / 'case.json').write_text(json.dumps({'case_id': 'rows', 'task': 'Answer.', 'materials': ['files'], 'questions': [{'id': 'A', 'question': 'Root ABA on day 14 under drought?'}]}), encoding='utf-8')
+            with contextlib.redirect_stdout(io.StringIO()):
+                kbqa.main(['--case', str(d / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o'), 'start'])
+            st = json.loads((d / 'w/state.json').read_text(encoding='utf-8'))
+            kb = kbqa.build_kb(st)
+            p = next(p for p in kb['passages'] if 'Drought' in p['text'])
+            out = kbqa.check_answers(st, kb, [{'id': 'A', 'question': 'q', 'status': 'answered', 'answer': '41', 'claims': [{'text': 'Root ABA was 41.', 'cites': [p['pid']], 'quote': p['text']}]}])
+            self.assertIn('"quote": "14,Drought,41"', json.dumps(out))
+
+    def test_lost_document_is_not_answered_from_another(self):
+        self.assertEqual(self.ev['C']['suggested_level'], 'insufficient')
+        self.assertEqual([x['doc_id'] for x in self.ev['C']['lost_documents_asked_for']], ['K3'])
+        self.assertNotIn('lost_documents_asked_for', self.ev['D'])
+
+    def test_table_row_is_one_passage_with_its_own_line(self):
+        p = self.ev['D']['evidence'][0]
+        self.assertEqual(p['text'], '| boat | 750 C |')
+        self.assertIn('lines 9-9', p['coordinate'])
+        self.assertIn('| part | limit |', p['coordinate'])
+
+    def test_passage_ids_are_unique_and_quotes_are_checked_in_the_cited_piece(self):
+        ids = [p['pid'] for p in self.kb['passages']]
+        self.assertEqual(len(ids), len(set(ids)))
+        long = [p for p in self.kb['passages'] if p['path'].endswith('furnace.md') and 'Step' in p['text']]
+        self.assertGreater(len(long), 1)
+        out = kbqa.check_answers(self.st, self.kb, [{'id': 'A', 'question': 'q', 'status': 'answered', 'answer': 'Step 0 was finished.', 'claims': [{'text': 'Step 0 was finished.', 'cites': [long[0]['pid']], 'quote': long[0]['text'][:60]}]}])
+        self.assertNotIn('quote not found', json.dumps(out))
+        self.assertTrue(next(p for p in self.kb['passages'] if '41 min' in p['text'])['lines'].endswith('4'))
 
 
 if __name__ == '__main__':

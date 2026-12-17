@@ -1,9 +1,9 @@
 # 修库示例（示例，不是正式案例结果）
 
-输入由 `dev/make_repair_case.py` 生成（人为构造）：一个 9 份文档的小资料库，文档登记、别名、行政版本说明、检索和 8 条工单都写在 `case.json` 里；旧索引过期，一份文件丢失（备份里有好的），一份被占位内容覆盖，一份（DOC-99）哪里都没有。
+输入由 `benchmark/make_repair_case.py` 生成（人为构造）：一个 9 份文档的小资料库，文档登记、别名、行政版本说明、检索和 8 条工单都写在 `case.json` 里；旧索引过期，一份文件丢失（备份里有好的），一份被占位内容覆盖，一份（DOC-99）哪里都没有。
 
 ```sh
-python3 dev/make_repair_case.py /tmp/rfl_repair
+python3 benchmark/make_repair_case.py /tmp/rfl_repair
 R="--case /tmp/rfl_repair/case.json --work /tmp/rfl_repair/work --out /tmp/rfl_repair/out"
 python3 scripts/rfl.py $R auto                       # zsh 里把 $R 写成 ${=R}
 python3 scripts/rfl.py $R result --todo examples/repair/todo.example.json --final

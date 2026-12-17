@@ -1,0 +1,6 @@
+files,rule,documents,right_content,wrong_content_delivered_as_the_document,reported_or_absent,recoverable,recovered,recovered_percent
+real (229 files with 1005 versions to draw from),recorded_hash,480,433,0,47,431,431,100.0
+real (229 files with 1005 versions to draw from),newest_backup,480,216,196,68,431,216,50.1
+real (229 files with 1005 versions to draw from),any_same_name,480,226,253,1,431,226,52.4
+real (229 files with 1005 versions to draw from),in_place_only,480,97,199,184,431,97,22.5
+real (229 files with 1005 versions to draw from),hash_missing_for_a_third,480,366,0,114,431,365,84.7

@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pdftext  # noqa: E402
 import repair as rp  # noqa: E402  (same folder: what the case declares, document states, work order, index)
 
-VERSION = '1.3.1'
+VERSION = '1.4.0'
 NOW = lambda: dt.datetime.now().astimezone().isoformat(timespec='seconds')
 SKIP_NAMES = {'.DS_Store', 'Thumbs.db', 'desktop.ini'}
 
@@ -345,7 +345,8 @@ def name_fields(rel):
     m = DATE_RX.search(stem)
     if m:
         out['date_in_name'] = F(f'{m.group(1)}-{m.group(2)}-{m.group(3)}', src, how='YYYY[-_]MM[-_]DD in name')
-    ys = [y for y in YEAR_RX.findall(str(rel)) if 1950 <= int(y) <= 2100]
+    ys = [y for y in YEAR_RX.findall(p.name if rp.BACKUP.search(str(p.parent)) else str(rel)) if      # the date of a backup folder is not the date of the document
+           1950 <= int(y) <= 2100]
     if ys:
         out['year_in_name'] = F(int(ys[-1]), src, how='4-digit year in path')
     m = VER_RX.search(stem)
@@ -388,7 +389,7 @@ def text_norm(t):
 
 
 def shingles(t, k=5):
-    w = t.split()
+    w = re.findall(r'[\u4e00-\u9fff]|[^\s\u4e00-\u9fff]+', t)      # Chinese has no spaces: one character is one unit
     if len(w) < k:
         return {t} if t else set()
     return {' '.join(w[i:i + k]) for i in range(len(w) - k + 1)}
@@ -707,7 +708,7 @@ REL_NEWER_SECOND = re.compile(r'->|→|=>|更新为|改为|升级为|替换为|i
 REL_NEWER_FIRST = re.compile(r'supersedes|replaces|替代了?|取代了?|替换了?|覆盖了?|is (?:an? )?(?:update|revision|new version) of|是.{0,8}(?:修订|更新|新)版|updates|revises', re.I)
 REL_SAME = re.compile(r'duplicate|same (?:as|file|content)|identical|copy of|副本|重复|相同|一样|拷贝', re.I)
 REL_RENAME = re.compile(r'renamed?|重命名|改名|又名|aka|also called|alias', re.I)
-MARK_CURRENT = re.compile(r'\b(?:final|current|latest|authoritative|use this)\b|最终|当前|最新|定稿|以此为准|正式版', re.I)
+MARK_CURRENT = re.compile(r'\b(?:final|current|latest|authoritative|use this)\b|最终|当前|最新|定稿|以此为准|正式版|现行', re.I)
 MARK_DEPRECATED = re.compile(r'deprecated|obsolete|superseded|do not use|don\'t use|wrong|withdrawn|retracted|作废|废弃|弃用|撤回|错误|不要用|勿用|过时', re.I)
 MARK_DAMAGED = re.compile(r'corrupt|damaged|broken|truncated|损坏|残缺|打不开|无法打开', re.I)
 
@@ -885,13 +886,26 @@ def analyse(st):
     ids = [it['id'] for it in items]
     by = {it['id']: it for it in items}
     uf = UF(ids)
+    # files that the case registers under different ids are different documents: similar text, the same template or even identical content
+    # does not make them versions of each other; a note, an alias, a DOI, a declared title or version marks in the names can
+    own = {}
+    for r in (st.get('registry') or {}).values():
+        for f in [r.get('file'), r.get('wrong_file'), *(r.get('rejected') or []), *(r.get('candidates') or [])]:
+            if f:
+                own.setdefault(f, r['id'])
+
+    def weak(a, b, why):
+        ra, rb = uf.find(a), uf.find(b)
+        if ra == rb or len({own[x] for x in own if x in by and uf.find(x) in (ra, rb)}) < 2:
+            uf.union(a, b, why)
+    later = []
     # exact duplicates
     byhash = defaultdict(list)
     for it in items:
         byhash[it['sha256']].append(it['id'])
     for h, g in byhash.items():
         for x in g[1:]:
-            uf.union(g[0], x, f'same sha256 {h[:12]}…')
+            later.append((3, g[0], x, f'same sha256 {h[:12]}…'))
     # same text after normalisation (re-saved, converted, metadata-only change)
     bytext = defaultdict(list)
     for it in items:
@@ -900,7 +914,7 @@ def analyse(st):
     for h, g in bytext.items():
         for x in g[1:]:
             if by[x]['sha256'] != by[g[0]]['sha256']:
-                uf.union(g[0], x, 'same normalised text, different bytes')
+                later.append((2, g[0], x, 'same normalised text, different bytes'))
     # aliases and note claims
     for a in st.get('aliases', []):
         g = [i for i in a['files'] if i in by]
@@ -910,17 +924,19 @@ def analyse(st):
         fs = (c.get('newer') or []) + (c.get('older') or []) if c['kind'] == 'newer' else (c.get('files') or []) if c['kind'] in ('same', 'rename') else []
         fs = [i for i in fs if i in by]
         for x in fs[1:]:
-            uf.union(fs[0], x, c['at'] if c.get('by') == 'hash' else f'note {c["at"]}: {c["kind"]}')
+            why = c['at'] if c.get('by') == 'hash' else f'note {c["at"]}: {c["kind"]}'
+            uf.union(fs[0], x, why) if c['kind'] == 'newer' else later.append((4, fs[0], x, why))
     # DOI, title
     for key, label in (('doi', 'same DOI'), ('title', 'same title')):
         groups = defaultdict(list)
         for it in items:
             v = fval(it, 'doi', 'meta_doi') if key == 'doi' else title_of(it)
-            if v and (key == 'doi' or len(text_norm(v)) > 12):
+            if v and (key == 'doi' or len(text_norm(v)) > 12 or len(re.findall(r'[\u4e00-\u9fff]', v)) >= 6):
                 groups[text_norm(v)].append(it['id'])
         for v, g in groups.items():
             for x in g[1:]:
-                uf.union(g[0], x, f'{label}: {v[:60]}')
+                stated = key == 'doi' or all(fval(by[i], 'meta_title') for i in (g[0], x))
+                uf.union(g[0], x, f'{label}: {v[:60]}') if stated else later.append((1.5, g[0], x, f'{label}: {v[:60]}'))
     # name core + text similarity (only between files of the same kind of content)
     fam = lambda it: {'pdf': 'doc', 'docx': 'doc', 'markdown': 'doc', 'text': 'doc', 'latex': 'doc', 'rtf': 'doc'}.get(it.get('type'), it.get('type'))
     sh = {it['id']: shingles(text_norm(it.get('_text'))[:200000]) for it in items if it.get('_text')}
@@ -931,9 +947,13 @@ def analyse(st):
             sim = jacc(sh.get(a['id'], set()), sh.get(b['id'], set())) if a['id'] in sh and b['id'] in sh else None
             ca, cb = core_stem(a['name']), core_stem(b['name'])
             if ca and ca == cb and len(ca) >= 4 and (sim is None or sim >= 0.2):
-                uf.union(a['id'], b['id'], f'same name once version/date/copy marks are removed ("{ca}")' + (f'; text overlap {sim:.2f}' if sim is not None else ''))
+                marks = [fval(x, 'version_in_name') or fval(x, 'date_in_name') for x in (a, b)]
+                why = f'same name once version/date/copy marks are removed ("{ca}")' + (f'; text overlap {sim:.2f}' if sim is not None else '')
+                uf.union(a['id'], b['id'], why) if any(marks) and marks[0] != marks[1] else later.append((1.2, a['id'], b['id'], why))
             elif sim is not None and sim >= 0.5:
-                uf.union(a['id'], b['id'], f'text overlap {sim:.2f} (5-word shingles)')
+                later.append((sim, a['id'], b['id'], f'text overlap {sim:.2f} (5-word shingles)'))
+    for _, a, b, why in sorted(later, key=lambda x: -x[0]):      # the strongest first
+        weak(a, b, why)
     groups = defaultdict(list)
     for i in ids:
         groups[uf.find(i)].append(i)
@@ -1227,7 +1247,17 @@ def start(a):
         (sources if kind == 'rows' else maps if kind == 'map' else sentences).append(('case.json', [(f'case.json {p}', *x) for p, *x in rows], None, key))
     text_val = lambda v: v if isinstance(v, str) else '; '.join(map(str, v)) if isinstance(v, list) and all(not isinstance(x, (dict, list)) for x in v) else json.dumps(v, ensure_ascii=False)
     sources.sort(key=lambda x: (not any(rp.path_of(r) for _, r in x[1]), x[2] is not None))     # rows with a path first: they define the document ids
-    for where, rows, src_id, key in sources:
+    declared = {x for w, rows, src, _ in sources if src is None for _, r in rows for x in (rp.id_of(r), rp.norm_path(rp.path_of(r))) if x}
+    about, old_index = {}, set()                    # one file, one verdict per table; a data file that only looks like a register is data
+    for n, (w, rows, src, key) in enumerate(sources):
+        about[n] = src is None or rp.about_library(rows, f'{key} {Path(w).name}', items, declared, lookup.exact)
+    live = any(about[n] and src and rp.INDEX_NAME.search(f'{key} {Path(w).name}') and not rp.BACKUP.search(w) for n, (w, rows, src, key) in enumerate(sources))
+    for n, (where, rows, src_id, key) in enumerate(sources):
+        if about[n] and src_id and live and rp.BACKUP.search(where) and rp.INDEX_NAME.search(f'{key} {Path(where).name}'):
+            old_index.add(src_id)                   # an old copy of the index in a backup folder records old hashes
+            continue
+        if not about[n]:
+            continue
         cols = list(dict.fromkeys(c for _, r in rows for c in r))
         idcol = [c for c in cols if rp.ID_COL.match(str(c).strip())]
         fcols = [c for c in cols if FILE_COL.match(c.strip())] or [c for c in cols if re.search(r'file|path|文件', c, re.I) or (src_id and re.search(r'name|名', c, re.I))]
@@ -1275,9 +1305,12 @@ def start(a):
             if not ids:
                 continue
             matched += 1
+            noted = any(NEWER_COL.match(str(c)) or OLDER_COL.match(str(c)) for c in r) and not (fcols and rp.path_of(r))
             for c, v in r.items():
                 if c in fcols + idcol or v in (None, '', []) or HASH_COL.search(c) or rp.TEXT_COL.match(c):
                     continue
+                if noted and colname(c) in ('date', 'description', 'source', 'version'):
+                    continue                        # the date and text of a version note describe the note, not the document
                 k, v = 'meta_' + colname(c), text_val(v)
                 for fid in ids:
                     prev = by_id[fid]['fields'].get(k)
@@ -1291,6 +1324,8 @@ def start(a):
         if roles:
             tables.append({'file': where if src_id else f'case.json {key}', 'id': src_id, 'rows': len(rows), 'columns': cols, 'rows_matched_to_files': matched, 'roles': sorted(roles)})
     for where, rows, src_id, key in maps:            # {"alias": "document"} or {"document": ["alias", ...]}
+        if src_id and not any(x in registry or lookup.exact(x) for _, k, v in rows for x in [k] + [str(y) for y in (v if isinstance(v, list) else [v])]):
+            continue
         for ptr, k, v in rows:
             vs = [str(x) for x in (v if isinstance(v, list) else [v])]
             doc = next((x for x in [k] + vs if x in registry), None)
@@ -1312,14 +1347,27 @@ def start(a):
           'rules': find_rules(case, task), 'changes': [{'at': NOW(), 'what': 'start: inventory, fields, analysis'}]}
     by_path = lambda a: next((k for k, r in registry.items() if r.get('file') in a['files']), None)
     st['registry'], st['index_raw'] = registry, index_raw
-    st['ops'], st['ops_files'] = ops, ops_files
+    st['ops'], st['ops_files'], st['old_index_files'] = ops, ops_files, sorted(old_index)
+    words = task + json.dumps({k: v for k, v in case.items() if k != 'output_contract'}, ensure_ascii=False)[:20000]
+    st['lang'] = 'zh' if len(re.findall(r'[\u4e00-\u9fff]', words)) > 0.08 * len(words) else 'en'      # notes in the result follow the language of the case
     rp.resolve(st)
+    by_id.update({i['id']: i for i in items})
+    for r in registry.values():
+        w, f = by_id.get(r.get('wrong_file')), by_id.get(r.get('file'))
+        if w and f and w is not f:
+            for k in [k for k, v in w['fields'].items() if k.startswith('meta_') and any(str(v.get('pointer', '')).startswith(at.split(' ', 1)[-1]) for at in r['rows'])]:
+                f['fields'].setdefault(k, w['fields'].pop(k))
+    rp.own_rows_first(st, by_id, colname, F)
     for r in registry.values():                     # a displaced file is not the current version, whatever its date says
         if r.get('wrong_file'):
             at = f'hash check of {r["id"]}, recorded hash at {r["hashes"][0]["at"]}' if r.get('hashes') else f'check of {r["id"]}'
             st['claims'].append({'kind': 'displaced', 'files': [r['wrong_file']], 'at': at, 'by': 'hash', 'text': r['evidence'][:300]})
             if r['wrong_file'] != r['file']:
                 st['claims'].append({'kind': 'newer', 'newer': [r['file']], 'older': [r['wrong_file']], 'at': at, 'by': 'hash', 'text': 'displaced content, replaced by the copy with the recorded hash'})
+        for f in r.get('rejected') or []:
+            at = f'hash check of {r["id"]}, recorded hash at {r["hashes"][0]["at"]}'
+            st['claims'] += [{'kind': 'displaced', 'files': [f], 'at': at, 'by': 'hash', 'text': f'{by_id[f]["path"]} has the name of {r["id"]} but not its recorded hash'},
+                             {'kind': 'newer', 'newer': [r['file']], 'older': [f], 'at': at, 'by': 'hash', 'text': 'same name, not the recorded content'}]
     st['alias_map'] = [{'alias': n, 'doc_id': x.get('doc_id') or by_path(x), 'file': by_id[x['files'][0]]['path'] if x['files'] else None, 'at': x['at']} for x in aliases for n in x['names']]
     st['reconcile'] = reconcile(st)
     rp.plan_ops(st, lookup.exact, colname, F)
@@ -1632,7 +1680,7 @@ def ingest(a):
         keep = next((f for f in v['files'] if f in fixed), None) if fixed else None
         row['role_in_case'] = (plan.get('target_roles') or {}).get(it['id'])
         row.update(doc_id=d['doc_id'], version_order=v['order'], version_role=v['role'], current=(d['current'] in v['files']))
-        if it['id'] != (keep or v['representative']):
+        if it['id'] != (keep or v['representative']) and it['id'] not in fixed:      # a registered document is delivered at its own path even when another one has the same content
             rep = by[keep or v['representative']]
             row.update(action='not_copied_duplicate' if plan.get('duplicates') == 'record_only' else 'copied_duplicate', duplicate_of=rep['id'],
                        reason=f'same sha256 as {rep["path"]}')
@@ -1692,7 +1740,7 @@ def ingest(a):
     st['changes'].append({'at': NOW(), 'what': f'ingest with template {plan["template"]}: ' + json.dumps(st['ingest']['counts'], ensure_ascii=False)})
     if fixed_mode(plan) or any(o['kind'] == 'index' for o in st.get('ops') or []):
         try:
-            rp.rebuild_index(st, out)
+            rp.rebuild_index(st, out, colname)
             log_op(out, {'op': 'rebuild_index', 'file': st['index_rebuilt']['file'], 'check': st['index_rebuilt']['check'], 'changes': len(st['index_rebuilt']['changes'])} if st.get('index_rebuilt') else {'op': 'rebuild_index', 'outcome': 'no index table found'})
         except Exception as e:
             log_op(out, {'op': 'rebuild_index', 'outcome': 'failed', 'error': f'{type(e).__name__}: {e}'[:200]})
@@ -1723,7 +1771,7 @@ def write_files(a, st):
     out = Path(a.out)
     rows = st['ingest']['rows']
     by = {i['id']: i for i in st['items']}
-    flat = []
+    flat, fix = [], {r['file']: r['id'] for r in st['registry'].values() if r.get('file')} if (st['ingest'].get('plan') or {}).get('targets') and st.get('registry') else {}
     for r in rows:
         it = by[r['id']]
         ch = it.get('chosen', {})
@@ -1731,6 +1779,9 @@ def write_files(a, st):
         rec['field_sources'] = '; '.join(f'{f}<-{ch[f]["from"]}' for f in ch if ch[f].get('from'))
         rec['missing_fields'] = ','.join(it.get('missing_fields', []))
         rec['problems'] = '; '.join(it.get('problems', []))
+        if fix:                              # repair: the case's own ids; only a real version has a version number
+            real = r['id'] in fix
+            rec.update(doc_id=fix.get(r['id'], ''), version_role=r.get('version_role') if real else r.get('role_in_case') or ('identical copy' if r.get('duplicate_of') else ''), **({} if real else {'version_order': '', 'current': ''}))
         flat.append(rec)
     cols = ['id', 'source', 'action', 'target', 'sha256_source', 'sha256_target', 'verified', 'size', 'type', 'category', 'doc_id', 'version_order', 'version_role',
             'current', 'duplicate_of', 'title', 'author', 'year', 'date', 'project', 'doi', 'version', 'field_sources', 'missing_fields', 'mtime', 'mode', 'reason', 'conflict', 'problems']
@@ -1767,9 +1818,9 @@ def write_files(a, st):
     with open(out / 'library_index.csv', 'w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh)
         if st.get('index_rebuilt'):              # repair: the case's documents in the case's ids, nothing else
-            cols = ['doc_id', 'path', 'sha256', 'status', 'title', 'type', 'author', 'year', 'access', 'version', 'taken_from', 'registered_path', 'evidence']
+            cols = ['doc_id', 'path', 'sha256', 'status', 'title', 'type', 'author', 'year', 'access', 'version', 'aliases', 'taken_from', 'registered_path', 'recorded_sha256', 'evidence']
             w.writerow(cols)
-            w.writerows([x.get(c) if x.get(c) is not None else '' for c in cols] for x in rp.index_records(st))
+            w.writerows(['; '.join(x[c]) if isinstance(x.get(c), list) else x.get(c) if x.get(c) is not None else '' for c in cols] for x in rp.index_records(st))
             return
         w.writerow(['path', 'sha256', 'size', 'doc_id', 'version_order', 'version_role', 'current', 'source', 'title', 'year'])
         for r in flat:
@@ -1777,12 +1828,138 @@ def write_files(a, st):
                 w.writerow([f'library/{r["target"]}', r['sha256_target'], r['size'], r.get('doc_id'), r.get('version_order'), r.get('version_role'), r.get('current'), r['source'], r.get('title') or '', r.get('year') or ''])
 
 
+NEGATIVE = re.compile(r"\b(no (document|file|evidence|data|record|source|passage|material)s?\b|not (in|found|stated|reported|given|available|contained|present)|none of|does not (contain|report|state|give|exist)|cannot be answered|missing)|没有|未找到|未见|查无|缺失|不包含|无法回答|找不到", re.I)
+
+LOST = re.compile(NEGATIVE.pattern + r'|\b(is|are|was) lost\b|丢失|答不了|回答不了', re.I)
+
+
+def values(s, source=False):
+    """the numbers a reader would compare, in one form: 07 = 7, 12.60 = 12.6, 1,234 = 1234; not the digits inside ids and units (CH4-P02, v2, m-2);
+    source: in a text that is searched, 100,200 may be two cells as well as one number"""
+    s = unicodedata.normalize('NFKC', s or '')
+    out = {v for v in re.findall(r'(?<![\w.])\d+(?:\.\d+){2,}(?![\w]|\.\d)', s) if not re.match(r'(19|20)\d\d\.', v)}                # 1.3.1 is a version, not the number 1.3
+    for x in re.findall(r'(?<![A-Za-z0-9_.])(?<![A-Za-z]-)(?:\d{1,3}(?:,\d{3})+(?![\d,])|\d+)(?:\.\d+)?(?!\.?\d)', s):
+        for y in {x.replace(',', ''), *(x.split(',') if source and ',' in x else [])}:
+            out.add(y.lstrip('0').rstrip('0').rstrip('.') or '0' if '.' in y else y.lstrip('0') or '0')
+    return {('0' + v) if v.startswith('.') else v for v in out}
+
+
+def says_no(text):
+    """the answer opens with "not in the materials"; an opening remark that only a word is not found ("the word X occurs in no file; the value is …") does not count"""
+    parts = [p for p in re.split(r'[。；;，,！!：:\n]|\.\s', text.strip('" ')) if p.strip()]
+    first = next((p for p in parts if not re.search(r'词|\b(words?|terms?|keywords?)\b', p)), '')
+    return bool(NEGATIVE.search(first))
+
+
+def own_values(x):
+    """numbers the answer states itself: not those of the question, not line or page numbers, not single digits (mostly counts made by the writer)"""
+    text = re.sub(r'第\s*\d+(?:\s*[-–~到至]\s*\d+)?\s*[行页段]|\b(?:lines?|rows?|pages?|p\.)\s*\d+(?:\s*[-–]\s*\d+)?', ' ', str(x.get('answer')), flags=re.I)
+    return {v for v in values(text) - values(f'{x.get("question")} {x.get("computed") or ""}') if '.' in v or len(v) > 1}
+
+
+def lines_with(st, x, want, lib, ids):
+    """for numbers of the answer that no quoted line shows: the best line of a current document that has them"""
+    reg = st.get('registry') or {}
+    shut = {f for r in reg.values() for f in (r.get('rejected') or []) + [r.get('wrong_file')]} | {t['id'] for t in st.get('tables') or [] if t.get('id') and 'index' in t['roles']}
+    old = {f for d in st['docs'] for f in d['members'] if f != d['current']}
+    said, text = set(x.get('files') or []) if all(isinstance(f, str) for f in x.get('files') or []) else set(), norm_name(f'{x.get("question")} {x.get("answer")}')
+    words, out, pool = set(re.findall(r'[a-z]{4,}|[\u4e00-\u9fff]{2}', text)), [], []
+    want = {v for v in want if v.count('.') < 2}                # a version number names a document, it needs no line
+    told = {n for a, b in re.findall(r'第\s*(\d+)(?:\s*[-–~到至]\s*(\d+))?\s*行', str(x.get('answer'))) + re.findall(r'\blines?\s*(\d+)(?:\s*[-–]\s*(\d+))?', str(x.get('answer')), re.I) for n in range(int(a), min(int(b or a), int(a) + 20) + 1)}
+    for i in st['items']:
+        if i['status'] != 'ok' or i['id'] in shut or not i.get('_text'):
+            continue
+        near = (2 if ids.get(i['path']) and re.search(r'(?<![\w-])' + re.escape(ids[i['path']].lower()) + r'(?![\w-])', str(x.get('answer')).lower()) else 0) + (i['path'] in said)
+        for n, l in enumerate(i['_text'].splitlines(), 1):
+            got = want & values(l, True)
+            if got:
+                w = len(words & set(re.findall(r'[a-z]{4,}|[\u4e00-\u9fff]{2}', norm_name(l))))
+                if near or w >= 2:
+                    pool.append((near + (near > 0 and n in told), i['id'] not in old, got, w, -n, i, l))          # the answer names the lines itself
+    while want and pool and len(out) < 3:
+        b = max(pool, key=lambda p: (len(p[2] & want) > 0, p[0], p[1], 2 * len(p[2] & want) + p[3], p[4]))
+        if not b[2] & want:
+            break
+        want = want - b[2]
+        out.append(f'{ids.get(b[5]["path"]) or b[5]["id"]} {lib.get(b[5]["path"], b[5]["path"])}: line {-b[4]}: "{b[6].strip()[:220]}"')
+    return out
+
+
+def tidy_answers(st, answers):
+    """answers as delivered: paths in the delivered library (the input path kept when it differs), the automatic evidence
+    lines cut to those the answer uses, and a level; a "not in the library" answer gets no evidence lines but what was searched"""
+    if not isinstance(answers, list):
+        return answers
+    rows = (st.get('ingest') or {}).get('rows') or []
+    lib = {r['source']: 'library/' + r['target'] for r in rows if r.get('target')}
+    rid = {r['file']: r['id'] for r in (st.get('registry') or {}).values() if r.get('file')}
+    ids = {r['source']: rid[r['id']] for r in rows if r['id'] in rid}
+    auto = {t['id']: t for t in auto_answers(st)}
+    cp = Path(st.get('case_path') or '')
+    known = values(' '.join([cp.read_text(encoding='utf-8', errors='replace') if cp.is_file() else ''] + [f'{i["path"]} {i.get("_text") or ""} {json.dumps(i.get("fields") or {}, ensure_ascii=False)}' for i in st['items']]), True)
+    out = []
+    for x in answers:
+        if not isinstance(x, dict):
+            continue
+        x, text = dict(x), norm_name(json.dumps(x.get('answer'), ensure_ascii=False))
+        if x.get('answer') in (None, ''):
+            out.append(x)
+            continue
+        words, nums = set(re.findall(r'[a-z]{4,}|[\u4e00-\u9fff]{2}', text)), set(re.findall(r'\d+\.\d+|\d{2,}', text))
+        given = auto.get(x.get('id')) or {}
+        for k in ('evidence', 'files', 'words_in_no_file', 'conflicts', 'named_document_is_lost'):      # an answer sent with only id and text keeps what the search found
+            if k not in x and given.get(k):
+                x[k] = given[k]
+        mine = set(given.get('evidence') or [])
+        keep, heads = [], []
+        for e in x.get('evidence') or [] if isinstance(x.get('evidence'), list) else []:
+            if e not in mine:                      # written by the agent: kept as it is
+                keep.append(e)
+                continue
+            q = norm_name(e.split(': ', 2)[-1] if ': line ' in e else e.split('=', 1)[-1].rsplit(' (', 1)[0]).strip('" ')
+            qw = set(re.findall(r'[a-z]{4,}|[\u4e00-\u9fff]{2}', q))
+            hit = bool(nums & set(re.findall(r'\d+\.\d+|\d{2,}', q))) or bool(qw) and len(qw & words) > 0.5 * len(qw)
+            if hit:
+                (heads if q.startswith('#') or ': line ' not in e else keep).append(e)
+        stated = own_values(x)
+        stated = {v for v in stated if not re.fullmatch(r'(19|20)\d\d', v)} or stated          # a year is worth a line only when it is all the answer says
+        gone = bool(x.get('named_document_is_lost')) and bool(LOST.search(text[:160]))
+        neg = gone or bool(x.get('words_in_no_file')) and says_no(text)
+        if neg:                                    # lines that share a word with the question do not support "not in the library"
+            keep, heads = [e for e in keep if e not in mine], []
+        if stated and not gone and isinstance(x.get('evidence'), list):          # every number of the answer gets the line it stands in
+            extra = lines_with(st, x, stated - values(' '.join(str(e).split(': line ', 1)[-1].split(': ', 1)[-1] for e in keep), True), lib, ids)
+            if neg and extra and any(stated & values(c) and not NEGATIVE.search(c) for c in re.findall(r'(?:但|不过|而是|可以算|\bhowever\b|\bbut\b|can be (?:computed|derived))(.*?)(?:[。；;\n]|\.\s|$)', text)):
+                neg = False                        # "not stated, but it follows from ... that it is 12.6": an answer after all
+            if not neg:
+                shows = [e for e in keep if e not in mine or stated & values(e.split(': line ', 1)[-1].split(': ', 1)[-1], True)]
+                keep = (shows or ([] if extra else keep)) + [e for e in extra if e not in keep]
+        both = [set(re.findall(r'\d+\.\d+|\d{2,}', norm_name(c['a']))) ^ set(re.findall(r'\d+\.\d+|\d{2,}', norm_name(c['b']))) for c in x.get('conflicts') or []]
+        if isinstance(x.get('evidence'), list):
+            x['evidence'] = keep or ([] if neg else heads)
+        files = [f for f in x.get('files') or [] if isinstance(f, str)]
+        if neg and files == ((auto.get(x.get('id')) or {}).get('files') or []):
+            files = []
+        x['files'] = [{**({'doc_id': ids[f]} if f in ids else {}), 'path': lib.get(f, f), **({'read_from': f} if lib.get(f, f) != 'library/' + f and not lib.get(f, f).endswith(f) else {})} for f in files]
+        odd = sorted(stated - known)
+        if odd:
+            x['numbers_in_no_file'] = odd
+        x.setdefault('level', 'not_in_library' if neg else 'conflicting_sources' if any(b and b <= nums for b in both) else 'supported' if x.get('evidence') else 'no_evidence_line')
+        if neg:
+            n, w, g = sum(1 for i in st['items'] if i['status'] == 'ok'), ', '.join(x.get('words_in_no_file') or []), ', '.join(y['doc_id'] for y in x.get('named_document_is_lost') or [])
+            x['searched'] = rp.lang(st)(f'查过 {n} 个可读文件' + (f'；问题里这些词在任何文件里都没有：{w}' if w else '') + (f'；问题点名的 {g} 文件已丢失' if g else ''),
+                                        f'{n} readable files' + (f'; words of the question found in no file: {w}' if w else '') + (f'; the document the question names, {g}, is lost' if g else ''))
+        first = ('id', 'question', 'answer', 'level', 'files', 'evidence')
+        out.append({**{k: x[k] for k in first if k in x}, **{k: v for k, v in x.items() if k not in first and k != 'words_in_no_file'}})
+    return out
+
+
 def compact_docs(st):
     by = {i['id']: i for i in st['items']}
     nm = lambda f: by[f]['path']
     out = []
     for d in st['docs']:
-        out.append({'doc_id': d['doc_id'], 'label': d['label'], 'current': nm(d['current']), 'current_because': d['current_how'],
+        out.append({'doc_id': d['doc_id'], 'label': d['label'], 'current': nm(d['current']), 'current_because': d['current_how'] if len(d['versions']) > 1 else 'only version',
                     'versions': [{'order': v['order'], 'file': nm(v['representative']), 'role': v['role'], 'sha256': v['sha256'],
                                   'same_content_copies': [nm(f) for f in v['files'] if f != v['representative']], 'evidence': v['evidence']} for v in d['versions']],
                     'supersedes': [{'newer': nm(s['newer']), 'older': nm(s['older']), 'because': s['evidence'], 'difference': s['difference']} for s in d['supersedes']],
@@ -1847,18 +2024,23 @@ def pretty(o, ind=0):
 RESULT_LIMIT = 60000
 
 
-def fit(lay, limit=RESULT_LIMIT):
-    """keep result.json small enough to be read whole: long lists are cut with a pointer to the side file that has all rows"""
+def fit(lay, limit=RESULT_LIMIT, keep=()):
+    """keep result.json small enough to be read whole: long lists are cut with a pointer to the side file that has all rows;
+    the records a repair is judged by are cut last, and the lists of the caller are not touched"""
     size = lambda: len(pretty(lay))
+    for k, f in (('manifest', 'manifest.csv'), ('rules_applied', 'manifest.csv'), ('directory', 'directory_tree.txt'), ('checksums', 'SHA256SUMS')):
+        if k in lay and k not in keep and size() > limit:        # bookkeeping that the case did not ask for and that has a file of its own
+            lay[k] = {'see': f, **({'records': len(lay[k])} if isinstance(lay[k], list) else {})}
     for n in (100, 50, 25):
         if size() <= limit:
             break
         for k, v in list(lay.items()):
-            if k in ('case_id', 'status', 'contract_map'):
+            if k in ('case_id', 'status', 'contract_map') or n < 100 and k in ('library_index', 'operations', 'unresolved', 'alias_map', 'search_results', 'answers'):
                 continue
             if isinstance(v, list) and len(v) > n:
                 lay[k] = v[:n] + [{'more': len(v) - n, 'see': 'manifest.csv / versions.json / library_index.csv'}]
             elif isinstance(v, dict):
+                lay[k] = v = dict(v)
                 for k2, v2 in list(v.items()):
                     if isinstance(v2, list) and len(v2) > n:
                         v[k2] = v2[:n] + [{'more': len(v2) - n, 'see': 'manifest.csv / versions.json / library_index.csv'}]
@@ -1901,11 +2083,31 @@ def verify(a):
 
 
 # ============================================================================ search
+ZH_ASK = r'哪个|哪些|哪份|哪一|什么|找出|列出|检索|文件|多少|现行|原因|为什么|如何|怎么|怎样|是否|分别|数值|请问|的|是|了|和|与|版本|最新|当前|请|中|里|被|把|在|为'
+
+
+def zh_missing(q, has):
+    """words of a Chinese question that stand nowhere: stretches of two or more characters no known bigram covers
+    (a bigram across two known words, such as 样箱 in 采样|箱, is no missing word)"""
+    out = []
+    for run in re.findall(r'[一-鿿]+', q):
+        for part in re.sub(ZH_ASK, ' ', run).split():
+            cov = [False] * len(part)
+            for i in range(len(part) - 1):
+                if has(part[i:i + 2]):
+                    cov[i] = cov[i + 1] = True
+            for m in re.finditer('0{2,}', ''.join('1' if c else '0' for c in cov)):
+                w = part[m.start():m.end()].lstrip('年月日号个')
+                if len(w) > 1:
+                    out.append(w)
+    return list(dict.fromkeys(out))
+
+
 def terms_of(q):
     q = unicodedata.normalize('NFKC', q).lower()
     words = [w for w in re.findall(r'[a-z0-9][a-z0-9._-]*', q) if w not in {'the', 'a', 'an', 'of', 'in', 'on', 'for', 'and', 'or', 'is', 'are', 'which', 'what', 'where', 'who', 'when', 'file', 'files', 'find', 'list', 'with', 'that', 'this', 'to', 'from', 'by', 'does', 'do', 'document', 'documents', 'explains', 'explain', 'has', 'have', 'was', 'were', 'how', 'version', 'versions', 'latest', 'current'}]
     for run in re.findall(r'[一-鿿]+', q):
-        run = re.sub(r'哪个|哪些|哪份|哪一|什么|找出|列出|检索|文件|的|是|了|和|与|版本|最新|当前|请|中|里', ' ', run)
+        run = re.sub(ZH_ASK, ' ', run)
         for part in run.split():
             words += [part[i:i + 2] for i in range(len(part) - 1)] or [part]
     return list(dict.fromkeys(words))
@@ -1921,6 +2123,40 @@ def has_term(t, low):
     return low.find(t)
 
 
+def named_docs(st, q):
+    """registered documents the question names: by id, alias, file name or title. The longest name counts ("old coating SOP" is not "coating SOP");
+    a title shared by several versions names them all. A named document whose file is lost is the first thing to say in the answer"""
+    norm = lambda s: unicodedata.normalize('NFKC', str(s or '')).lower()
+    flat = lambda s: re.sub(r'[\s_-]+', '', re.sub(r'[(\[].*?[)\]]', '', norm(s)))
+    reg = st.get('registry') or {}
+    names = defaultdict(set)
+    for r in reg.values():
+        rows = [x['row'] for x in st.get('index_rows') or [] if r['id'] in map(str, x['row'].values())]
+        titles = [(r.get('declared') or {}).get('title')] + [w[c] for w in rows for c in w if re.search(r'title|标题|题名|名称', c, re.I)]
+        for t in filter(None, titles):
+            if len(re.findall(r'[一-鿿]', str(t))) >= 4 or len(re.findall(r'[A-Za-z0-9]+', str(t))) >= 2 and len(flat(t)) >= 8:
+                names[flat(t)].add((r['id'], 'title'))
+        stem = Path(str(r.get('path') or '')).stem
+        if len(stem) >= 6:
+            names[flat(stem)].add((r['id'], 'file name'))
+    by_file = {r.get('file'): r['id'] for r in reg.values() if r.get('file')}
+    path_id = {i['path']: by_file.get(i['id']) for i in st['items']}
+    for x in st.get('alias_map') or []:
+        i = x.get('doc_id') if x.get('doc_id') in reg else path_id.get(x.get('file'))
+        if x.get('alias') and len(str(x['alias'])) > 2 and i:
+            names[flat(x['alias'])].add((i, 'alias'))
+    out, rest, words = {}, flat(q), norm(q)
+    for r in reg.values():
+        if re.search(r'(?<![\w-])' + re.escape(norm(r['id'])) + r'(?![\w-])', words):
+            out[r['id']] = ('id', r['id'])
+    for n in sorted(filter(None, names), key=len, reverse=True):
+        if n in rest:
+            rest = rest.replace(n, '\0')
+            for i, by in names[n]:
+                out.setdefault(i, (by, n))
+    return [{'doc_id': i, 'named_by': by, 'path': reg[i].get('path'), 'file': reg[i].get('file'), 'lost': not reg[i].get('file')} for i, (by, n) in out.items()]
+
+
 def ask_one(st, q):
     """rank delivered documents for a question: rare words count more; the best lines are quoted with their numbers;
     words found in no file are reported, because they are the first sign that the library has no answer"""
@@ -1928,26 +2164,27 @@ def ask_one(st, q):
     rows = {r['id']: r for r in (st.get('ingest') or {}).get('rows', [])}
     docs = {f: d for d in st['docs'] for f in d['members']}
     reg = {r.get('file'): r['id'] for r in (st.get('registry') or {}).values() if r.get('file')}
-    alias = [x for x in st.get('alias_map') or [] if x.get('alias') and len(x['alias']) > 2 and x['alias'].lower() in q.lower()]
+    named = {x['doc_id']: x for x in named_docs(st, q)}
+    alias = [x for x in st.get('alias_map') or [] if x.get('alias') and len(x['alias']) > 2 and x['alias'].lower() in q.lower() and (not x.get('doc_id') or not named or x['doc_id'] in named)]
     tables = {t['id'] for t in st.get('tables', []) if t.get('id')}
     pool = []
     for it in st['items']:
         if it['status'] != 'ok' or rows.get(it['id'], {}).get('duplicate_of'):
             continue
         meta = ' | '.join(f'{f}={v.get("value")}' for f, v in (it.get('fields') or {}).items() if f not in ('columns', 'mtime')).lower()
-        pool.append((it, meta, it['path'].lower(), unicodedata.normalize('NFKC', it.get('_text') or '')))
+        pool.append((it, meta, it['path'].lower(), it.get('_text') or ''))
     N = len(pool)
-    df = {t: sum(1 for it, m, p, x in pool if it['id'] not in tables and (has_term(t, x.lower()) >= 0 or has_term(t, m) >= 0 or has_term(t, p) >= 0)) for t in terms}
+    df = {t: sum(1 for it, m, p, x in pool if it['id'] not in tables and (has_term(t, unicodedata.normalize('NFKC', x).lower()) >= 0 or has_term(t, m) >= 0 or has_term(t, p) >= 0)) for t in terms}
     w = {t: math.log(1 + N / (df[t] + 0.5)) for t in terms}
     hits = []
     for it, meta, path, txt in pool:
-        low = txt.lower()
+        low = unicodedata.normalize('NFKC', txt).lower()
         in_text = {t for t in terms if has_term(t, low) >= 0}
         in_meta = {t for t in terms if has_term(t, meta) >= 0 or has_term(t, path) >= 0}
         score = sum(w[t] for t in in_text) + 0.7 * sum(w[t] for t in in_meta)
         al = [x for x in alias if x.get('file') == it['path'] or (x.get('doc_id') and x['doc_id'] == reg.get(it['id']))]
-        if al:
-            score += 3
+        if al or reg.get(it['id']) in named:         # the question names this document
+            score = 1.5 * score + 3
         if not score:
             continue
         d, row = docs.get(it['id']), rows.get(it['id'], {})
@@ -1958,20 +2195,38 @@ def ask_one(st, q):
             score *= 0.85
         lines = []
         for n, l in enumerate(txt.splitlines(), 1):
-            g = sum(w[t] for t in terms if has_term(t, l.lower()) >= 0)
+            g = sum(w[t] for t in terms if has_term(t, unicodedata.normalize('NFKC', l).lower()) >= 0)       # matched on the normalised line, quoted as it stands in the file
             if g:
                 lines.append((g, -n, l.strip()[:220]))
-        lines.sort(reverse=True)
-        where = [f'line {-n}: "{l}"' for g, n, l in lines[:2]]
+        lines.sort(key=lambda x: (not re.match(r'#{1,6} ', x[2]), *x[:2]), reverse=True)      # a heading names the subject, it answers nothing: after the lines of text
+        show = 2
+        while it['type'] in ('csv', 'tsv') and show < min(4, len(lines)) and lines[show][0] == lines[1][0]:      # table rows that match equally well: show them all, the reader decides
+            show += 1
+        where = [f'line {-n}: "{l}"' for g, n, l in lines[:show]]
         for f, v in (it.get('fields') or {}).items():
             if f.startswith('meta_') and any(has_term(t, str(v.get('value', '')).lower()) >= 0 for t in terms):
                 where.append(f'{f[5:]}={str(v.get("value"))[:80]} ({v.get("source")} {v.get("pointer", "")})')
         where += [f'alias "{x["alias"]}" ({x["at"]})' for x in al]
         hits.append({'file': it['path'], 'id': it['id'], 'score': round(score, 2), 'library_path': row.get('target'), 'doc_id': reg.get(it['id']) or (d['doc_id'] if d else None),
                      'is_current': bool(d and d['current'] == it['id']), 'current_version': next((i['path'] for i in st['items'] if d and i['id'] == d['current']), None),
-                     'words_matched': f'{len(in_text | in_meta)}/{len(terms)}', 'matched': where[:5], **({'role': role} if it['id'] in tables or role.startswith(('admin', 'displaced', 'cand')) else {})})
+                     'words_matched': f'{len(in_text | in_meta)}/{len(terms)}', 'matched': where[:5], '_lines': [(-n, l) for g, n, l in lines[:2]], **({'role': role} if it['id'] in tables or role.startswith(('admin', 'displaced', 'cand')) else {})})
     hits.sort(key=lambda h: (-h['score'], not h['is_current'], h['file']))
-    return {'question': q, 'terms': terms, 'words_in_no_file': [t for t in terms if not df[t]], 'candidates': hits[:6]}
+    texts = [unicodedata.normalize('NFKC', m + ' ' + p + ' ' + x.lower()) for it, m, p, x in pool if it['id'] not in tables]
+    none = [t for t in terms if not df[t] and not re.search(r'[一-鿿]', t)] + zh_missing(unicodedata.normalize('NFKC', q), lambda b: any(b in x for x in texts))
+    # two current documents whose best lines say the same with other numbers
+    num, word = lambda s: set(re.findall(r'(?<![\w.])\d+(?:\.\d+)?(?![\w.])', s)), lambda s: set(re.findall(r'[a-z]{3,}|[一-鿿]', s.lower()))
+    best = [(h, l) for h in hits[:6] if h['is_current'] and not h.get('role') for l in h.get('_lines', [])]
+    clash = []
+    for i, (h, l) in enumerate(best if not none else []):        # a question about something absent has no two answers
+        if h is not hits[0]:
+            break
+        for g, k in best[i + 1:]:
+            if h['id'] != g['id'] and h['doc_id'] != g['doc_id'] and min(len(word(l[1])), len(word(k[1]))) >= 4 and jacc(word(l[1]), word(k[1])) >= 0.6 and num(l[1]) and num(k[1]) and not (num(l[1]) <= num(k[1]) or num(k[1]) <= num(l[1])):
+                clash.append({'a': f'{h["doc_id"]} line {l[0]}: {l[1]}', 'b': f'{g["doc_id"]} line {k[0]}: {k[1]}'})
+    for h in hits:
+        h.pop('_lines', None)
+    gone = [{'doc_id': x['doc_id'], 'path': x['path'], 'named_by': x['named_by']} for x in named.values() if x['lost']]
+    return {'question': q, 'terms': terms, 'words_in_no_file': none, **({'named_document_is_lost': gone} if gone else {}), 'candidates': hits[:6], **({'conflicts': clash[:3]} if clash else {})}
 
 
 def ask(a):
@@ -1992,6 +2247,10 @@ def ask(a):
                 print(f'         {m}')
         if r['words_in_no_file']:
             print(f'   整个资料库里都没出现的词：{r["words_in_no_file"]}（关键词在这里时，先怀疑“资料里没有”）')
+        for g in r.get('named_document_is_lost') or []:
+            print(f'   ⚠ 问题点名的 {g["doc_id"]}（{g["path"]}）文件已丢失：别的文档的内容不是它的答案；答案里写明“文件已丢失，现有资料答不了”')
+        for c in r.get('conflicts') or []:
+            print(f'   ⚠ 两份现行文档说法不同，答案里都要写出来：{c["a"]}  |  {c["b"]}')
         if not r['candidates']:
             print('   没有命中：换个说法或换关键词再问；仍无结果就在答案里写“材料中没有”')
     st['search'] = res
@@ -2077,12 +2336,56 @@ ALIAS = [  # contract field name (any language) -> section; longest match wins; 
 ]
 
 
-def map_contract(contract, res, fill):
+def merge_fill(mine, yours):
+    """a contract field written by the tool and by the agent: records of the tool stay (they are complete and checked), the agent adds what is
+    missing. Returns the field and, when the agent's text could not be merged, that text as a note"""
+    empty = lambda v: v in (None, '', [], {}) or isinstance(v, dict) and v.get('status') == 'not_produced'
+    if empty(mine) or isinstance(mine, str):
+        return yours, None
+    key = lambda x: next((str(x[k]) for k in ('op_id', 'id', 'doc_id', 'what', 'alias') if x.get(k)), None) if isinstance(x, dict) else str(x)
+    if isinstance(mine, list) and isinstance(yours, list):
+        out, at = [dict(x) if isinstance(x, dict) else x for x in mine], {}
+        for n, x in enumerate(out):
+            at.setdefault(key(x), n)
+        ids = {w for x in out for w in re.findall(r'[A-Za-z][A-Za-z0-9]*-?\d+', key(x) or '')}
+        rest = []
+        for y in yours:
+            k = key(y)
+            if k in at and isinstance(y, dict) and isinstance(out[at[k]], dict):
+                x = out[at[k]]
+                x.update({f: v for f, v in y.items() if empty(x.get(f)) and not empty(v)})
+                if any(f in x and x[f] != v for f, v in y.items()):
+                    rest.append(y)
+            elif k not in at:
+                (rest if ids & set(re.findall(r'[A-Za-z][A-Za-z0-9]*-?\d+', k or '')) else out).append(y)      # the same document under other words: a note, not a second record
+        return out, rest or None
+    return mine, yours
+
+
+def add_fill(lay, filled, fill, contract):
+    """the agent's own text goes into the contract fields; what cannot be merged with the tool's records stands in agent_notes"""
+    notes = {}
+    for k, y in (fill or {}).items():
+        if k in ('case_id', 'status'):
+            continue
+        if k not in contract:
+            notes[k] = y
+            continue
+        had = lay.get(k)
+        lay[k], rest = merge_fill(had, y)
+        if lay[k] is y:
+            filled[k] = 'written by the agent'
+        elif lay[k] != had:
+            filled[k] = f'{filled.get(k) or "same name"}, completed by the agent'
+        if rest is not None:
+            notes[k] = rest
+    if notes:
+        lay['agent_notes'] = notes
+
+
+def map_contract(contract, res):
     filled, out = {}, {}
     for key in contract:
-        if key in (fill or {}):
-            out[key], filled[key] = fill[key], 'written by the agent'
-            continue
         if key in res:
             filled[key] = 'same name'
             continue
@@ -2101,6 +2404,43 @@ def map_contract(contract, res, fill):
         else:
             out[key], filled[key] = {'status': 'not_produced', 'reason': '没有对应的产出；见 status_notes'}, 'not produced'
     return out, filled
+
+
+def access_of(st, reg):
+    """access as the case gives it per document; what it meant for this run"""
+    by, acc = {i['id']: i for i in st['items']}, defaultdict(list)
+    for r in reg.values():
+        v = ((by.get(r.get('file')) or {}).get('fields', {}).get('meta_access') or {}).get('value') or (r.get('declared') or {}).get('access')
+        if v:
+            acc[str(v)].append(r['id'])
+    if not acc:
+        return None
+    lim = [d for k, v in acc.items() if re.search(r'restrict|private|confiden|secret|internal|embargo|受限|保密|内部|私有|机密', k, re.I) for d in v]
+    return {'per_document': {k: sorted(v) for k, v in acc.items()}, 'limited_documents': lim,
+            'handling': rp.lang(st)('索引里保留了权限标记，文件权限位不变，没有对外发布' + (f'；移交资料库之前，需要负责人确认 {", ".join(lim)} 能否给出' if lim else ''), 'the access label stays on the index record and the file mode is unchanged; nothing was published' + (f'; before the library is passed on, the owner has to clear {", ".join(lim)}' if lim else ''))}
+
+
+def repair_limits(st, work, L):
+    """what a reader of a repaired library has to know before trusting it"""
+    reg, out = st['registry'], []
+    ok = [r['id'] for r in reg.values() if r['state'].startswith(('restored_content', 'restored_missing', 'moved'))]
+    if ok:
+        out.append(L(f'{", ".join(ok)}：按登记的 sha256 找回，内容可以确认；登记的哈希本身是否正确，资料里无法核对', f'{", ".join(ok)}: recovered by the recorded sha256, so the content is certain; whether the recorded hash itself was right cannot be checked here'))
+    nh = [r['id'] for r in reg.values() if r['state'] in ('ok_no_recorded_hash', 'restored_by_name')]
+    if nh:
+        out.append(L(f'{", ".join(nh)}：案例没有登记哈希，只能按路径或文件名认定', f'{", ".join(nh)}: the case records no hash, identified by path or file name only'))
+    if any(c['kind'] == 'newer' and c.get('by') != 'hash' for c in st.get('claims', [])):
+        out.append(L('版本先后依据行政说明，不是出版方的修订记录：见 version_graph 各条的 basis', 'version order rests on administrative notes, not on publisher revisions: see basis of each edge'))
+    told = set()
+    for s in st.get('search') or []:
+        for c in s.get('conflicts') or []:
+            if (c['a'], c['b']) not in told:
+                told.add((c['a'], c['b']))
+                out.append(L(f'{s["id"]}：两份现行文档说法不同，资料里没有说明以哪份为准：{c["a"]} | {c["b"]}', f'{s["id"]}: two current documents disagree and the library does not say which one holds: {c["a"]} | {c["b"]}'))
+    for w in work:
+        if w.get('limits') and w.get('action') and 'basis' not in w['limits']:
+            out.append(f'{w["op_id"]} ({w["action"]} {w.get("target") or ""}): {w["limits"]}')
+    return out
 
 
 def build_result(a, st, answers=None, fill=None, final=False):
@@ -2136,7 +2476,7 @@ def build_result(a, st, answers=None, fill=None, final=False):
             m['missing'] = i['missing_fields']
         meta.append(m)
     reg = st.get('registry') or {}
-    lib_of = {r['source']: 'library/' + r['target'] for r in rows if r.get('target')}
+    lib_of = {r['source']: 'library/' + r['target'] for r in reversed(rows) if r.get('target')}
     r_id = {r['file']: r['id'] for r in reg.values() if r.get('file')}
     manifest = [{'id': r['id'], 'source': r['source'], 'action': r['action'], 'library_path': ('library/' + r['target']) if r.get('target') else None,
                  'verified_after_copy': r.get('verified'), 'doc_id': r.get('doc_id'), 'version': r.get('version_order'),
@@ -2145,6 +2485,17 @@ def build_result(a, st, answers=None, fill=None, final=False):
                [{'id': i['id'], 'source': i['path'], 'action': 'not ingested yet', 'sha256': short(i.get('sha256'))} for i in items]
     docs = compact_docs(st)
     vers = brief_docs(docs)
+    L = lambda zh, en: zh if st.get('lang', 'zh') == 'zh' else en
+    repair = bool((ing.get('plan') or {}).get('targets') and len(reg) > 1)
+    if repair:                            # the case's own ids; wrong content set aside is no version
+        for m in manifest:
+            m['doc_id'] = m.pop('case_id', None)
+            if m['role'] == 'displaced' or m['doc_id'] is None:
+                m.update(version=None, role=m.pop('role_in_case', None) or ('identical copy' if m.get('duplicate_of') else None), current=None)
+        meta = [{'doc_id': r_id[i['id']], **m} for i, m in zip(items, meta) if i['id'] in r_id]
+        for m in meta:
+            m['missing'] = [f for f in m.get('missing', []) if f in {str(k).lower().replace('doc_type', 'type') for t in st.get('tables', []) for k in t['columns']} and f in PRIORITY] or None
+        meta = sorted([{k: v for k, v in {**m, 'file': lib_of.get(m['file'], m['file'])}.items() if v is not None} for m in meta], key=lambda m: str(m['doc_id']))
     p_id = {by[f]['path']: i for f, i in r_id.items()}
     for v in vers if isinstance(vers, list) else []:      # the case's own document ids next to the file names
         ids = {p: i for p, i in p_id.items() if p in json.dumps(v, ensure_ascii=False)} if 'chain' in v or 'current' in v else {}
@@ -2157,22 +2508,26 @@ def build_result(a, st, answers=None, fill=None, final=False):
         vers.append({'version_notes_in_case': notes_adm, 'meaning': 'administrative statements of the case, quoted; they order the files, they are not publisher revisions'})
     work = rp.close_ops(st, out) if st.get('ops') else []
     st['work_closed'] = work
-    unresolved = [{'what': f'work order {w["op_id"]}: {w.get("action")} {w.get("target") or ""}'.strip(), 'status': w['status'], 'why': clip(w.get('evidence') or w.get('what') or '; '.join(str(x.get('evidence')) for x in w.get('items', []) if x.get('evidence') and str(x.get('status', x.get('state'))) in ('not_possible', 'missing', 'candidate_not_confirmed', 'unreadable', 'changed_no_good_copy')), 300)}
+    unresolved = [{'what': f'work order {w["op_id"]}: {w.get("action")} {w.get("target") or ""}'.strip(), 'status': w['status'], 'why': clip('; '.join(str(x.get('evidence')) for x in w.get('items', []) if x.get('evidence') and str(x.get('status', x.get('state'))) in ('not_possible', 'missing', 'candidate_not_confirmed', 'unreadable', 'changed_no_good_copy')) or w.get('evidence') or w.get('what'), 300)}
                   for w in work if w['status'] in ('not_possible', 'failed', 'needs_agent', 'done_with_open_items', 'planned')]
     for u in unresolved:                              # a document that exists nowhere also leaves the rebuilt index: say it here, not only in index_changes.csv
         gone = [r['id'] for r in reg.values() if r['state'] == 'missing' and re.search(r'(?<![\w-])' + re.escape(r['id']) + r'(?![\w-])', u['what'])]
         if gone and (st.get('index_rebuilt') or {}).get('file'):
-            u['index'] = f'{", ".join(gone)}: row removed from the rebuilt index, old row kept in index_changes.csv and library/_admin'
+            u['index'] = L(f'{", ".join(gone)}：没有文件可指，新索引里不列这一行；原来的行保留在 ' + (st['index_rebuilt']['file'] + ' 的 missing_entries' if st['index_rebuilt']['file'].endswith('.json') else 'index_changes.csv') + '，library_index.csv 里标为 missing', f'{", ".join(gone)}: no row in the rebuilt index (there is no file to point to); ' + ('old row kept under missing_entries in ' + st['index_rebuilt']['file'] if st['index_rebuilt']['file'].endswith('.json') else 'old row kept in index_changes.csv') + ' and listed as missing in library_index.csv')
     named_docs = ' '.join(u['what'] for u in unresolved)
     unresolved += [{'what': f'document {r["id"]} ({r["path"]})', 'status': r['state'], 'why': clip(r['evidence'], 300)} for r in reg.values()
                    if r['state'] in ('missing', 'candidate_not_confirmed', 'unreadable', 'changed_no_good_copy', 'restored_by_name') and r['id'] not in named_docs]
     dups = [{'kept': by[d['kept']]['path'], 'copies': [by[c]['path'] for c in d['copies']], 'sha256': short(d['sha256']), 'judged_by': 'identical sha256 (content), not by name'}
             for doc in st['docs'] for d in doc['duplicates']]
+    if (ing.get('plan') or {}).get('targets'):
+        dups = [{**d, 'kept': lib_of.get(d['kept'], d['kept']), 'kept_from': d['kept']} for d in dups]
     failures = {'skipped_or_failed': [{'file': r['source'], 'action': r['action'], 'reason': r.get('reason')} for r in rows if r['action'] in ('skipped', 'failed')],
                 'name_conflicts': [{'file': r['source'], 'conflict': r['conflict']} for r in rows if r.get('conflict')],
                 'problems_found': probs, 'missing_materials': st.get('missing_materials') or [],
                 'version_conflicts': [{'doc_id': d['doc_id'], 'conflict': c} for d in st['docs'] for c in d['conflicts']],
                 'metadata_conflicts': st.get('meta_conflicts') or []}
+    if repair:
+        failures = {'documents': rp.problems_of(st), **failures}
     if not rows:
         failures['not_done'] = 'ingest has not run yet: nothing has been copied'
     ops_counts = ing.get('counts') or {}
@@ -2186,6 +2541,7 @@ def build_result(a, st, answers=None, fill=None, final=False):
         recovery['drill'] = st['verify'].get('recovery_drill')
         recovery['verify'] = {k: v for k, v in st['verify'].items() if k != 'recovery_drill'}
     search = st.get('search') or []
+    answers = tidy_answers(st, answers)
     ans = {'answers': answers or None, 'search_runs': [{'id': s['id'], 'question': clip(s['question'], 160), 'top': [{'file': h['file'], 'library_path': h.get('library_path'), 'is_current': h.get('is_current'),
                                                                                                  'matched': clip(h.get('matched'), 160)} for h in s['candidates'][:2]], **({'words_in_no_file': s['words_in_no_file']} if s.get('words_in_no_file') else {})} for s in search],
            'questions_found_in_case': st.get('questions') or []}
@@ -2199,29 +2555,29 @@ def build_result(a, st, answers=None, fill=None, final=False):
         complete = False                      # the agent may lower the status (never raise it)
     notes = []
     if not rows:
-        notes.append('还没有入库（ingest 未运行）：以下只是盘点和分析')
+        notes.append(L('还没有入库（ingest 未运行）：以下只是盘点和分析', 'nothing has been delivered yet (ingest not run): inventory and analysis only'))
     if rows and not verify_ok:
-        notes.append('入库后的校验未运行或有不一致：见 recovery.verify')
+        notes.append(L('入库后的校验未运行或有不一致：见 recovery.verify', 'the check after delivery has not run or found differences: see recovery.verify'))
     if unanswered:
-        notes.append(f'{len(unanswered)}/{len(st.get("questions") or [])} 个检索问题还没有答案：{unanswered}（result --answers）')
+        notes.append(L(f'{len(unanswered)}/{len(st.get("questions") or [])} 个检索问题还没有答案：{unanswered}（result --answers）', f'{len(unanswered)} of {len(st.get("questions") or [])} questions have no answer yet: {unanswered}'))
     for r in rows:
         if r['action'] in ('skipped', 'failed'):
-            notes.append(f'{r["source"]}：{r["action"]}（{r.get("reason")}）— 未入库，所以整体状态是 partial')
+            notes.append(f'{r["source"]}: {r["action"]} ({r.get("reason")})' + L(' — 未入库，所以整体状态是 partial', ' — not delivered, so the status is partial'))
     for u in unresolved:
-        notes.append(f'{u["what"]}：{u["status"]}（{u["why"]}）')
-    unc = ['重复只按内容（sha256）判定；“同一文档的不同版本”由别名表、说明文件、DOI/题名、去掉版本标记后的文件名和正文相似度共同判断，每组的依据写在 versions[].grouped_because',
-           '版本先后以说明文件为准，其次是版本号、文件名日期、内嵌日期，最后才是修改时间（拷贝会改变修改时间）；依据写在 supersedes[].because']
+        notes.append(f'{u["what"]}: {u["status"]} ({u["why"]})')
+    unc = repair_limits(st, work, L) if repair else [L('重复只按内容（sha256）判定；“同一文档的不同版本”由别名表、说明文件、DOI/题名、去掉版本标记后的文件名和正文相似度共同判断，每组的依据写在 versions[].grouped_because', 'duplicates are judged by content (sha256) only; versions of one document are grouped by alias tables, notes, DOI/title, name without version marks and text overlap (versions[].grouped_because)'),
+           L('版本先后以说明文件为准，其次是版本号、文件名日期、内嵌日期，最后才是修改时间（拷贝会改变修改时间）；依据写在 supersedes[].because', 'version order follows notes, then version numbers, dates in names, embedded dates, and modification time last (copying changes it): supersedes[].because')]
     if any(i.get('text_note', '').startswith('no text') for i in items):
-        unc.append('有 PDF 没有文字层（可能是扫描件）：这些文件的正文相似度和 DOI 没有读到')
+        unc.append(L('有 PDF 没有文字层（可能是扫描件）：这些文件的正文相似度和 DOI 没有读到', 'some PDFs have no text layer (scans?): their text and DOI were not read'))
     by_hand = [i['path'] for i in items if str(i.get('text_note', '')).startswith('built-in PDF reader')]
     if by_hand:
-        unc.append(f'环境里没有 pdftotext，{len(by_hand)} 个 PDF 的正文由内置读取器读出：分栏、公式和特殊字体可能读错，关键数字请对照原文')
+        unc.append(L(f'环境里没有 pdftotext，{len(by_hand)} 个 PDF 的正文由内置读取器读出：分栏、公式和特殊字体可能读错，关键数字请对照原文', f'no pdftotext here: {len(by_hand)} PDFs were read by the built-in reader; columns, formulas and special fonts may be wrong, check key numbers against the original'))
     unread = [i['path'] for i in items if re.search(r'font-specific|not readable|encrypted PDF', str(i.get('text_note', '')))]
     if unread:
-        unc.append('以下 PDF 的正文没有读到（需要 pdftotext 或其他 PDF 工具）：' + '；'.join(unread[:10]))
+        unc.append(L('以下 PDF 的正文没有读到（需要 pdftotext 或其他 PDF 工具）：', 'text of these PDFs was not read (a PDF tool is needed): ') + '; '.join(unread[:10]))
     miss = Counter(f for i in items for f in i.get('missing_fields', []))
-    if miss:
-        unc.append('字段缺失（文件数）：' + '，'.join(f'{k} {v}' for k, v in miss.most_common()) + '；缺失的字段留空，没有补猜')
+    if miss and not repair:
+        unc.append(L('字段缺失（文件数）：', 'fields missing (number of files): ') + ', '.join(f'{k} {v}' for k, v in miss.most_common()) + L('；缺失的字段留空，没有补猜', '; left empty, not guessed'))
     summary = {'files_found': len(items), 'readable': sum(1 for i in items if i['status'] == 'ok'), 'documents': len(st['docs']),
                'documents_with_several_versions': sum(1 for d in st['docs'] if len(d['versions']) > 1), 'identical_copies': sum(len(d['copies']) for d in [x for doc in st['docs'] for x in doc['duplicates']]),
                'ingest': ops_counts or 'not run', 'verified_copies': sum(1 for r in rows if r.get('verified')), 'template': (ing.get('plan') or st['plan'])['template'],
@@ -2231,13 +2587,13 @@ def build_result(a, st, answers=None, fill=None, final=False):
         'inventory': inv, 'manifest': manifest, 'directory': {'root': 'library/', 'template': summary['template'], 'template_from': (ing.get('plan') or st['plan']).get('template_from'),
                                                              'tree_file': 'directory_tree.txt', 'tree': (out / 'directory_tree.txt').read_text(encoding='utf-8').splitlines()[:60] if (out / 'directory_tree.txt').exists() else None},
         'metadata': meta, 'versions': vers, 'duplicates': dups,
-        'checksums': {'algorithm': 'sha256', 'file': 'SHA256SUMS', 'per_file': 'full source and copy hashes: manifest.csv (sha256_source, sha256_target); result.json shows the first 16 hex digits', 'verified_after_copy': 'manifest[].verified_after_copy', 'verify': st.get('verify') or 'not run'},
+        'checksums': {'algorithm': 'sha256', 'file': 'SHA256SUMS', 'per_file': 'full source and copy hashes: manifest.csv (sha256_source, sha256_target); manifest and inventory in result.json show the first 16 hex digits, operations and the index the full hash', 'verified_after_copy': 'manifest[].verified_after_copy', 'verify': st.get('verify') or 'not run'},
         'operations': {**({'work_order': work} if work else {}), 'counts': ops_counts, 'log': 'ops.jsonl (one JSON line per operation: time, op, file, target, sha256, outcome)', 'files': ['manifest.csv', 'versions.json', 'library_index.csv', 'SHA256SUMS', 'recovery.sh', 'directory_tree.txt']},
-        'provenance': {'source_root': st['root'], 'tables_used': clip(st.get('tables'), 400), 'notes_used': [f'{c["kind"]} @ {c["at"]}: {clip(c["text"], 100)}' for c in st.get('claims', [])][:15],
+        'provenance': {'source_root': st['root'], **({'documents': rp.sources_of(st)} if repair else {}), 'tables_used': [{k: v for k, v in t.items() if k in ('file', 'rows', 'rows_matched_to_files', 'roles')} for t in st.get('tables', [])][:20], 'notes_used': [f'{c["kind"]} @ {c["at"]}: {clip(c["text"], 100)}' for c in st.get('claims', [])][:15],
                        'notes_total': len(st.get('claims', [])),
                        'field_sources': 'metadata[].from: table row/column, embedded document property, text line or file name; every candidate value: manifest_full.json in the work folder and in the archive'},
         'permissions': {'source_modes': dict(Counter(i.get('mode') for i in items if i.get('mode'))), 'no_permission': [i['path'] for i in items if i['status'] == 'no_permission'],
-                        'access_scope': (ing.get('plan') or st['plan']).get('access') or 'not stated in the case', 'sources_modified': False},
+                        'access_scope': access_of(st, reg) or (ing.get('plan') or st['plan']).get('access') or 'not stated in the case', 'sources_modified': False},
         'failures': failures, 'recovery': recovery, 'index': {**(st.get('index_rebuilt') or {}), 'table': 'library_index.csv (full hashes)', 'old_index_check': st.get('reconcile')},
         'unresolved': unresolved or 'nothing left open',
         'aliases': [{k: v for k, v in {**x, 'file': lib_of.get(x.get('file'), x.get('file'))}.items() if v} for x in st.get('alias_map') or []], 'answers': ans,
@@ -2245,8 +2601,22 @@ def build_result(a, st, answers=None, fill=None, final=False):
         'rules_applied': {'rules_found': clip(st.get('rules'), 600), 'plan': ing.get('plan') or st['plan']},
         'status_notes': notes, 'uncertainty': unc, 'change_records': [f'{c["at"]} {clip(c["what"], 140)}' for c in st.get('changes', [])][-12:], 'tool': f'rfl {VERSION}', 'generated': NOW(),
     }
+    if repair:                            # one record per document / per work-order item, as a contract asks for them; the bookkeeping around them has its own keys
+        ix = st.get('index_rebuilt') or {}
+        res['index'] = rp.index_records(st)
+        res['index_file'] = {**{k: v for k, v in ix.items()}, 'table': 'library_index.csv'}
+        if work:
+            res['operation_log'] = {k: v for k, v in res['operations'].items() if k != 'work_order'}
+            res['operations'] = work
+        al = st.get('alias_map') or []
+        if al and all(x.get('doc_id') for x in al):
+            res['alias_details'] = [{'alias': x['alias'], 'doc_id': x['doc_id'], 'path': lib_of.get(x.get('file'), x.get('file')) or (reg.get(x['doc_id']) or {}).get('path'), 'stated_at': x['at']} for x in al]
+            res['aliases'] = {x['alias']: x['doc_id'] for x in al}
+        if answers:
+            res['search_runs'] = ans['search_runs']
+            res['answers'] = answers
     res['knowledge'] = {'documents': len(docs), 'see': 'versions'}
-    extra, filled = map_contract(st.get('contract') or {}, res, fill)
+    extra, filled = map_contract(st.get('contract') or {}, res)
     # layout: case_id, status, the case's own fields (case order, content written once), contract_map, then the rest
     lay = {'case_id': res['case_id'], 'status': res['status']}
     moved = {}
@@ -2256,7 +2626,7 @@ def build_result(a, st, answers=None, fill=None, final=False):
         how = filled.get(key, '')
         srcs = how[2:].split(' + ') if how.startswith('= ') else []
         if srcs and all(x in moved for x in srcs):
-            lay[key] = f'同 {", ".join(moved[x] for x in srcs)}（同一份内容只写一次）'
+            lay[key] = f'同 {", ".join(moved[x] for x in srcs)}' + L('（同一份内容只写一次）', ' (same content, written once)')
             continue
         if len(srcs) == 1:
             moved[srcs[0]] = key
@@ -2264,10 +2634,11 @@ def build_result(a, st, answers=None, fill=None, final=False):
         elif srcs:
             lay[key] = {}
             for x in srcs:
-                lay[key][x] = res[x] if x not in moved else f'见 {moved[x]}'
+                lay[key][x] = res[x] if x not in moved else f'见 {moved[x]}' if st.get('lang') == 'zh' else f'see {moved[x]}'
                 moved.setdefault(x, key)
         else:
             lay[key] = extra.get(key, res.get(key))
+    add_fill(lay, filled, fill if isinstance(fill, dict) else {}, st.get('contract') or {})
     lay['contract_map'] = filled
     for k, v in res.items():                       # pointers only when no contract names the field; the two lists that repeat manifest.csv go there
         if k in lay or k in moved and moved[k] in lay and st.get('contract'):
@@ -2275,11 +2646,15 @@ def build_result(a, st, answers=None, fill=None, final=False):
         if st.get('contract') and k in ('inventory', 'knowledge') and rows:
             continue
         lay[k] = f'见 {moved[k]}（同一份内容只写一次）' if k in moved else v
-    lay = fit(lay)
+    lay = fit(lay, keep=set(st.get('contract') or {}))
     (out / 'result.json').write_text(pretty(lay) + '\n', encoding='utf-8')
     md = [f'# 资料入库结果 {res["case_id"]}（{res["status"]}）', '', '## 概况'] + [f'- {k}: {v}' for k, v in summary.items()]
     md += ['', '## 版本与重复']
-    for d in docs:
+    if repair:
+        md += [f'- {e["newer"]} 替代 {e["older"]}（{e["basis"]}；{e["evidence"]}）' for e in vers['edges'] if isinstance(e, dict)] + [f'- 内容相同的副本：{c["kept"]} = {", ".join(c["identical_copies"])}' for c in vers.get('identical_copies', [])]
+        md += ['', '## 修复前的问题与处理'] + [f'- {x["doc_id"]}：{x["problem"]} -> {x["handling"]}（{x["evidence"]}）' for x in failures['documents']]
+        md += ['', '## 工单'] + [f'- {w["op_id"]} {w.get("action")} {w.get("target") or ""}：{w["status"]}' + (f'；{w["limits"]}' if w.get('limits') else '') for w in work]
+    for d in docs if not repair else []:
         if len(d['versions']) > 1 or any(v['same_content_copies'] for v in d['versions']):
             md.append(f'- {d["doc_id"]} {d["label"][:60]}：当前 {d["current"]}（{d["current_because"]}）')
             for s in d['supersedes']:
@@ -2339,19 +2714,29 @@ def check(a, st, lay):
     todo = [w['op_id'] for w in st.get('work_closed') or [] if w['status'] == 'needs_agent']
     if todo:
         p.append(f'工单还有要你处理的条目：{todo}（做完写 ops.json，再 result --ops）')
+    for x in tidy_answers(st, st.get('answers') or []) if rows else []:
+        if x.get('numbers_in_no_file'):
+            p.append(f'{x.get("id")} 的答案里有资料中找不到的数字 {x["numbers_in_no_file"]}：改正，或在该答案里加 "computed": "怎么算出来的"')
     if left:
         p.append(f'检索问题未作答：{left}（answers.json 的 id 要和 ask 打印的 [id] 一致）')
     return p
 
 
-def write_todo(a, st):
-    """todo.json: what only the agent can do, ids and evidence filled in, answers left empty (an empty answer counts as unanswered)"""
+def auto_answers(st):
+    """per question: the two best files and the lines that matched, the answer left empty"""
     by = {i['id']: i['path'] for i in st['items']}
+    shut = {by[f] for r in (st.get('registry') or {}).values() for f in (r.get('rejected') or []) + [r.get('wrong_file')] if f in by}
     back = {by[r['file']] for r in (st.get('registry') or {}).values() if r.get('file') and str(r['state']).startswith('restored')}      # the input library still holds the wrong file
     tag = lambda h: ' (restored from ' + h['file'] + ')' if h['file'] in back else '' if h['is_current'] else ' (not current)'
-    ans = [{'id': s['id'], 'question': s['question'], 'answer': '', 'files': [h['file'] for h in s['candidates'][:2]],
-            'evidence': [f'{h["doc_id"]} {"library/" + h["library_path"] if h["library_path"] else h["file"]}{tag(h)}: {m}' for h in s['candidates'][:3] for m in h['matched'][:2]],
-            **({'words_in_no_file': s['words_in_no_file']} if s['words_in_no_file'] else {})} for s in st.get('search') or []]
+    return [{'id': s['id'], 'question': s['question'], 'answer': '', 'files': [h['file'] for h in s['candidates'] if h['file'] not in shut][:2],
+            'evidence': [f'{h["doc_id"]} {"library/" + h["library_path"] if h["library_path"] else h["file"]}{tag(h)}: {m}' for h in [h for h in s['candidates'] if h['file'] not in shut][:3] for m in [m for m in h['matched'] if m.startswith('line ')][:4] or h['matched'][:2]],
+            **({'words_in_no_file': s['words_in_no_file']} if s['words_in_no_file'] else {}), **({'conflicts': s['conflicts']} if s.get('conflicts') else {}),
+            **({'named_document_is_lost': s['named_document_is_lost']} if s.get('named_document_is_lost') else {})} for s in st.get('search') or []]
+
+
+def write_todo(a, st):
+    """todo.json: what only the agent can do, ids and evidence filled in, answers left empty (an empty answer counts as unanswered)"""
+    ans = auto_answers(st)
     ops = [{'op_id': w['op_id'], 'action': w.get('action'), 'target': w.get('target'), 'detail': w.get('what'), 'status': '', 'result': '', 'evidence': ''} for w in (rp.close_ops(st, Path(a.out)) if st.get('ops') else []) if w['status'] == 'needs_agent']
     if not ans and not ops:
         return None

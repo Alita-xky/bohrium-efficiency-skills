@@ -1,9 +1,9 @@
 # 最小调用示例（示例，不是正式案例结果）
 
-输入由 `dev/make_dev_case.py` 生成（人为构造；PDF/DOCX/PNG/ZIP 是二进制文件，提交包只收文本，所以这里放生成脚本）。6 个问题：Q1 需要看当前版本（各版本数字不同），Q2 元数据表，Q3 中文报告，Q4 压缩包里的表格，Q5 资料里没有，Q6 需要的文件无读取权限。
+输入由 `benchmark/make_dev_case.py` 生成（人为构造；PDF/DOCX/PNG/ZIP 是二进制文件，提交包只收文本，所以这里放生成脚本）。6 个问题：Q1 需要看当前版本（各版本数字不同），Q2 元数据表，Q3 中文报告，Q4 压缩包里的表格，Q5 资料里没有，Q6 需要的文件无读取权限。
 
 ```sh
-python3 dev/make_dev_case.py /tmp/kbqa_demo
+python3 benchmark/make_dev_case.py /tmp/kbqa_demo
 K="python3 scripts/kbqa.py --case /tmp/kbqa_demo/case.json --work /tmp/kbqa_demo/work --out /tmp/kbqa_demo/out"
 $K start && $K ask --all
 $K answer --answers examples/minimal/answers.example.json

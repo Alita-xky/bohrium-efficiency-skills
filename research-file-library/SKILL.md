@@ -15,6 +15,7 @@ Budget 64 requests / 900 s: a normal run is **4–6 tool calls** with `auto`. Ev
 ```
 R="python3 /skills/weekly-skill/scripts/rfl.py --case /input/case.json --work /app/work --out /app/output"
 ```
+(`/skills/weekly-skill` is where the platform installs this Skill; anywhere else use the folder of this file.)
 Every tool call is a new shell: write the command out in full each time (do not rely on a variable set in an
 earlier call; zsh also passes `$R` as one word). Absolute paths only. If the files are not next to case.json, add `--materials /path/to/folder`.
 `rfl.py <command> --help` lists the options; there is no need to read the code.
@@ -38,7 +39,12 @@ earlier call; zsh also passes `$R` as one word). Absolute paths only. If the fil
    items marked `needs_agent`: do them on files under `/app/output`, never on the inputs, then fill `status`
    `done` / `not_possible`, `result`, `evidence`). Open the file when the quoted lines do not settle an answer.
    A document that only mentions the topic does not explain it: say so. When the question's key word is under
-   `words_in_no_file`, the honest answer is usually "not in the materials".
+   `words_in_no_file`, the honest answer is usually "not in the materials". When an entry has `named_document_is_lost`, the
+   question asks about a document whose file is gone: say that; the lines quoted from other documents do not answer for it.
+   An `explain` item is `done` when the explanation says what the materials show and what they do not. When an entry has `conflicts`, two current
+   documents give different values: write both with their document ids and say that the materials do not settle it
+   (or what in the materials does). Write each answer in the language of the question: the value first, then the document id.
+   The final result quotes the line of every number in your answer. Numbers that stand in no file are listed by the self-check: correct them, or add `"computed": "mean of 4 rows"` to the answer.
 5. **`$R result --todo /app/work/todo.json --final`**. Read the self-check line; fix what it names. Items the
    tool did and checked cannot be overwritten; empty answers count as unanswered.
 
@@ -79,7 +85,8 @@ earlier call; zsh also passes `$R` as one word). Absolute paths only. If the fil
    Answer only from what the candidates and files show; "not in the materials" is a valid answer.
 6. **`$R archive`** when the task asks for archiving / hand-over / packaging (cheap; do it unless told not to).
 7. **`$R result --answers /app/work/answers.json --final`** (add `--fill /app/work/fill.json` for contract
-   fields that need your own text, e.g. `{"summary": "..."}`). Read the self-check line and fix what it
+   fields that need your own text, e.g. `{"unresolved": [{"what": "...", "why": "..."}]}`; it adds to the tool's
+   records and never replaces them, other text stands in `agent_notes`). Read the self-check line and fix what it
    names. `status` becomes `complete` only when everything is ingested and verified and the questions are
    answered.
 
@@ -93,7 +100,13 @@ earlier call; zsh also passes `$R` as one word). Absolute paths only. If the fil
 | current version | a note naming it current/final; else the latest version that is not deprecated or damaged | `versions[].current_because` |
 | metadata value | curated table row > embedded document property > text line > file name; the other values are kept | `metadata[].<field>_from`, `<field>_other_values` |
 | declared document | recorded hash against the files: `ok`, `restored_content` (wrong content at the path, good copy elsewhere), `restored_missing`, `moved`, `restored_by_name` (no hash to confirm), `candidate_not_confirmed` (same name, other hash: not used), `changed_no_good_copy`, `missing` | `recovery.documents`, `unresolved` |
-| work order | `done` only after the delivered file was re-hashed; else `already_ok`, `done_with_open_items`, `not_possible` (with the reason), `needs_agent` | `operations.work_order`, `ops.jsonl` |
+| same name, other content | a backup with the right name and another sha256 is no version of the document, however new it is: `_quarantine/`, listed with its hash | `version_graph.replaced_wrong_content`, `provenance` |
+| two ids, same content | each registered document is delivered at its own path, even when one file is left for both | `version_graph.documents_with_the_same_content` |
+| similar text, different ids | no version relation without a note, an alias, a shared DOI or declared title, or version marks in the names | `version_graph.similar_files_order_not_known` |
+| table inside a data file | a register only if at least half of its rows name files, hashes or documents of this library; else it is data | `provenance.tables_used` |
+| withdrawn version | a note that withdraws or deprecates a version: it keeps its number, supersedes nothing, the version before it stays current | `version_graph.edges[].relation` |
+| two documents disagree | same sentence, other number, both current: both values are shown, none is picked | `search_results[].conflicts`, `uncertainty` |
+| work order | `done` only after the delivered file was re-hashed; else `already_ok`, `done_with_open_items`, `not_possible` (with the reason), `needs_agent` | `operations[]` (full sha256 before / after, evidence, limits), `ops.jsonl` |
 | old index | each listed path + hash: ok / changed / moved or renamed / missing / recoverable from another copy; files not in the index | `index.old_index_check`, `recovery` |
 
 ## Honest status
@@ -111,7 +124,12 @@ earlier call; zsh also passes `$R` as one word). Absolute paths only. If the fil
 English, mapped in `contract_map`), then `summary`, `inventory`, `manifest`, `directory`, `metadata`,
 `versions`, `duplicates`, `checksums`, `operations`, `provenance`, `permissions`, `failures`, `recovery`,
 `index`, `unresolved`, `aliases`, `answers`, `archive`, `rules_applied`, `status_notes`, `uncertainty`, `change_records`.
-result.json is the short form (one record per line, about 35 KB for 19 files; hashes as their first 16 hex
-digits; long lists cut with a pointer); the full records are the side files. Next to it: `library/`, `manifest.csv`, `versions.json`, `ops.jsonl`, `recovery.sh`,
+**Repair cases** give flat records under the contract's names: the index one record per document (doc_id, path, sha256,
+status, metadata, aliases), `operations` one per work-order item (status, `before_sha256`, `after_sha256`, evidence, limits),
+`alias_map` alias → doc_id, answers one per question with delivered paths; the bookkeeping around them has its own keys
+(`index_file`, `operation_log`, `alias_details`, `search_runs`), and `failures.documents` says what was wrong with each
+document and what was done. Notes follow the language of the case.
+result.json has one record per line (30–45 KB); inventory and manifest show the first 16 hex digits of a hash, the
+side files and the repair records the full one; long lists are cut with a pointer. Next to it: `library/`, `manifest.csv`, `versions.json`, `ops.jsonl`, `recovery.sh`,
 `SHA256SUMS`, `library_index.csv` (repair: one record per document in the case's ids, missing ones too), `index_changes.csv` (repair: every change to the old index and why), `directory_tree.txt`, `archive/<case>_archive.zip` (+ `.sha256`),
 `result.md`. Never edit `result.json` by hand: change plan/answers/fill and rerun the command.

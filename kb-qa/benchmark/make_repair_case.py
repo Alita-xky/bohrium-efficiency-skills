@@ -2,7 +2,7 @@
 """Second development case: repair of a small existing library (synthetic, written by this script).
 Nine documents; aliases, metadata, administrative version notes, searches and a work order are given INSIDE case.json,
 the library index is stale, one document is lost (a good backup exists), one is overwritten by a wrong file.
-usage: python3 make_repair_case.py OUT_DIR   ->  OUT_DIR/case.json, OUT_DIR/task.md, OUT_DIR/files/..."""
+usage: python3 make_repair_case.py OUT_DIR [--gold GOLD.json]   ->  OUT_DIR/case.json, OUT_DIR/task.md, OUT_DIR/files/..."""
 import hashlib, json, sys
 from pathlib import Path
 
@@ -65,4 +65,14 @@ case = {
                      'unresolved': 'what could not be repaired and why', 'provenance': 'where every value came from'}}
 (out / 'case.json').write_text(json.dumps(case, ensure_ascii=False, indent=1), encoding='utf-8')
 (out / 'task.md').write_text('# Library repair (development case, synthetic)\n\n' + case['task'] + '\n', encoding='utf-8')
+P = list(T); h = {f'DOC-{i:02d}': sha(good[p]) for i, p in enumerate(P, 1)}
+gold = {'case_id': 'dev-repair-001', 'quotes_asked': False, 'index_file': 'index.json', 'documents': {**{f'DOC-{i:02d}': {'path': p, 'sha256': sha(good[p])} for i, p in enumerate(P, 1)}, 'DOC-05': {'path': 'library/notes/2024-03-08_group_meeting.md', 'sha256': h['DOC-05']}},
+ 'repaired': ['DOC-08', 'DOC-06'], 'missing': ['DOC-99'], 'unconfirmed': [], 'unregistered': None, 'limited_access': {'DOC-09': 'restricted'},
+ 'operations': {'W1': ['done', None, h['DOC-08']], 'W2': ['done_or_partial'], 'W3': ['done', sha(disk['library/index.json']), '@index'], 'W4': ['done', h['DOC-03'], '*'], 'W5': ['done', h['DOC-05'], h['DOC-05']], 'W6': ['not_done'], 'W7': ['done'], 'W8': ['done']},
+ 'versions': {'current': 'DOC-02', 'not_current': ['DOC-01'], 'newer_older': ['DOC-02', 'DOC-01']}, 'aliases': {'coating SOP': 'DOC-02', 'old coating SOP': 'DOC-01', 'RH report': 'DOC-06'},
+ 'answers': {'S1': {'must': ['4000'], 'doc': 'DOC-02', 'quote': 'Spin at 4000 rpm for 30 s'}, 'S2': {'must': ['19\\.4'], 'doc': 'DOC-07', 'quote': 'Champion cell efficiency 19.4 %'},
+             'S3': {'must': ['(?i)no|not|none|没有|未'], 'doc': 'DOC-05', 'quote': 'humidity sensor drift is not explained'}, 'S4': {'none': True, 'doc': 'DOC-99'}}, 'conflict': None}
+gold['input_files'] = {p.relative_to(out).as_posix(): sha(p.read_bytes()) for p in sorted(out.rglob('*')) if p.is_file()}
+if '--gold' in sys.argv:
+    Path(sys.argv[sys.argv.index('--gold') + 1]).write_text(json.dumps(gold, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
 print('repair case at', out)

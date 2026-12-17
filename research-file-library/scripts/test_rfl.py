@@ -1,4 +1,4 @@
-"""rfl.py tests on the synthetic development case (dev/make_dev_case.py): every planted situation must be handled
+"""rfl.py tests on the synthetic development case (benchmark/make_dev_case.py): every planted situation must be handled
 and written down. Run: python3 -m unittest scripts/test_rfl.py"""
 import re
 import json
@@ -19,7 +19,7 @@ class DevCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.d = Path(tempfile.mkdtemp(prefix='rfl-'))
-        subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(cls.d / 'in')], check=True, capture_output=True)
+        subprocess.run([sys.executable, str(HERE.parent / 'benchmark' / 'make_dev_case.py'), str(cls.d / 'in')], check=True, capture_output=True)
         cls.A = ['--case', str(cls.d / 'in' / 'case.json'), '--work', str(cls.d / 'w'), '--out', str(cls.d / 'o')]
         for cmd in (['start'], ['ingest'], ['verify'], ['ask', '--all'], ['archive']):
             rfl.main(cls.A + cmd)
@@ -116,7 +116,7 @@ class Auto(unittest.TestCase):
     def test_auto_then_new_template(self):
         d = Path(tempfile.mkdtemp(prefix='rfl-auto-'))
         try:
-            subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
+            subprocess.run([sys.executable, str(HERE.parent / 'benchmark' / 'make_dev_case.py'), str(d / 'in')], check=True, capture_output=True)
             A = ['--case', str(d / 'in' / 'case.json'), '--work', str(d / 'w'), '--out', str(d / 'o')]
             rfl.main(A + ['auto'])
             st = json.loads((d / 'w' / 'state.json').read_text())
@@ -167,7 +167,7 @@ class OldPython(unittest.TestCase):
         import tokenize
         if not hasattr(tokenize, 'FSTRING_START'):
             return                                     # an old Python would have failed at import already
-        for p in sorted(HERE.glob('*.py')) + sorted((HERE.parent / 'dev').glob('*.py')):
+        for p in sorted(HERE.glob('*.py')) + sorted((HERE.parent / 'benchmark').glob('*.py')):
             stack = []
             for t in tokenize.generate_tokens(io.StringIO(p.read_text(encoding='utf-8')).readline):
                 if t.type == tokenize.FSTRING_START:

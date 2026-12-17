@@ -1,4 +1,46 @@
-# Side-by-side runs (development case, not the platform cases)
+# Side-by-side runs (our own cases, not the platform cases)
+
+## 1.6.0 (2026-12-17): three cases, five isolated runs per arm, scored by script
+
+| case (5 runs per arm) | runs with full marks | extras | seconds: median (range) | USD, median |
+|---|---|---|---|---|
+| 1: synthetic, English, 9 documents | 5/5 → 5/5 | 83 % → 100 % | 107 (86–115) → 45 (37–54) | 0.023 → 0.015 |
+| 2: synthetic, Chinese, 9 documents | 5/5 → 5/5 | 60 % → 100 % | 152 (132–201) → 73 (46–80) | 0.037 → 0.025 |
+| 3: real files, 13 documents | 0/5 → 5/5 | 50 % → 100 % | 183 (123–770) → 78 (54–85) | 0.040 → 0.027 |
+
+Left of each arrow: without the Skill; right: with it. Score = checks asked for by the task, the work order or the output contract
+(`benchmark/score.py`, no model). "Extras" = checks nobody asked for (lost documents marked in the index, access marks kept, an unregistered file
+reported); they are not part of the score. Per run: `benchmark/results/side_by_side.csv`.
+
+Reading:
+
+- The two synthetic cases are too easy to separate the arms by quality: the agent alone has full marks in all ten runs.
+- On real files the agent alone left out the same document five times out of five: two documents are registered with the same hash and only one
+  file is left. In at least three runs it saw that the hashes are equal, took that for a registration error and listed the second document as missing. The gold standard
+  follows the registered hash. If one does not accept that, the three cases show no difference in quality, only in time, cost and records.
+- Time and cost are lower with the Skill in all three cases (medians). One baseline run took 770 s: it waited for a background check of its own until the time limit.
+- Limits: Claude Haiku in headless Claude Code stands in for DeepSeek Harness (no DeepSeek balance locally); cases, gold standard and scorer are
+  our own; five runs per cell. The Skill was improved by reading trial runs on these same three cases, so its full marks are not an independent test.
+
+How the comparison was corrected before these numbers were taken:
+
+- An earlier batch of 30 runs was thrown away: the runs were not isolated, and one baseline run listed folders of other runs. Now every run is
+  inside a system sandbox that blocks the gold standard, other runs and the repository.
+- The scorer was corrected in favour of the baseline several times (a work-order item split into several records, a correct answer that cites the
+  data file instead of the report, a step declined with a reason, the same fault counted twice, things the task does not ask for). Before that the
+  baseline looked 4 to 9 points worse than it was (95.4 and 91.4 instead of 99.4 and 100 on the same runs).
+
+Citation check with injected faults (`benchmark/ablation_qa.py`, 40 questions, 12 kinds of answers): ten kinds of fault are reported 40 times out
+of 40, two kinds of correct answers are never reported, and **a statement turned into its opposite with the numbers kept is never found (0 of 40)**.
+
+Retrieval, right passage first: synthetic 40 of 40 (without version weights 14, without headings 15, without the case's short names 26); real
+documents with their real earlier versions, 142 questions: 133 first, 137 in the first three, the old version never first (without version weights:
+94, the old version 42 times; without headings: no difference). Before 1.6.0: 1 of 40 on the synthetic set, because headings and alias records came
+first. The questions use words of the text, so paraphrases are not measured. Real documents: this repository at commit 06bfcbb.
+
+Found by reading a trial run on real files: pieces of one long paragraph shared a passage id, so a correct quote could be compared with another
+piece. Ids are unique since 1.6.0. Text written by the agent no longer replaces the tool's records, and a table row is quoted as it stands in the
+file. The Skill arms above were run with the final code; the baseline runs do not depend on it. 37 tests.
 
 ## 1.5.1 (2026-12-16): two faults of 1.5.0 fixed
 
@@ -24,7 +66,7 @@ The comparison below was measured with 1.5.0 on Python 3.14 with `pdftotext`; th
 
 ## 1.5 (2026-12-16): repair first, then answer
 
-Case: `dev/make_repair_case.py` (synthetic): nine registered documents, aliases, an administrative version note,
+Case: `benchmark/make_repair_case.py` (synthetic): nine registered documents, aliases, an administrative version note,
 metadata, four searches and eight work-order items, all written inside `case.json`; a stale index, one lost file
 with a good backup, one file overwritten by a placeholder, one document (DOC-99) that exists nowhere.
 
@@ -64,7 +106,7 @@ marked `"draft": true` never passes the check. Shared `rfl.py` 1.1 (pdfinfo meta
 text). 11 tests.
 
 
-Case: `dev/make_dev_case.py` (synthetic: 19 files — a manuscript in four versions incl. a damaged v3 and an
+Case: `benchmark/make_dev_case.py` (synthetic: 19 files — a manuscript in four versions incl. a damaged v3 and an
 identical copy of v2, a report and its byte-identical backup, raw XRD data and a corrected version, a
 supplementary table inside a zip, a file without read permission, alias table, version notes, metadata table;
 6 questions: needs the current version (versions disagree: 48 h vs 36 h), metadata table, Chinese report,

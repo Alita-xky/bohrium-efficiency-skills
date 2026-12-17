@@ -31,3 +31,29 @@
 ## 旧索引核对状态
 
 `ok` 路径和哈希都一致 · `changed` 路径在、内容变了 · `changed_recoverable` 内容变了但别处有原内容 · `moved_or_renamed` 路径不在、内容在别处 · `missing` 都找不到 · `no_hash_in_index` 索引没给哈希。
+
+## 登记文档的状态（修库案例，1.3 起）
+
+| 状态 | 含义 | 交付什么 |
+|---|---|---|
+| `ok` / `ok_no_recorded_hash` | 在登记的路径上，哈希一致 / 案例没登记哈希 | 原样 |
+| `restored_content` | 登记的路径上是别的内容，别处有哈希一致的副本 | 哈希一致的那份；错误内容移到 `_quarantine/` |
+| `restored_missing` | 登记的路径上没有文件，备份里（或内容登记为相同的另一份文档）有哈希一致的 | 那一份的副本 |
+| `moved` | 文件在别的路径上，哈希一致 | 放回登记的路径 |
+| `restored_by_name` | 只有同名文件，案例没登记哈希 | 同名文件，标明未确认 |
+| `candidate_not_confirmed` | 有同名文件，但哈希与登记不符 | 不当作该文档，单独存放 |
+| `changed_no_good_copy` | 登记的路径上内容变了，哪里都没有对的 | 原样保留，标明不是登记的那一版 |
+| `missing` | 哪里都没有 | 不交付，写明找过哪些文件 |
+
+## 工单结果
+
+`done`（重新哈希交付文件后才写）、`already_ok`、`done_with_open_items`（做了，但有列出的遗留项）、`done_not_hash_confirmed`、`not_possible`（附原因）、`needs_agent`（要写句子或做判断，留给 Agent）。每条都带操作前后的完整 sha256 和依据。
+
+## 检索结果里的提示
+
+| 字段 | 含义 | 怎么写答案 |
+|---|---|---|
+| `words_in_no_file` | 问题里的词在任何文件里都没有 | 多半是“资料里没有” |
+| `named_document_is_lost` | 问题点名的文档，文件已丢失（1.4 新增） | 写明文件已丢失，不用别的文档的内容代替 |
+| `conflicts` | 两份现行文档的数值不同 | 两个都写，注明编号 |
+| `numbers_in_no_file` | 答案里的数字在资料中找不到（1.4 新增） | 改正，或在 `computed` 里写明怎么算的 |

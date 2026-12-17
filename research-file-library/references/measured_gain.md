@@ -1,4 +1,55 @@
-# Side-by-side runs (development case, not the platform cases)
+# Side-by-side runs (our own cases, not the platform cases)
+
+## 1.4.0 (2026-12-17): three cases, five isolated runs per arm, scored by script
+
+| case (5 runs per arm) | runs with full marks | extras | seconds: median (range) | USD, median |
+|---|---|---|---|---|
+| 1: synthetic, English, 9 documents | 5/5 → 5/5 | 83 % → 97 % | 107 (86–115) → 32 (31–38) | 0.023 → 0.014 |
+| 2: synthetic, Chinese, 9 documents | 5/5 → 5/5 | 60 % → 100 % | 152 (132–201) → 56 (45–63) | 0.037 → 0.020 |
+| 3: real files, 13 documents | 0/5 → 5/5 | 50 % → 100 % | 183 (123–770) → 59 (45–67) | 0.040 → 0.021 |
+
+Left of each arrow: without the Skill; right: with it. Score = checks asked for by the task, the work order or the output contract
+(`benchmark/score.py`, no model). "Extras" = checks nobody asked for (lost documents marked in the index, access marks kept, an unregistered file
+reported); they are not part of the score. Per run: `benchmark/results/side_by_side.csv`.
+
+Reading:
+
+- The two synthetic cases are too easy to separate the arms by quality: the agent alone has full marks in all ten runs.
+- On real files the agent alone left out the same document five times out of five: two documents are registered with the same hash and only one
+  file is left. In at least three runs it saw that the hashes are equal, took that for a registration error and listed the second document as missing. The gold standard
+  follows the registered hash. If one does not accept that, the three cases show no difference in quality, only in time, cost and records.
+- Time and cost are lower with the Skill in all three cases (medians). One baseline run took 770 s: it waited for a background check of its own until the time limit.
+- Limits: Claude Haiku in headless Claude Code stands in for DeepSeek Harness (no DeepSeek balance locally); cases, gold standard and scorer are
+  our own; five runs per cell. The Skill was improved by reading trial runs on these same three cases, so its full marks are not an independent test.
+
+How the comparison was corrected before these numbers were taken:
+
+- An earlier batch of 30 runs was thrown away: the runs were not isolated, and one baseline run listed folders of other runs. Now every run is
+  inside a system sandbox that blocks the gold standard, other runs and the repository.
+- The scorer was corrected in favour of the baseline several times (a work-order item split into several records, a correct answer that cites the
+  data file instead of the report, a step declined with a reason, the same fault counted twice, things the task does not ask for). Before that the
+  baseline looked 4 to 9 points worse than it was (95.4 and 91.4 instead of 99.4 and 100 on the same runs).
+
+Restore rules on 40 randomly damaged libraries, 480 documents per row (`benchmark/ablation_restore.py`, right / wrong content delivered as the document):
+
+| rule | synthetic files | real files with their real earlier versions |
+|---|---|---|
+| recorded hash (this Skill) | 437 / 0 of 437 recoverable | 433 / 0 (431 had a good copy of their own, 2 more got theirs from another document with the same content) |
+| newest backup | 242 / 181 | 216 / 196 |
+| any file of the same name | 239 / 240 | 226 / 253 |
+| whatever lies at the path | 124 / 170 | 97 / 199 |
+| this Skill, hash missing for a third | 367 / 0 | 366 / 0 |
+
+"Right" means the recorded hash, so the first row cannot be wrong by construction; the table shows what the other usual rules cost and that
+without a hash the Skill reports "not confirmed" instead of delivering wrong content.
+First run on real files, before the fixes of 1.4.0: 413 of 431, and 4 of the first 12 libraries had wrong reports. Case 3 through the released
+1.3.1 shows the same faults: a data file was taken for a register (22 documents instead of 13) and one of two equal documents was left out, the
+same document the agent alone leaves out.
+
+Found by reading the 60 Skill runs of two earlier rounds, which the scorer had passed or nearly passed: a right answer (41) with the evidence line
+of the row next to it (12); text written by the agent that replaced complete records of the tool (6 runs); answers of the kind "not in the
+materials" labelled `supported`. All three are fixed and covered by tests, and the Skill arms above were run again with the final code. The baseline
+runs do not depend on the Skill's code and were kept. 54 tests.
 
 ## 1.3.1 (2026-12-16): two problems of 1.3.0 fixed
 
@@ -22,7 +73,7 @@ The comparison below was measured with 1.3.0 on Python 3.14 with `pdftotext`; th
 
 ## 1.3 (2026-12-16): repair of an existing library
 
-Case: `dev/make_repair_case.py` (synthetic): nine registered documents, aliases, an administrative version note,
+Case: `benchmark/make_repair_case.py` (synthetic): nine registered documents, aliases, an administrative version note,
 metadata, four searches and eight work-order items, all written inside `case.json`; a stale index, one lost file
 with a good backup, one file overwritten by a placeholder, one document (DOC-99) that exists nowhere.
 Before 1.3 the tool did not read what the case itself declares: titles and authors stayed empty, aliases, version
@@ -65,7 +116,7 @@ copies of the previous ingest; PDF metadata through `pdfinfo` (Info dictionaries
 streams); questions are also read from the case's task text (`Q1: …?`). 17 tests.
 
 
-Case: `dev/make_dev_case.py` (synthetic, 19 files covering the six elements of the task: file types, metadata
+Case: `benchmark/make_dev_case.py` (synthetic, 19 files covering the six elements of the task: file types, metadata
 fields, directory levels, duplicates, version differences, permissions and sources — plus an alias table,
 administrative version notes, a metadata table, a partly stale old index and three questions).
 Agent: Claude Haiku, headless Claude Code, same prompt as the platform's runtime contract (64 requests /

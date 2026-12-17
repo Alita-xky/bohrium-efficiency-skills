@@ -142,6 +142,22 @@ def hash_of(row):
     return next((str(v).strip().lower().replace('sha256:', '') for k, v in row.items() if HASH_COL.search(str(k)) and isinstance(v, str) and re.fullmatch(r'(?:sha256:)?[0-9a-fA-F]{32,64}', v.strip())), None)
 
 
+def about_library(rows, names, items, declared, exact):
+    """is a table found in a file about the files of this library? Many data files have columns called path, file, name or id.
+    At least half of its rows (a third when the file is called index, catalog...) must name a file that is here, a recorded hash that a file
+    has, or a document that the case itself declares"""
+    have, hashes = {i['name'].lower() for i in items}, {i.get('sha256') for i in items}
+    n, hit, index = 0, 0, bool(INDEX_NAME.search(names))
+    for _, r in rows:
+        p, h, d = path_of(r), hash_of(r), id_of(r)
+        cells = [str(v) for v in r.values() if isinstance(v, (str, int)) and str(v).strip()]
+        if not cells:
+            continue
+        n += 1
+        hit += bool(h and h in hashes) or bool(p and (Path(norm_path(p)).name.lower() in have or norm_path(p) in declared)) or (not p or index) and (d in declared or any(exact(c) for c in cells))
+    return hit > 0 and hit >= n * (0.33 if index else 0.5)
+
+
 DECLARED = ('title', 'author', 'year', 'type', 'doc_type', 'access')
 
 
@@ -163,6 +179,11 @@ def register(reg, row, at, src, is_index):
     return rid
 
 
+def lang(st):
+    """texts written into the result follow the language of the case"""
+    return (lambda zh, en: zh) if st.get('lang') == 'zh' else (lambda zh, en: en)
+
+
 # ---------------------------------------------------------------------------- 2. every declared document against the files
 def digest_of(it, n, cache):
     if n == 64:
@@ -176,8 +197,8 @@ def digest_of(it, n, cache):
 def resolve(st):
     """state of every registered document; st['registry'][id] gets path, file, state, evidence, before"""
     items = [i for i in st['items'] if i.get('sha256')]
-    allit = st['items']
-    cache = {}
+    allit, L = st['items'], lang(st)
+    cache, serves = {}, Counter(i['id'] for r in st['registry'].values() for p in r['paths'] for i in at_path(allit, p['path']))
     for r in st['registry'].values():
         order = [p for p in r['paths'] if not p['index']] + [p for p in r['paths'] if p['index']]
         want = [h['hash'] for h in r['hashes']]
@@ -200,30 +221,76 @@ def resolve(st):
         if here and here[0]['status'] != 'ok' and not good:
             r.update(state='unreadable', file=None, evidence=f'{here[0]["path"]}: {"; ".join(here[0]["problems"]) or here[0]["status"]}')
         elif ok_here:
-            r.update(state='ok', file=ok_here[0]['id'], evidence=f'hash equals the one recorded at {hash_at}')
+            r.update(state='ok', file=ok_here[0]['id'], evidence=L(f'哈希与 {hash_at} 登记的一致', f'hash equals the one recorded at {hash_at}'))
         elif here and not want:
-            r.update(state='ok_no_recorded_hash', file=here[0]['id'], evidence=f'present at the path given at {pick["at"]}; the case records no hash for it')
+            r.update(state='ok_no_recorded_hash', file=here[0]['id'], evidence=L(f'在 {pick["at"]} 给出的路径上；案例没有登记它的哈希', f'present at the path given at {pick["at"]}; the case records no hash for it'))
         elif good:
-            g = sorted(good, key=lambda i: (bool(BACKUP.search(i['path'])), len(i['path'])))[0]
+            g = sorted(good, key=lambda i: (i['name'].lower() != base.lower(), serves[i['id']] > 0, bool(BACKUP.search(i['path'])), len(i['path'])))[0]      # its own copy before the file of another document with the same content
+            serves[g['id']] += 1
             if here:
                 r.update(state='restored_content', file=g['id'], wrong_file=here[0]['id'],
-                         evidence=f'{here[0]["path"]} does not have the hash recorded at {hash_at}; {g["path"]} has it')
+                         evidence=L(f'{here[0]["path"]} 与 {hash_at} 登记的哈希不符；{g["path"]} 与之一致', f'{here[0]["path"]} does not have the hash recorded at {hash_at}; {g["path"]} has it'))
             else:
                 r.update(state='restored_missing' if BACKUP.search(g['path']) else 'moved', file=g['id'],
-                         evidence=f'nothing at {pick["path"]}; {g["path"]} has the hash recorded at {hash_at}')
+                         evidence=L(f'{pick["path"]} 处没有文件；{g["path"]} 与 {hash_at} 登记的哈希一致', f'nothing at {pick["path"]}; {g["path"]} has the hash recorded at {hash_at}'))
         elif here:
             r.update(state='changed_no_good_copy', file=here[0]['id'],
-                     evidence=f'{here[0]["path"]} differs from the hash recorded at {hash_at} and no input file has that hash: kept as it is')
+                     evidence=L(f'{here[0]["path"]} 与 {hash_at} 登记的哈希不符，输入文件里也没有任何一份与之一致：原样保留', f'{here[0]["path"]} differs from the hash recorded at {hash_at} and no input file has that hash: kept as it is'))
         else:
             same = [i for i in items if i['name'].lower() == base.lower() or re.sub(r'[ _-]*(\(\d+\)|copy|副本)$', '', Path(i['name']).stem, flags=re.I).lower() + i['ext'] == base.lower()]
             if same and not want:
-                r.update(state='restored_by_name', file=same[0]['id'], evidence=f'nothing at {pick["path"]}; {same[0]["path"]} has the same file name; no recorded hash to confirm it')
+                r.update(state='restored_by_name', file=same[0]['id'], evidence=L(f'{pick["path"]} 处没有文件；{same[0]["path"]} 同名，但没有登记哈希可以确认', f'nothing at {pick["path"]}; {same[0]["path"]} has the same file name; no recorded hash to confirm it'))
             elif same:
-                r.update(state='candidate_not_confirmed', file=None, candidate=same[0]['id'],
-                         evidence=f'{same[0]["path"]} has the same name but not the hash recorded at {hash_at}: not used as the document')
+                r.update(state='candidate_not_confirmed', file=None, candidate=same[0]['id'], candidates=[i['id'] for i in same],
+                         evidence=L(f'{same[0]["path"]} 同名，但与 {hash_at} 登记的哈希不符：没有当作该文档使用', f'{same[0]["path"]} has the same name but not the hash recorded at {hash_at}: not used as the document'))
             else:
-                r.update(state='missing', file=None, evidence=f'nothing at {pick["path"]}; none of the {len(items)} readable input files has the recorded hash' + (' or the file name' if not want else ' or name'))
+                r.update(state='missing', file=None, evidence=L(f'{pick["path"]} 处没有文件；{len(items)} 个可读的输入文件里没有一份的哈希或文件名与登记相符', f'nothing at {pick["path"]}; none of the {len(items)} readable input files has the recorded hash or name'))
+    # files with the name of a document and another content: a name (or a newer date) does not make them the document
+    used = {r.get('file') for r in st['registry'].values()}
+    copy_mark = lambda n: re.sub(r'[ _-]*(\(\d+\)|copy|副本)$', '', Path(n).stem, flags=re.I).lower() + Path(n).suffix.lower()
+    for r in st['registry'].values():
+        if r.get('file') and r['hashes'] and r['state'] != 'changed_no_good_copy':
+            h = next(i['sha256'] for i in items if i['id'] == r['file'])
+            same = [i for i in items if i['id'] not in used and i['sha256'] != h and i['id'] != r.get('wrong_file') and copy_mark(i['name']) == copy_mark(Path(r['path']).name)]
+            if same:
+                r['rejected'] = [i['id'] for i in same]
+                r['evidence'] += L('；同名但 sha256 不同、没有采用：', '; not used, same name but another sha256: ') + ', '.join(i['path'] for i in same[:4])
+        elif r['state'] == 'changed_no_good_copy':
+            r['candidates'] = [i['id'] for i in items if i['id'] not in used and copy_mark(i['name']) == copy_mark(Path(r['path']).name)]
+    # two documents with the same content and one file left: each gets the content at its own path
+    seen = {}
+    for r in st['registry'].values():
+        f = r.get('file')
+        if f in seen and norm_path(r['path']) != norm_path(seen[f]['path']):
+            twin = copy.deepcopy(next(i for i in items if i['id'] == f))
+            twin.update(id=f'{f}-{r["id"]}', copy_for=r['id'])
+            st['items'].append(twin)
+            r['file'] = twin['id']
+        elif f:
+            seen.setdefault(f, r)
+    at = {i['id']: i['path'] for i in st['items']}
+    for r in st['registry'].values():
+        if r.get('file') and r['state'] == 'moved':
+            q = next((q for q in st['registry'].values() if q is not r and q.get('file') and q['state'] == 'ok' and at[q['file']] == at[r['file']]), None)
+            if q:                                      # nothing was moved: the file belongs to the other document
+                r.update(state='restored_missing', evidence=L(f'{r["path"]} 处没有文件。{r["id"]} 与 {q["id"]} 登记的 sha256 相同，说明两份的内容本来就一样：用 {q["id"]} 的文件 {at[q["file"]]} 复制一份放回，{q["id"]} 不动；如果是登记时抄错了哈希，{r["id"]} 原来的内容就无从得知',
+                                                              f'nothing at {r["path"]}. {r["id"]} and {q["id"]} are registered with the same sha256, so their content is the same: a copy of {at[q["file"]]}, the file of {q["id"]}, is delivered here; {q["id"]} stays as it is. If the hash was copied wrongly when {r["id"]} was registered, its original content is unknown'))
     return st['registry']
+
+
+def own_rows_first(st, by, colname, field):
+    """two documents may hold the same content, so a hash finds both: what a document's own rows say about it wins on its file"""
+    doc_of = {at: r['id'] for r in st['registry'].values() for at in r['rows']}
+    for r in st['registry'].values():
+        f = by.get(r.get('file'))
+        for k, v in (r.get('declared') or {}).items() if f else ():
+            key = 'meta_' + colname(k)
+            cur = f['fields'].get(key)
+            if cur is None or str(cur['value']) != str(v):
+                where, _, ptr = r['rows'][0].partition(' ')
+                f['fields'][key] = field(v, where, f'{ptr} column "{k}"')
+    row = lambda at: next((d for p, d in doc_of.items() if at == p or at.startswith(p + ' ') or at.endswith(' ' + p)), None)
+    st['meta_conflicts'] = [c for c in st['meta_conflicts'] if len({d for d in map(row, c['at']) if d}) < 2]
 
 
 def repair_mode(st, case, task):
@@ -253,17 +320,17 @@ def targets(st):
                 continue
             t[r['file']], role[r['file']] = strip_lib(r.get('new_path') or r['path']), r['id']
     used = {by[f]['sha256'] for f in t}
-    admin = {x['id'] for x in st['tables'] if x.get('id')} | set(st.get('ops_files', []))
+    admin = {x['id'] for x in st['tables'] if x.get('id')} | set(st.get('ops_files', [])) | set(st.get('old_index_files', []))
     noted = {c['at'].split(' line ')[0] for c in st.get('claims', [])}
     adm_name = re.compile(r'note|readme|log|alias|metadata|work_?order|工单|说明|记录|别名', re.I)
     new = 0
     for i in st['items']:
         if i['id'] in t or i['status'] != 'ok':
             continue
-        wrong = next((r for r in st['registry'].values() if r.get('wrong_file') == i['id']), None)
-        cand = next((r for r in st['registry'].values() if r.get('candidate') == i['id']), None)
+        wrong = next((r for r in st['registry'].values() if r.get('wrong_file') == i['id'] or i['id'] in r.get('rejected', [])), None)
+        cand = next((r for r in st['registry'].values() if i['id'] in r.get('candidates', [])), None)
         if wrong or i['id'] in st.get('quarantine', []):
-            t[i['id']], role[i['id']] = '_quarantine/' + rel(i['path']), 'displaced: ' + (wrong['id'] if wrong else 'work order')
+            t[i['id']], role[i['id']] = '_quarantine/' + rel(i['path']), ('displaced: ' if not wrong or wrong.get('wrong_file') == i['id'] else 'rejected candidate for ') + (wrong['id'] if wrong else 'work order')
         elif i.get('sha256') in used:
             continue                             # recorded as an identical copy of a delivered document
         elif i['id'] in admin or re.search(r'(^|/)_?admin/', i['path']) or (adm_name.search(i['name']) and i['path'] in noted):
@@ -384,7 +451,7 @@ def plan_ops(st, lookup_exact, colname, F):
             src = at_path(st['items'], op['source'])
             if src and src[0].get('sha256'):
                 for d in op['docs']:
-                    st['registry'][d].update(file=src[0]['id'], evidence=f'the work order ({op["at"]}) names {src[0]["path"]} as the source; no recorded hash to confirm it')
+                    st['registry'][d].update(file=src[0]['id'], evidence=lang(st)(f'工单（{op["at"]}）指定来源 {src[0]["path"]}；没有登记哈希可以确认', f'the work order ({op["at"]}) names {src[0]["path"]} as the source; no recorded hash to confirm it'))
         if op['kind'] == 'rename' and op.get('to') and len(op['docs']) == 1:
             r = st['registry'][op['docs'][0]]
             to = norm_path(op['to'])
@@ -406,7 +473,7 @@ def plan_ops(st, lookup_exact, colname, F):
                     old = (f['fields'].get(key) or {}).get('value')
                     f['fields'][key] = F(v, op['at'], f'work order {op["op_id"]}')
                     seen = str(v).lower() in (f.get('_text') or '').lower()
-                    op['applied'].append({'doc_id': d, 'field': k, 'before': old, 'after': v, 'evidence': 'value given by the work order; ' + ('the file text contains it' if seen else 'the file itself does not state it') + '; library record only, file bytes unchanged'})
+                    op['applied'].append({'doc_id': d, 'field': k, 'before': old, 'after': v, 'in_file': seen, 'evidence': lang(st)('工单给出的值；' + ('文件正文里有' if seen else '文件本身没有写明') + '；只改资料库记录，文件字节不变', 'value given by the work order; ' + ('the file text contains it' if seen else 'the file itself does not state it') + '; library record only, file bytes unchanged')})
         if op['kind'] == 'alias':
             names = op.get('alias')
             names = names if isinstance(names, list) else [names] if names else []
@@ -422,22 +489,57 @@ def plan_ops(st, lookup_exact, colname, F):
                     st['registry'][d].update(quarantined=True)
 
 
-def sh16(h):
-    return h[:16] + '…' if h else None
+def hx(h):
+    return h or None                            # full hash: a shortened one cannot be compared
+
+
+def op_hashes(st, op, rec, det, after):
+    """before_sha256 / after_sha256 (one value, or one per document) and evidence at the top of every work-order record"""
+    reg, k = st['registry'], op['kind']
+    by = {i['id']: i for i in st['items']}
+    pair, note, L = {}, None, lang(st)
+    if k in ('restore', 'verify'):
+        pair = {d: (hx(reg[d]['before']['sha256']), after(d)['sha256']) for d in op['docs']}
+        if k == 'verify' and op['docs']:
+            rec['recorded_sha256'] = {d: (reg[d]['hashes'][0]['hash'] if reg[d]['hashes'] else None) for d in op['docs']}
+        if any(v == (None, None) for v in pair.values()):
+            note = L('before、after 为空：资料里没有这个内容的文件', 'null before and after: no file with this content exists in the materials') + (L('；before 为空：原来缺失', '; null before: the file was missing') if any(v[0] is None and v[1] for v in pair.values()) else '')
+        elif any(v[0] is None for v in pair.values()):
+            note = L('before 为空：文件原来缺失', 'null before: the file was missing')
+    elif k == 'index':
+        ix = st.get('index_rebuilt') or {}
+        pair = {'index': (ix.get('old_sha256'), ix.get('sha256'))}
+    elif k == 'dedupe':
+        pair = {x['copy']: (x.pop('_h'), None) for x in det if '_h' in x}
+        note = L('after 为空：副本不再放进资料库，保留的那份哈希相同，原始文件未动', 'null after: the copy is not delivered; the kept file has the same hash, the input file is untouched') if pair else None
+    elif k == 'rename' and op['docs'] and op.get('new_path'):
+        pair = {op['docs'][0]: (hx((by.get(reg[op['docs'][0]].get('file')) or {}).get('sha256')), after(op['docs'][0])['sha256'])}
+    else:
+        docs = [d for d in op['docs'] if after(d)['sha256']]
+        pair = {d: (after(d)['sha256'],) * 2 for d in docs}
+        note = {'metadata': L('文件字节不变，只改了资料库记录（见 record_changes）', 'file bytes unchanged: only the library record changed (record_changes)'), 'quarantine': L('文件移到隔离区，字节不变', 'the file was moved, its bytes are unchanged')}.get(k, L('这一步不改动文件', 'this step changes no file')) if docs else L('这一步不针对单个文件', 'this step works on no single file')
+    for n, key in enumerate(('before_sha256', 'after_sha256')):
+        rec[key] = None if not pair else next(iter(pair.values()))[n] if len(pair) == 1 else {d: v[n] for d, v in pair.items()}
+    if note:
+        rec['hash_note'] = note
+    if not rec.get('evidence'):
+        ev = list(dict.fromkeys(str(x['evidence']) for x in det if isinstance(x, dict) and x.get('evidence')))
+        rec['evidence'] = (L('重新计算每份文件的 sha256，与登记值（recorded_sha256）逐份比较；不符的见 items', 'sha256 of every file computed again and compared with the recorded one (recorded_sha256); differences: items') if k == 'verify' else '; '.join(ev)[:700]) or rec.get('result') or None
+    return rec
 
 
 def close_ops(st, out):
     """outcome of every work-order item, from what is really in the delivered library now"""
     rows = {r['id']: r for r in (st.get('ingest') or {}).get('rows', [])}
-    by = {i['id']: i for i in st['items']}
+    by, L = {i['id']: i for i in st['items']}, lang(st)
     notes = {str(x.get('op_id') or x.get('id')): x for x in st.get('op_notes') or [] if isinstance(x, dict)}
     recs = []
 
     def after(d):
         r = st['registry'][d]
-        row = rows.get(r.get('file')) or {}
+        row = rows.get(r.get('file') or r.get('shared')) or {}
         p = Path(out) / 'library' / (row.get('target') or '?')
-        return {'path': 'library/' + row['target'], 'sha256': sh16(hashlib.sha256(p.read_bytes()).hexdigest())} if row.get('target') and p.exists() else {'path': None, 'sha256': None}
+        return {'path': 'library/' + row['target'], 'sha256': hx(hashlib.sha256(p.read_bytes()).hexdigest())} if row.get('target') and p.exists() else {'path': None, 'sha256': None}
     for op in st.get('ops') or []:
         k, reg = op['kind'], st['registry']
         rec = {'op_id': op['op_id'], 'action': op.get('action') or op.get('detail', '')[:80], 'target': op.get('target'), 'status': None}
@@ -448,30 +550,30 @@ def close_ops(st, out):
             for d in op['docs']:
                 r = reg[d]
                 s = {'restored_content': 'done', 'restored_missing': 'done', 'moved': 'done', 'restored_by_name': 'done_not_hash_confirmed', 'ok': 'already_ok', 'ok_no_recorded_hash': 'already_ok'}.get(r['state'], 'not_possible')
-                det.append({'doc_id': d, 'status': s, 'before': {'path': r['before']['path'], 'sha256': sh16(r['before']['sha256'])}, 'after': after(d), 'restored_from': by[r['file']]['path'] if r.get('file') and s.startswith('done') else None, 'evidence': r['evidence']})
+                det.append({'doc_id': d, 'status': s, 'path_before': r['before']['path'], 'path_after': after(d)['path'], 'restored_from': by[r['file']]['path'] if r.get('file') and s.startswith('done') else None, 'evidence': r['evidence']})
         elif k == 'verify':
             c = Counter(reg[d]['state'] for d in op['docs'])
             bad = [d for d in op['docs'] if reg[d]['state'] not in ('ok', 'ok_no_recorded_hash')]
-            det = [{'doc_id': d, 'state': reg[d]['state'], 'before': sh16(reg[d]['before']['sha256']), 'after': after(d)['sha256'], 'evidence': reg[d]['evidence']} for d in bad]
+            det = [{'doc_id': d, 'state': reg[d]['state'], 'evidence': reg[d]['evidence']} for d in bad]
             left = [d for d in bad if not reg[d].get('file') or reg[d]['state'] == 'changed_no_good_copy']
-            rec['result'] = f'{len(op["docs"])} documents checked: ' + ', '.join(f'{a} {b}' for a, b in c.items())
+            rec['result'] = L(f'核对 {len(op["docs"])} 份文档：', f'{len(op["docs"])} documents checked: ') + ', '.join(f'{a} {b}' for a, b in c.items())
             rec['status'] = 'done' if not left else 'done_with_open_items'
             rec['open_items'] = left
         elif k == 'index':
             ix = st.get('index_rebuilt')
             rec['status'] = 'done' if ix and ix['check']['ok'] == ix['check']['rows'] else 'failed' if ix else 'not_possible'
             if ix:
-                rec.update(result=f'{ix["file"]}: {ix["check"]["ok"]}/{ix["check"]["rows"]} rows point to a delivered file with the listed hash; {len(ix["changes"])} changes against the old index', before=ix.get('old_sha256'), after=ix['sha256'], evidence='index_changes.csv')
+                rec.update(result=L(f'{ix["file"]}：{ix["check"]["ok"]}/{ix["check"]["rows"]} 行都指向交付的文件且哈希一致；相对旧索引有 {len(ix["changes"])} 处变化', f'{ix["file"]}: {ix["check"]["ok"]}/{ix["check"]["rows"]} rows point to a delivered file with the listed hash; {len(ix["changes"])} changes against the old index') + (L(f'；{", ".join(ix["missing_entries"])} 缺失，单独列出', f'; {", ".join(ix["missing_entries"])} kept apart as missing') if ix.get('missing_entries') else ''), index_file=ix['file'], evidence=L('逐行重读并与交付的文件比较；每行的变化见 index_changes.csv', 'every row re-read and compared with the delivered file; row by row: index_changes.csv'))
         elif k == 'dedupe':
             base = norm_path(op['target']) if isinstance(op.get('target'), str) and '/' in op['target'] else ''
-            det = [{'copy': r['source'], 'kept': by[r['duplicate_of']]['path'], 'evidence': f'identical sha256 {sh16(r["sha256_source"])}', 'outcome': 'recorded, not copied into the library; the input file is untouched'}
+            det = [{'copy': r['source'], '_h': r['sha256_source'], 'kept': by[r['duplicate_of']]['path'], 'evidence': L(f'{r["source"]} 与 {by[r["duplicate_of"]]["path"]} 的 sha256 相同：{r["sha256_source"]}', f'{r["source"]} and {by[r["duplicate_of"]]["path"]} have the identical sha256 {r["sha256_source"]}'), 'outcome': L('只登记，不再复制进资料库；原始文件未动', 'recorded, not copied into the library; the input file is untouched')}
                    for r in rows.values() if r.get('duplicate_of') and (not base or base in r['source'] or base in by[r['duplicate_of']]['path'])]
-            rec['status'], rec['result'] = ('done', f'{len(det)} identical copies') if det else ('already_ok', 'no identical files there (compared by sha256)')
+            rec['status'], rec['result'] = ('done', L(f'{len(det)} 份内容相同的副本', f'{len(det)} identical copies')) if det else ('already_ok', L('那里没有内容相同的文件（按 sha256 比较）', 'no identical files there (compared by sha256)'))
         elif k == 'rename':
             if op.get('new_path') and op['docs']:
                 r = reg[op['docs'][0]]
                 a = after(op['docs'][0])
-                rec.update(status='done' if a['path'] else 'not_possible', before={'path': op['old_path'], 'sha256': sh16(r['before']['sha256'])}, after=a, evidence='same hash before and after; index and alias rows follow the document id')
+                rec.update(status='done' if a['path'] else 'not_possible', path_before=op['old_path'], path_after=a['path'], evidence=L('前后哈希相同；索引和别名跟随文档编号', 'same hash before and after; index and alias rows follow the document id'))
         elif k == 'metadata':
             det = op.get('applied') or []
             rec['status'] = 'done' if det else None
@@ -496,48 +598,79 @@ def close_ops(st, out):
             if ss and not rec['status']:
                 rec['status'] = ss.pop() if len(ss) == 1 else 'done_with_open_items' if any(s.startswith(('done', 'already')) for s in ss) else 'not_possible'
         if op['unknown'] and not op['docs']:
-            rec['status'], rec['evidence'] = 'not_possible', f'{op["unknown"]} is not a document id, alias or path known to the case'
+            rec['status'], rec['evidence'] = 'not_possible', L(f'{op["unknown"]} 不是案例里已知的文档编号、别名或路径', f'{op["unknown"]} is not a document id, alias or path known to the case')
         if not rec['status']:
             rec['status'] = 'needs_agent'
             rec['what'] = (op.get('detail') or str(op.get('action')))[:200]
+        if rows or k == 'agent':
+            op_hashes(st, op, rec, det, after)
+        if k == 'metadata' and det:
+            rec['record_changes'] = rec.pop('items', None)
+            if any(x.get('in_file') is False for x in det):
+                rec['limits'] = L('这个值只来自工单，文件本身没有写明，未能核实', 'the value comes from the work order only; the file itself does not state it, so it is not verified')
+        if k == 'version' and det:
+            rec['limits'] = L('先后顺序的可靠程度取决于依据：见 version_graph.edges[].basis', 'the order is as good as its basis: see version_graph.edges[].basis')
+        one = rec.get('items') or []
+        if k == 'restore' and len(one) == 1:              # one document: no list inside the record
+            rec.update({a: b for a, b in rec.pop('items')[0].items() if a not in ('doc_id', 'status', 'evidence')})
         n = notes.get(op['op_id'])
         if n and n.get('status') and rec['status'] in ('needs_agent', 'not_possible', 'done_with_open_items'):
-            rec.update({a: b for a, b in n.items() if a not in ('op_id', 'id')}, closed_by='agent')
+            rec.update({a: b for a, b in n.items() if a not in ('op_id', 'id', 'detail', 'action', 'target') and b not in (None, '')}, closed_by='agent')
+            rec.setdefault('limits', L('由 Agent 撰写，未经人工审核', 'written by the agent, not reviewed by a person'))
+            of = Path(out) / str(n.get('output') or n.get('output_file') or '?')
+            if of.is_file():
+                rec['after_sha256'], rec['hash_note'] = hashlib.sha256(of.read_bytes()).hexdigest(), f'after = the file {n.get("output") or n.get("output_file")} written by this step'
         rec['from'] = op['at']
-        recs.append({a: b for a, b in rec.items() if b not in (None, [], '')})
+        first = ('op_id', 'action', 'target', 'status', 'result', 'before_sha256', 'after_sha256', 'hash_note', 'evidence', 'limits')
+        rec = {**{a: rec[a] for a in first if a in rec}, **{a: b for a, b in rec.items() if a not in first}}
+        recs.append({a: b for a, b in rec.items() if b not in (None, [], '') or a in ('before_sha256', 'after_sha256')})
     return recs
 
 
 def doc_graph(st, by):
     """versions in the case's own document ids: real version relations, replaced wrong content and identical copies are three different things"""
-    reg = st['registry']
+    reg, L = st['registry'], lang(st)
     rid = {r['file']: r['id'] for r in reg.values() if r.get('file')}
     rows = {r['id']: r for r in (st.get('ingest') or {}).get('rows', [])}
     name = lambda f: rid.get(f) or by[f]['path']
     lib = lambda f: 'library/' + rows[f]['target'] if rows.get(f, {}).get('target') else None
     text = {c['at']: c['text'] for c in st.get('claims', [])}
-    nodes, edges, wrong, copies = [], [], [], []
+    nodes, edges, wrong, copies, loose = [], [], [], [], []
     for d in st['docs']:
         vs = [v for v in d['versions'] if v.get('role') != 'displaced']
         for v in d['versions']:
             f = v['representative']
             if v.get('role') == 'displaced':
-                wrong.append({'document': next((r['id'] for r in reg.values() if r.get('wrong_file') == f), None), 'wrong_content': by[f]['path'], 'set_aside_as': lib(f), 'used_instead': by[d['current']]['path'],
-                              'evidence': 'the used file has the recorded hash, the wrong one has not; this is a repair, not a newer version'})
+                wrong.append({'document': next((r['id'] for r in reg.values() if r.get('wrong_file') == f or f in r.get('rejected', [])), None), 'found_as': L('文档路径上的内容', 'content at the document path') if any(r.get('wrong_file') == f for r in reg.values()) else L('另一份同名文件', 'another copy with the same name'), 'wrong_content': by[f]['path'], 'wrong_sha256': by[f]['sha256'], 'set_aside_as': lib(f), **next(({'used_instead': by[r['file']]['path'], 'used_sha256': by[r['file']]['sha256']} for r in reg.values() if r.get('file') and (r.get('wrong_file') == f or f in r.get('rejected', []))), {}),
+                              'evidence': L('采用的文件与登记哈希一致，这一份不一致；这是修复，不是新版本', 'the used file has the recorded hash, the wrong one has not; this is a repair, not a newer version')})
                 continue
             if f in rid:
                 cur = v['representative'] == d['current']
-                nodes.append({'doc_id': rid[f], 'path': lib(f) or by[f]['path'], 'role': ('current' if cur else v.get('role')) if len(vs) > 1 else 'only version'})
+                nodes.append({'doc_id': rid[f], 'path': lib(f) or by[f]['path'], 'role': ('current' if cur else 'withdrawn' if v.get('role') == 'deprecated' else v.get('role')) if len(vs) > 1 or v.get('role') == 'deprecated' and not cur else 'only version'})
             if len(v['files']) > 1:
-                copies.append({'kept': name(f), 'identical_copies': [by[x]['path'] for x in v['files'] if x != f]})
+                copies.append({'kept': name(f), 'identical_copies': [by[x]['path'] for x in v['files'] if x != f], 'sha256': by[f]['sha256']})
         for a, b in zip(vs, vs[1:]):
             s = next((s for s in d['supersedes'] if s['newer'] == b['representative'] and s['older'] == a['representative']), {})
             ev = str(s.get('evidence') or 'order by date or name, no note')
-            edges.append({'newer': name(b['representative']), 'older': name(a['representative']), 'evidence': ev, **({'note_text': text[ev[5:]][:240]} if ev.startswith('note ') and ev[5:] in text else {}),
+            adm = ev.startswith('note ')
+            gone = next((c for c in st.get('claims', []) if c['kind'] == 'deprecated' and b['representative'] in c['files']), None) if b.get('role') == 'deprecated' else None
+            if gone:                                 # a later number that was withdrawn supersedes nothing
+                edges.append({'newer': name(b['representative']), 'older': name(a['representative']), 'relation': L('编号更高但已撤回，不替代前一版', 'later version, withdrawn: does not supersede'), 'basis': L('行政说明', 'administrative note'), 'evidence': f'note {gone["at"]}', 'note_text': gone['text'][:240]})
+                continue
+            basis = 'administrative note' if adm else 'version number or date in the file name' if re.match(r'(version|date)_in_name|final', ev) else 'statement or date in a file' if re.match(r'version_in_note|date_in_note|embedded', ev) else 'file modification time only (weak)' if ev.startswith('mtime') else 'no ordering evidence'
+            if basis.startswith(('file modification', 'no ')):      # no relation is claimed where nothing states one
+                loose.append({'files': [name(a['representative']), name(b['representative'])], 'evidence': ev if basis.startswith('file') else L('内容相近，先后没有依据', 'similar content, nothing states an order')})
+                continue
+            basis = L({'administrative note': '行政说明', 'version number or date in the file name': '文件名里的版本号或日期', 'statement or date in a file': '文件内的说明或日期', 'file modification time only (weak)': '只有修改时间（弱）'}.get(basis, '没有先后依据'), basis)
+            edges.append({'newer': name(b['representative']), 'older': name(a['representative']), 'relation': 'supersedes', 'basis': basis, 'evidence': ev, **({'note_text': text[ev[5:]][:240]} if adm and ev[5:] in text else {}), **({'limits': L('先后关系只依据这条说明，不是出版方的修订记录', 'the relation rests on this note; it is not a publisher revision')} if adm else {}),
                           **({'first_difference': s['difference']['first_change']} if (s.get('difference') or {}).get('first_change') else {})})
     nodes += [{'doc_id': r['id'], 'path': r['path'], 'role': r['state']} for r in reg.values() if not r.get('file')]
-    return {'documents': sorted(nodes, key=lambda x: str(x['doc_id'])), 'edges': edges or 'no version relation between registered documents', **({'replaced_wrong_content': wrong} if wrong else {}),
-            **({'identical_copies': copies} if copies else {}), 'full_record': 'versions.json'}
+    same = defaultdict(list)
+    for f, i in rid.items():
+        same[by[f]['sha256']].append(i)
+    twins = [{'doc_ids': sorted(v), 'sha256': h, 'note': L('两个编号登记了相同的内容，各自保留自己的路径', 'registered under different ids: each keeps its own path')} for h, v in same.items() if len(v) > 1]
+    return {'documents': sorted(nodes, key=lambda x: str(x['doc_id'])), 'edges': edges or L('登记的文档之间没有版本关系', 'no version relation between registered documents'), **({'replaced_wrong_content': wrong} if wrong else {}),
+            **({'identical_copies': copies} if copies else {}), **({'documents_with_the_same_content': twins} if twins else {}), **({'similar_files_order_not_known': loose} if loose else {}), 'full_record': 'versions.json'}
 
 
 # ---------------------------------------------------------------------------- 4. index
@@ -553,13 +686,53 @@ def index_records(st):
         val = lambda *ks: next((v for v in [(ch.get(k) or {}).get('value') for k in ks] + [dec.get(k) for k in ks] if v not in (None, '', [])), None)
         x = {'doc_id': rid, 'path': f'library/{tgt}' if tgt else None, 'sha256': rows[f].get('sha256_target') if tgt else None, 'status': state, 'title': val('title'), 'type': val('type', 'doc_type'),
              'author': val('author'), 'year': val('year'), 'access': val('access'), 'version': role.get(rid), 'taken_from': by[f]['path'] if f else None}
+        names = [a['alias'] for a in st.get('alias_map') or [] if a.get('doc_id') == rid]
+        if names:
+            x['aliases'] = names
         if not tgt:
-            x.update(registered_path=r.get('path'), evidence=r.get('evidence'))
+            x.update(registered_path=r.get('path'), recorded_sha256=r['hashes'][0]['hash'] if r.get('hashes') else None, evidence=r.get('evidence'))
+        elif state not in ('ok', 'not_registered_provisional_id'):
+            x['evidence'] = r.get('evidence')
+        if state == 'not_registered_provisional_id':
+            x['evidence'] = lang(st)('资料里有、但哪里都没有登记：编号是临时的', 'present in the materials, registered nowhere: the id is provisional')
         out.append({k: v for k, v in x.items() if v is not None or k in ('path', 'sha256')})
     return sorted(out, key=lambda x: str(x['doc_id']))
 
 
-def rebuild_index(st, out):
+def problems_of(st):
+    """what was wrong with the registered documents before the repair, and what was done about it"""
+    zh = {'restored_content': ('文档路径上的内容不对', '换成与登记哈希一致的那份；原内容保留在 library/_quarantine'), 'restored_missing': ('文件丢失', '用与登记哈希一致的副本恢复'),
+          'moved': ('文件不在登记的路径上', '按登记哈希找到，并放回登记的路径'), 'restored_by_name': ('文件丢失，且没有登记哈希', '用同名文件恢复：未确认'), 'candidate_not_confirmed': ('文件丢失', '同名文件的哈希不同：单独存放，没有当作该文档'),
+          'changed_no_good_copy': ('内容与登记哈希不符', '原样保留：没有与登记哈希一致的副本'), 'unreadable': ('文件读不了', '没有交付'), 'missing': ('文件丢失', '没有找回：资料里没有副本')}
+    L = lang(st)
+    act = zh if st.get('lang') == 'zh' else {'restored_content': ('wrong content at the document path', 'replaced by the copy with the recorded hash; the wrong content is kept in library/_quarantine'),
+           'restored_missing': ('file lost', 'restored from a copy with the recorded hash'), 'moved': ('file not at its listed path', 'found by its recorded hash and delivered at the listed path'),
+           'restored_by_name': ('file lost, no recorded hash', 'restored from a file of the same name: not confirmed'), 'candidate_not_confirmed': ('file lost', 'a file of the same name has another hash: set apart, not used as the document'),
+           'changed_no_good_copy': ('content differs from the recorded hash', 'kept as it is: no copy with the recorded hash exists'), 'unreadable': ('file cannot be read', 'not delivered'), 'missing': ('file lost', 'not recovered: no copy in the materials')}
+    out = []
+    for r in st['registry'].values():
+        if r['state'] in act:
+            out.append({'doc_id': r['id'], 'problem': act[r['state']][0], 'path': r['path'], 'handling': act[r['state']][1], 'open': r['state'] in ('restored_by_name', 'candidate_not_confirmed', 'changed_no_good_copy', 'unreadable', 'missing'), 'evidence': r['evidence']})
+    for c in (st.get('index_rebuilt') or {}).get('changes') or []:
+        if c['change'].startswith(('path corrected', 'added')) and not c['evidence'].startswith(('renamed by', '工单 ')):
+            out.append({'doc_id': c['id'], 'problem': L('旧索引的路径不对', 'old index row points to a wrong path') if c['change'].startswith('path') else L('旧索引里没有这份文档', 'document missing from the old index'), 'path': c['old_path'] or c['new_path'], 'handling': L('路径已更正' if c['change'].startswith('path') else '已加入索引', c['change']), 'open': False, 'evidence': c['evidence']})
+    return out
+
+
+def sources_of(st):
+    """per document: where its path, hash and every metadata value came from"""
+    by, out = {i['id']: i for i in st['items']}, []
+    for r in st['registry'].values():
+        f = by.get(r.get('file')) or {}
+        src = {}
+        for k, v in (f.get('chosen') or {}).items():
+            if k in ('title', 'author', 'year', 'type', 'access', 'date', 'version') and v.get('from'):
+                src.setdefault(re.sub(r' column "[^"]*"$', '', str(v['from'])).replace(' · ', ' '), []).append(k)
+        out.append({'doc_id': r['id'], 'path': r['path_at'], 'content': f.get('path'), 'sha256': (lang(st)('由文件计算', 'computed from the file') if f else lang(st)('没有文件', 'no file')) + (lang(st)(f'；登记值在 {r["hashes"][0]["at"]}', f'; recorded at {r["hashes"][0]["at"]}') if r['hashes'] else lang(st)('；案例没有登记', '; none recorded in the case')), 'metadata': {', '.join(v): k for k, v in src.items()} or None})
+    return sorted(out, key=lambda x: str(x['doc_id']))
+
+
+def rebuild_index(st, out, colname=str.lower):
     """the old index (same format and columns) with every row pointing to a delivered file and its real hash"""
     tabs = [t for t in st['tables'] if 'index' in t['roles'] and t.get('id')]
     by = {i['id']: i for i in st['items']}
@@ -584,9 +757,9 @@ def rebuild_index(st, out):
     hcol = next((c for c in cols if HASH_COL.search(c)), None)
     icol = next((c for c in cols if ID_COL.match(c)), None)
     style = lambda f: libp(f) if not recs or str(recs[0].get(pcol, '')).startswith('library/') else rows[f]['target']
-    hlen = len(str(recs[0].get(hcol) or '')) if recs and hcol else 64
+    hlen = next((len(str(x[hcol])) for x in recs if x.get(hcol)), 64) if hcol else 64
     dig = lambda f: by[f]['sha256'] if hlen not in (32, 40) else hashlib.new('md5' if hlen == 32 else 'sha1', Path(by[f]['_abs']).read_bytes()).hexdigest()
-    new, changes, seen = [], [], set()
+    new, changes, seen, gone = [], [], set(), []
 
     def change(i, what, a, b, ha, hb, ev):
         changes.append({'id': i, 'change': what, 'old_path': a, 'new_path': b, 'old_hash': ha, 'new_hash': hb, 'evidence': ev})
@@ -595,7 +768,9 @@ def rebuild_index(st, out):
         r = reg.get(rid) or next((r for r in reg.values() if any(norm_path(p['path']) == norm_path(x.get(pcol)) for p in r['paths'])), None)
         f = r.get('file') if r else None
         if not f or not libp(f) or (r or {}).get('quarantined'):
-            change(rid or x.get(pcol), 'removed from the index', x.get(pcol), None, x.get(hcol) if hcol else None, None, r['evidence'] if r else 'no file found')
+            if not (r or {}).get('quarantined'):
+                gone.append({**x, 'status': 'missing', 'evidence': r['evidence'] if r else 'no file found'})
+            change(rid or x.get(pcol), 'kept apart as missing (no file to point to)' if not (r or {}).get('quarantined') else 'removed from the index', x.get(pcol), None, x.get(hcol) if hcol else None, None, r['evidence'] if r else 'no file found')
             continue
         y = copy.deepcopy(x)
         y[pcol] = style(f)
@@ -605,7 +780,7 @@ def rebuild_index(st, out):
         if norm_path(x.get(pcol)) != y[pcol]:
             what.append('path corrected')
         if hcol and str(x.get(hcol) or '').lower() != y[hcol]:
-            what.append('hash corrected')
+            what.append('hash added' if not x.get(hcol) else 'hash corrected' if r['state'] != 'changed_no_good_copy' else 'hash of the file in place listed, the recorded content was not found (open)')
         if r['state'].startswith('restored'):
             what.append('file restored')
         for op in st.get('ops') or []:
@@ -615,7 +790,7 @@ def rebuild_index(st, out):
                     what.append(f'{ap["field"]} set')
         if what:
             ren = next((op['op_id'] for op in st.get('ops') or [] if op.get('new_path') and op.get('docs') == [r['id']]), None)
-            change(r['id'], ', '.join(what), x.get(pcol), y[pcol], x.get(hcol) if hcol else None, y.get(hcol) if hcol else None, (f'renamed by work order {ren}; ' if ren else '') + r['evidence'] + ('; the new index lists the actual hash' if 'hash corrected' in what else ''))
+            change(r['id'], ', '.join(what), x.get(pcol), y[pcol], x.get(hcol) if hcol else None, y.get(hcol) if hcol else None, (lang(st)(f'工单 {ren} 改名；', f'renamed by work order {ren}; ') if ren else '') + r['evidence'] + (lang(st)('；新索引写的是文件的实际哈希', '; the new index lists the actual hash') if any(w.startswith('hash') for w in what) else ''))
         seen.add(f)
         new.append(y)
     add = [(r['id'], r['file']) for r in reg.values() if r.get('file') and r['file'] not in seen and libp(r['file']) and not r.get('quarantined')] + \
@@ -625,9 +800,10 @@ def rebuild_index(st, out):
         y = {}
         for c in cols:
             lc = c.lower()
+            lc = colname(c) if colname(c) in ('title', 'author', 'year', 'type', 'date', 'project', 'access', 'version') else lc
             y[c] = rid if c == icol else style(f) if c == pcol else dig(f) if c == hcol else by[f].get('size') if lc in ('size', 'bytes', 'size_bytes') else (ch.get('category' if lc in ('type', 'doc_type', 'category') else lc) or {}).get('value')
         if recs and old:
-            change(rid, 'added to the index', None, y[pcol], None, y.get(hcol) if hcol else None, 'listed in the case, not in the old index' if rid in reg else 'present in the input, not registered anywhere: provisional id')
+            change(rid, 'added to the index', None, y[pcol], None, y.get(hcol) if hcol else None, lang(st)('案例里有登记，旧索引里没有', 'listed in the case, not in the old index') if rid in reg else lang(st)('资料里有、但没有任何登记：临时编号', 'present in the input, not registered anywhere: provisional id'))
         seen.add(f)
         new.append(y)
     name = rows[old['id']]['target'].replace('_admin/', '', 1) if old and rows.get(old['id'], {}).get('target') else 'index.csv'
@@ -639,7 +815,10 @@ def rebuild_index(st, out):
         p = Path(out) / 'library' / name
     p.parent.mkdir(parents=True, exist_ok=True)
     if put:
-        p.write_text(json.dumps(put(new), ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        whole = put(new)
+        if gone and isinstance(whole, dict):     # a lost document is no row of the index, and is not forgotten either
+            whole['missing_entries'] = gone
+        p.write_text(json.dumps(whole, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     else:
         with open(p, 'w', newline='', encoding='utf-8') as fh:
             w = csv.DictWriter(fh, fieldnames=cols, extrasaction='ignore', delimiter='\t' if name.endswith('.tsv') else ',')
@@ -655,10 +834,10 @@ def rebuild_index(st, out):
         w.writeheader()
         w.writerows(changes)
     st['generated_files'] = [name]
-    st['index_rebuilt'] = {'file': 'library/' + name, 'sha256': sh16(hashlib.sha256(p.read_bytes()).hexdigest()), 'old_index': old['path'] if old else None, 'old_sha256': sh16(old['sha256']) if old else None, 'columns': cols,
-                           'check': {'rows': len(new), 'ok': ok, 'how': 'every row re-read from the new index and compared with the delivered file'},
-                           'documents': [{**x, 'sha256': sh16(x['sha256'])} for x in index_records(st)],
-                           'changes': [{**c, 'old_hash': sh16(c['old_hash']), 'new_hash': sh16(c['new_hash'])} for c in changes]}
+    st['index_rebuilt'] = {'file': 'library/' + name, 'sha256': hx(hashlib.sha256(p.read_bytes()).hexdigest()), 'old_index': old['path'] if old else None, 'old_sha256': hx(old['sha256']) if old else None, 'columns': cols,
+                           'check': {'rows': len(new), 'ok': ok, 'how': lang(st)('从新索引逐行重读，并与交付的文件比较', 'every row re-read from the new index and compared with the delivered file')},
+                           **({'missing_entries': [str(x.get(icol) or x.get(pcol)) for x in gone]} if gone else {}),
+                           'changes': [{**c, 'old_hash': hx(c['old_hash']), 'new_hash': hx(c['new_hash'])} for c in changes]}
     return st['index_rebuilt']
 
 

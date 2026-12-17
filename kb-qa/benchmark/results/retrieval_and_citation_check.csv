@@ -1,0 +1,33 @@
+test,arm,kind,n,good,note
+retrieval,everything on,all,40,40,5.0 different passages in the first five
+retrieval,everything on,short name,14,14,5.0 different passages in the first five
+retrieval,everything on,plain,20,20,5.0 different passages in the first five
+retrieval,everything on,copies,6,6,5.0 different passages in the first five
+retrieval,headings not used as context,all,40,15,4.35 different passages in the first five
+retrieval,headings not used as context,short name,14,14,5.0 different passages in the first five
+retrieval,headings not used as context,plain,20,0,4.0 different passages in the first five
+retrieval,headings not used as context,copies,6,1,4.0 different passages in the first five
+retrieval,no version weights,all,40,14,5.0 different passages in the first five
+retrieval,no version weights,short name,14,14,5.0 different passages in the first five
+retrieval,no version weights,plain,20,0,5.0 different passages in the first five
+retrieval,no version weights,copies,6,0,5.0 different passages in the first five
+retrieval,no folding of copies,all,40,40,4.85 different passages in the first five
+retrieval,no folding of copies,short name,14,14,5.0 different passages in the first five
+retrieval,no folding of copies,plain,20,20,5.0 different passages in the first five
+retrieval,no folding of copies,copies,6,6,4.0 different passages in the first five
+retrieval,no short names,all,40,26,5.0 different passages in the first five
+retrieval,no short names,short name,14,0,5.0 different passages in the first five
+retrieval,no short names,plain,20,20,5.0 different passages in the first five
+retrieval,no short names,copies,6,6,5.0 different passages in the first five
+citation check,reported as a problem,correct answer,40,40,0 of 40 reported; good = not reported
+citation check,reported as a problem,"correct answer, no quote given",40,40,0 of 40 reported; good = not reported
+citation check,reported as a problem,wrong number in the claim,40,40,40 of 40 reported
+citation check,reported as a problem,"wrong number in claim and answer, no quote",40,40,40 of 40 reported
+citation check,reported as a problem,wrong number in the short answer only,40,40,40 of 40 reported
+citation check,reported as a problem,"number of the old version, cites the current one",40,40,40 of 40 reported
+citation check,reported as a problem,cites the old version as if current,40,40,40 of 40 reported
+citation check,reported as a problem,quote changed by one number,40,40,40 of 40 reported
+citation check,reported as a problem,passage id that does not exist,40,40,40 of 40 reported
+citation check,reported as a problem,no citation,40,40,40 of 40 reported
+citation check,reported as a problem,"cites the same step of another protocol, no quote",40,40,40 of 40 reported
+citation check,reported as a problem,"meaning reversed, numbers kept",40,0,0 of 40 reported

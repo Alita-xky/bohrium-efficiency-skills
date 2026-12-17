@@ -7,7 +7,7 @@
 36 h according to the current version (perovskite_submitted_final.pdf); the first draft said 48 h.
 
 1. The current manuscript reports PbI2 formation after 36 h of damp heat.
-   - [F011:p1:¶1.1] materials/manuscripts/perovskite_submitted_final.pdf · D008 v4/4 (current) · p.1 · ¶1.1 · lines 1-7；原文：“PbI2 formation after 36 h”
+   - [F011:p1:¶1.1] materials/manuscripts/perovskite_submitted_final.pdf · D008 v4/4 (current) · p.1 · ¶1.1 · lines 1-5；原文：“PbI2 formation after 36 h”
 2. The first draft gave 48 h before the time axis was corrected.
    - [F008:p1:¶1] materials/manuscripts/perovskite_draft_v1.pdf · D008 v1/4 (older version) · p.1 · ¶1 · lines 1-5；原文：“after 48 h”；⚠ cites older version v1/4 (D008); current version is materials/manuscripts/perovskite_submitted_final.pdf
 
@@ -29,7 +29,7 @@
 Sample A is 420 nm thick.
 
 1. Sample A thickness 420 nm
-   - [F018:row2] materials/supplement_2023.zip!/supplement/table_S1.csv · D011 v1/1 (current) · row 2；原文：“sample=A; thickness_nm=420”
+   - [F018:row2] materials/supplement_2023.zip!/supplement/table_S1.csv · D011 v1/1 (current) · row 2；原文：“A,420”
 
 ## Q5 
 

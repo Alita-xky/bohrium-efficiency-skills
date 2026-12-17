@@ -1,4 +1,4 @@
-"""kbqa.py on a library that needs repair first (dev/make_repair_case.py).
+"""kbqa.py on a library that needs repair first (benchmark/make_repair_case.py).
 Run: python3 -m unittest scripts/test_repair_qa.py"""
 import contextlib
 import hashlib
@@ -22,7 +22,7 @@ class RepairThenAnswer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.d = Path(tempfile.mkdtemp(prefix='kbqa-repair-'))
-        subprocess.run([sys.executable, str(HERE.parent / 'dev' / 'make_repair_case.py'), str(cls.d / 'in')], check=True, capture_output=True)
+        subprocess.run([sys.executable, str(HERE.parent / 'benchmark' / 'make_repair_case.py'), str(cls.d / 'in')], check=True, capture_output=True)
         cls.before = {p: sha(p) for p in (cls.d / 'in').rglob('*') if p.is_file()}
         cls.A = ['--case', str(cls.d / 'in' / 'case.json'), '--work', str(cls.d / 'w'), '--out', str(cls.d / 'o')]
         with contextlib.redirect_stdout(io.StringIO()):
@@ -75,20 +75,28 @@ class RepairThenAnswer(unittest.TestCase):
         self.assertEqual([(e['newer'], e['older']) for e in res['version_graph']['edges']], [('DOC-02', 'DOC-01')])
         self.assertEqual([x['document'] for x in res['version_graph']['replaced_wrong_content']], ['DOC-06'])
         self.assertEqual(len(res['alias_map']), 4)
-        self.assertEqual([x['doc_id'] for x in res['library_index']['documents']], [f'DOC-0{i}' for i in range(1, 10)] + ['DOC-99'])
+        self.assertEqual([x['doc_id'] for x in res['library_index']], [f'DOC-0{i}' for i in range(1, 10)] + ['DOC-99'])
         s3 = res['search_results'][2]
         self.assertIn({'doc_id': 'DOC-06', 'path': 'library/reports/humidity_report.md'}, s3['documents'])
         self.assertIn('DOC-06 v1/1 (current)', json.dumps(s3, ensure_ascii=False))                     # the stub is no version of it
         self.assertEqual([x['id'] for x in res['search_results']], ['S1', 'S2', 'S3', 'S4'])          # the answers, not the ranking
         self.assertTrue(res['search_results'][0]['claims'] and len(res['catalog']) == 12)
         self.assertEqual(json.loads((self.d / 'w' / 'ops.json').read_text())[0]['op_id'], 'W8')        # the to-do list for the agent
-        w = {x['op_id']: x['status'] for x in res['operations']['work_order']}
+        w = {x['op_id']: x['status'] for x in res['operations']}
         self.assertEqual((w['W1'], w['W6'], w['W8']), ('done', 'not_possible', 'needs_agent'))
         self.assertEqual(res['status'], 'partial')                   # DOC-99 exists nowhere
+        ct = [c for x in res['search_results'] for cl in x.get('claims', []) + x.get('related_passages', []) for c in cl['citations']]
+        for c in ct:                                                  # every citation points into the delivered library and its hash is that file's hash
+            f = self.d / 'o' / c['coordinate'].split(' · ')[0]
+            self.assertTrue(c['coordinate'].startswith('case.json') or sha(f) == c['sha256'], c)
+        self.assertTrue(any('backup/' in c.get('read_from', '') for c in ct))                          # and says where the restored text was read
+        self.assertEqual(res['permissions']['access_scope']['limited_documents'], ['DOC-09'])
+        self.assertTrue(all('before_sha256' in x and 'after_sha256' in x for x in res['operations']))
+        self.assertTrue(any('administrative' in u for u in res['uncertainty']))
         self.assertTrue(any('DOC-99' in json.dumps(u) for u in res['unresolved']))
         # what the agent did itself is closed with --ops; what is impossible stays open
         res = self.finish([{'op_id': 'W8', 'status': 'done', 'result': 'one line', 'evidence': 'DOC-06'}])
-        w = {x['op_id']: x['status'] for x in res['operations']['work_order']}
+        w = {x['op_id']: x['status'] for x in res['operations']}
         self.assertEqual((w['W8'], w['W6']), ('done', 'not_possible'))
 
 

@@ -1,0 +1,6 @@
+files,rule,documents,right_content,wrong_content_delivered_as_the_document,reported_or_absent,recoverable,recovered,recovered_percent
+synthetic,recorded_hash,480,437,0,43,437,437,100.0
+synthetic,newest_backup,480,242,181,57,437,242,55.4
+synthetic,any_same_name,480,239,240,1,437,239,54.7
+synthetic,in_place_only,480,124,170,186,437,124,28.4
+synthetic,hash_missing_for_a_third,480,367,0,113,437,367,84.0
